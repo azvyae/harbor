@@ -1,0 +1,20 @@
+{
+  "name": "harness-bridge",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome side panel for coding-agent harnesses (T3 Code, OpenCode) and browser tools for their agents",
+  "license": "MIT",
+  "repository": "github:azvyae/harness-bridge",
+  "scripts": {
+    "test": "bun test",
+    "check": "for f in extension/*.js extension/providers/*.js; do node --check \"$f\" || exit 1; done",
+    "build": "bun scripts/build.ts",
+    "icons": "bun scripts/gen-icons.ts",
+    "install-host": "sh host/install.sh",
+    "mcp": "bun host/src/mcp-server.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harness Bridge</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="panel">
+    <header class="bar">
+      <span id="harnessDot" class="dot"></span>
+      <select id="harness" class="harness" aria-label="Agent harness"></select>
+      <span class="grow"></span>
+      <span id="browserDot" class="dot"></span>
+      <span id="browserStatus" class="muted">Browser tools</span>
+      <button id="refresh" class="icon" title="Refresh" aria-label="Refresh">↻</button>
+      <button id="settingsBtn" class="icon" title="Settings" aria-label="Settings">⚙</button>
+    </header>
+
+    <section id="settings" class="settings hidden">
+      <label for="url">Server URL</label>
+      <div class="row">
+        <input id="url" type="url" />
+        <button id="saveUrl" class="small">Save</button>
+      </div>
+      <div id="passwordRow" class="hidden">
+        <label for="password" id="passwordLabel">Password</label>
+        <input id="password" type="password" autocomplete="off" />
+      </div>
+      <label class="switch"><input type="checkbox" id="allowJs" /> Allow agents to run JavaScript in shared tabs</label>
+      <div class="row">
+        <button id="signOut" class="small hidden">Sign out</button>
+        <span id="settingsNote" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="signInBox" class="signin hidden">
+      <p id="signInText"></p>
+      <button id="signIn" class="primary"></button>
+      <p id="signInHelp" class="muted small-text"></p>
+    </section>
+
+    <section id="pickers" class="pickers hidden">
+      <select id="project" aria-label="Project"></select>
+      <select id="thread" aria-label="Conversation"></select>
+    </section>
+
+    <div id="threadMeta" class="meta hidden">
+      <span id="threadStatus" class="pill"></span>
+      <span id="threadModel" class="muted"></span>
+      <span class="grow"></span>
+      <a id="openLink" rel="noreferrer" class="hidden">Open in app ↗</a>
+    </div>
+
+    <main id="messages" class="messages"></main>
+
+    <p id="error" class="error hidden"></p>
+
+    <section class="browser">
+      <div class="row">
+        <span class="muted">This tab:</span>
+        <span id="tabTitle" class="tab-title"></span>
+        <button id="share" class="small">Share with agent</button>
+      </div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="control" /> Let agents use the browser</label>
+        <span class="grow"></span>
+        <details id="activityBox">
+          <summary class="muted">Activity</summary>
+          <ol id="activity" class="activity"></ol>
+        </details>
+      </div>
+    </section>
+
+    <form id="composer" class="composer">
+      <textarea id="input" rows="3" placeholder="Message the agent… (Ctrl+Enter to send)"></textarea>
+      <div class="row">
+        <label title="Shares this tab with the agent and tells it the URL, title and your selection"><input type="checkbox" id="attach" checked /> Include this tab</label>
+        <label><input type="checkbox" id="attachText" /> + page text</label>
+        <span class="grow"></span>
+        <button id="send" type="submit" class="primary">Send</button>
+      </div>
+    </form>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

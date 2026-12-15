@@ -1,0 +1,3 @@
+# Extension ids allowed to start the native host, one per line.
+# The unpacked development id comes from the manifest key automatically.
+# Add the Chrome Web Store id here once the listing is published.

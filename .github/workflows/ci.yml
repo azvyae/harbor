@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Syntax-check the extension
+        run: bun run check
+      - name: Validate the manifest
+        run: |
+          bun -e '
+            const m = await Bun.file("extension/manifest.json").json();
+            if (m.manifest_version !== 3) throw new Error("manifest_version must be 3");
+            if (m.description.length > 132) throw new Error("description over 132 chars");
+            const files = [m.background.service_worker, m.side_panel.default_path, ...Object.values(m.icons)];
+            for (const f of files) if (!(await Bun.file("extension/" + f).exists())) throw new Error("missing " + f);
+          '
+      - name: Test
+        run: bun test
+      - name: Package for the Chrome Web Store
+        run: bun run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-bridge-extension
+          path: dist/*.zip

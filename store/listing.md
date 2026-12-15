@@ -1,0 +1,60 @@
+# Chrome Web Store submission
+
+Copy these into the Developer Dashboard. Upload `dist/harness-bridge-<version>.zip` from `bun scripts/build.ts`.
+
+## Store listing
+
+- **Name:** Harness Bridge
+- **Summary (≤132 chars):** Side panel chat for coding agents like T3 Code and OpenCode, plus browser tools your agents can use. Unofficial.
+- **Category:** Developer Tools
+- **Language:** English
+- **Homepage / support:** https://github.com/azvyae/harness-bridge
+- **Privacy policy URL:** https://github.com/azvyae/harness-bridge/blob/main/PRIVACY.md
+
+**Description**
+
+> Harness Bridge connects Chrome to the coding-agent harness you already run on your computer.
+>
+> CHAT FROM THE SIDE PANEL
+> • Open the panel next to any page with one click or Ctrl+Shift+Y.
+> • Pick "No project" or one of your projects, then start a new conversation or continue an existing one.
+> • Include the current tab: its URL, title, your selection and, if you want, the page text.
+>
+> LET YOUR AGENTS USE THE BROWSER
+> • Agents get browser tools over MCP: open tabs, navigate, read the page, find elements, click, type, scroll and take screenshots.
+> • They only see tabs in the "Agent" tab group: the ones they open and the ones you share.
+> • One switch pauses everything, and the Activity list shows every action.
+>
+> WORKS WITH
+> • T3 Code: signs in with T3 Code's own MCP OAuth.
+> • OpenCode: talks to `opencode serve`.
+> • Browser tools work with any MCP harness: T3 Code, OpenCode, Claude Code, Codex and others.
+>
+> Browser tools need the free, open-source native host from GitHub (one install command, no background service).
+>
+> Harness Bridge is an independent open-source project. It is not affiliated with or endorsed by T3 Tools or the OpenCode project.
+
+**Assets to prepare:** 128×128 icon (`extension/icons/128.png`), at least one 1280×800 screenshot of the side panel, and an optional 440×280 small promo tile.
+
+## Privacy practices tab
+
+**Single purpose:** Let the user chat with their own local coding-agent harness from Chrome's side panel, and let that harness's agents use browser tabs the user shares.
+
+**Permission justifications**
+
+| Permission | Why |
+| --- | --- |
+| `sidePanel` | The chat UI lives in Chrome's side panel. |
+| `storage` | Saves settings, the selected harness and project, and the harness sign-in token on the device. |
+| `tabs` | Lists and opens tabs for agents, and shows the current tab's title in the panel. |
+| `tabGroups` | Agents may only use tabs in the "Agent" tab group, which also shows the user which tabs are shared. |
+| `scripting` | Reads a shared page's text and interactive elements, and scrolls it, when the user or their agent asks. |
+| `debugger` | Sends real mouse and keyboard input for agent clicks and typing, which many sites require. It is only attached to tabs in the "Agent" group. |
+| `nativeMessaging` | Talks to the open-source native host, which relays tool calls from the user's local agents. |
+| `identity` | Signs in to T3 Code with its standard OAuth flow (`launchWebAuthFlow`). |
+| Host `http://127.0.0.1/*`, `http://localhost/*` | Reaches the harness server running on the user's computer. |
+| Optional host `<all_urls>` | Requested only when the user turns on browser tools or includes a tab, so agents can read and act on the pages they share. |
+
+**Remote code:** No. All code is in the package. (The optional "run JavaScript" agent tool is off by default. It evaluates expressions in a shared page through the debugger, like DevTools, and never loads code into the extension.)
+
+**Data usage disclosures:** Tick _Website content_ (shared page text, selection, screenshots) and _Authentication information_ (the harness token, stored locally). Certify that data is not sold, not used for unrelated purposes, and not used for creditworthiness. All data goes only to the user's own harness server.

@@ -1,0 +1,24 @@
+// Shared pieces of the harness provider interface.
+//
+// A provider is an object with:
+//   id, label, defaultUrl, signInLabel?, signInHelp?, passwordLabel?
+//   isSignedIn(), signIn()?, signOut()?
+//   listProjects()                -> [{ id, title }]   (first entry is NO_PROJECT)
+//   listThreads(projectId)        -> [{ id, title, busy }]
+//   readThread(threadId, projectId) -> { status, busy, waiting, model, link, messages: [{ id, role, text }] }
+//   startThread(projectId, message) -> threadId
+//   send(threadId, message, projectId)
+
+export const NO_PROJECT = "__none__";
+
+export class AuthRequired extends Error {}
+
+export async function getUrl(id, fallback) {
+  const key = `url:${id}`;
+  const stored = (await chrome.storage.local.get(key))[key];
+  return (stored || fallback).replace(/\/+$/, "");
+}
+
+export function friendlyFetchError(e, label) {
+  return e instanceof TypeError ? new Error(`Can't reach ${label}. Is it running?`) : e;
+}
