@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeEach, expect, test } from "bun:test";
 
 // Minimal chrome.storage + fetch fakes for the OpenCode provider.
 const store: Record<string, unknown> = {};
@@ -16,6 +16,7 @@ const store: Record<string, unknown> = {};
 type Call = { method: string; url: URL; body?: any; auth?: string | null };
 let calls: Call[] = [];
 let routes: Record<string, (c: Call) => unknown> = {};
+const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
   const url = new URL(String(input));
   const call: Call = {
@@ -34,6 +35,11 @@ globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
 
 const { opencodeProvider: oc } = await import("../extension/providers/opencode.js");
 const { AuthRequired, NO_PROJECT, ThreadGone } = await import("../extension/providers/common.js");
+
+// Every test file shares one process, and their order varies.
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
 
 beforeEach(() => {
   calls = [];
