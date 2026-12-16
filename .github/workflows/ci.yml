@@ -28,10 +28,25 @@ jobs:
             for (const f of files) if (!(await Bun.file("extension/" + f).exists())) throw new Error("missing " + f);
           '
       - name: Test
-        run: bun test
+        run: bun test ./test
       - name: Package for the Chrome Web Store
         run: bun run build
       - uses: actions/upload-artifact@v4
         with:
           name: harbor-extension
           path: dist/*.zip
+
+  site:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun test
+      - run: bun run build

@@ -1,0 +1,78 @@
+{
+    "schemaVersion": 2,
+    "generatedAt": "2026-12-16T00:00:00Z",
+    "title": "Design System: Harbor",
+    "extensions": {
+        "colorMeta": {
+            "deep": {
+                "role": "primary",
+                "displayName": "Deep water",
+                "canonical": "#5a1fc2"
+            },
+            "brand": {
+                "role": "secondary",
+                "displayName": "Brand violet",
+                "canonical": "#7c3aed"
+            },
+            "buoy": {
+                "role": "tertiary",
+                "displayName": "Buoy yellow",
+                "canonical": "#ffd02e"
+            },
+            "quay": {
+                "role": "neutral",
+                "displayName": "Quay",
+                "canonical": "#f6f1ff"
+            }
+        },
+        "shadows": [
+            {
+                "name": "panel",
+                "value": "0 2px 4px rgb(60 20 130 / 0.08), 0 18px 40px -12px rgb(60 20 130 / 0.28)",
+                "purpose": "Real screens of the extension only."
+            }
+        ],
+        "motion": [
+            {
+                "name": "ease-dock",
+                "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+                "purpose": "Tabs sailing in and out, the button's slide."
+            }
+        ],
+        "breakpoints": [
+            {
+                "name": "quay-below",
+                "value": "900px"
+            },
+            {
+                "name": "phone",
+                "value": "520px"
+            }
+        ]
+    },
+    "components": [
+        {
+            "name": "Primary button",
+            "kind": "button",
+            "refersTo": "button-primary",
+            "description": "The one yellow action.",
+            "html": "<a class=\"button\" href=\"#\">Install from source</a>",
+            "css": ".button{display:inline-block;padding:14px 24px;border-radius:14px;background:#ffd02e;color:#1f1140;font:700 17px/1.2 REM,sans-serif;text-decoration:none}.button:hover{background:#ffc000}.button:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}"
+        }
+    ],
+    "narrative": {
+        "northStar": "The berth plan.",
+        "rules": [
+            {
+                "name": "The Float Rule",
+                "body": "A dotted yellow line marks the \"Agent\" group and nothing else.",
+                "section": "colors"
+            },
+            {
+                "name": "The Depth Rule",
+                "body": "Sections go from deep to shallow. Deep returns only where the boundary is explained and in the footer.",
+                "section": "colors"
+            }
+        ]
+    }
+}
