@@ -1,5 +1,5 @@
 import { ALL_SITES, getSettings, isBlocked, isSafeServer } from "./shared.js";
-import { AuthRequired, PROVIDERS, ThreadGone, getConfig, getUrl, providerById } from "./providers/index.js";
+import { AccessLimit, AuthRequired, PROVIDERS, ThreadGone, getConfig, getUrl, providerById } from "./providers/index.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -336,6 +336,9 @@ function renderThreadList() {
 }
 $("search").oninput = renderThreadList;
 
+/** Set when Harbor may read the open conversation but not write to it. */
+const lock = () => state.threads.find((t) => t.id === state.thread)?.locked;
+
 async function selectThread(id) {
   state.thread = id;
   state.lastRender = "";
@@ -346,6 +349,8 @@ async function selectThread(id) {
   $("threadTitle").textContent = state.threads.find((x) => x.id === id)?.title || "New conversation";
   renderThreadList();
   show("keys", state.provider.keys && id);
+  show("locked", lock());
+  $("locked").textContent = lock()?.note ?? "";
   $("messages").replaceChildren();
   showView(id ? "messages" : "start");
   if (id) await refreshThread();
@@ -559,11 +564,14 @@ $("composer").onsubmit = async (e) => {
   $("input").value = "";
   renderAttachments();
   showView("messages");
-  renderMessages(state.thread ? last : { messages: [] });
-  const thread = state.thread;
+  const locked = lock();
+  const thread = locked ? null : state.thread;
+  if (locked) clearTimeout(state.pollTimer);
+  renderMessages(thread ? last : { messages: [] });
   try {
     const note = await pageNote(page);
-    const [message, context] = state.provider.terminal ? [text, note] : [text + note, ""];
+    const ask = locked ? `${text}\n\nThis continues ${locked.link}. Read that thread first.` : text;
+    const [message, context] = state.provider.terminal ? [ask, note] : [ask + note, ""];
     const id = thread ?? (await call((p) => p.startThread(state.project, message, files, $("model").value || undefined, context)));
     if (thread) await call((p) => p.send(thread, message, state.project, files, context));
     if (state.pending) state.pending.sent = true;
@@ -577,9 +585,11 @@ $("composer").onsubmit = async (e) => {
     renderAttachments();
     if (err instanceof AuthRequired) return;
     if (err instanceof ThreadGone) return forgetThread(thread);
-    if (thread) renderMessages(last);
+    if (err instanceof AccessLimit) await loadThreads(thread).catch(reportError); // shows the note
+    else if (locked) await selectThread(state.thread);
+    else if (thread) renderMessages(last);
     else showView("start");
-    showError(err.message);
+    if (!lock() || !(err instanceof AccessLimit)) showError(err.message);
   }
 };
 

@@ -1,6 +1,6 @@
 // T3 Code provider: an MCP client for T3 Code's own server (/mcp on its origin),
 // signed in with the standard MCP OAuth flow (dynamic registration + PKCE via chrome.identity).
-import { AuthRequired, NO_PROJECT, ThreadGone, getUrl } from "./common.js";
+import { AccessLimit, AuthRequired, NO_PROJECT, ThreadGone, getUrl } from "./common.js";
 
 export const DEFAULT_T3_URL = "http://127.0.0.1:3773";
 const SCOPES = "orchestration:read orchestration:operate";
@@ -182,9 +182,7 @@ export function t3Error(text) {
     ({ code = "", message = text } = JSON.parse(text));
   } catch {}
   if (/thread_not_found/.test(text)) return new ThreadGone(message);
-  // The user picks Harbor's access on T3 Code's approval page, so only signing in again can raise it.
-  if (code === "runtime_mode_escalation_denied")
-    return new AuthRequired("This conversation has more access than you gave Harbor. Sign in again and pick the same access there, for example Full access. Your message is kept.");
+  if (code === "runtime_mode_escalation_denied") return new AccessLimit(message);
   return new Error(message);
 }
 
@@ -243,6 +241,25 @@ async function uploadFiles(files) {
   }
   return out;
 }
+
+/** Access levels on T3 Code's approval page, lowest first. A thread can only be written to from the same level or above. */
+const MODES = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+const MODE_LABELS = ["Supervised", "Auto-accept edits", "Auto", "Full access"];
+
+/** T3 Code doesn't say which level the user picked until it refuses something, so remember it from there. */
+async function noteAccess(error) {
+  const access = /above this caller's ([\w-]+)\//.exec(error.message)?.[1];
+  const { t3Auth } = await chrome.storage.local.get("t3Auth");
+  if (MODES.includes(access) && t3Auth) await chrome.storage.local.set({ t3Auth: { ...t3Auth, access } });
+}
+
+function lockOf(thread, access) {
+  const mine = MODES.indexOf(access);
+  const its = MODES.indexOf(thread.runtimeMode);
+  if (mine < 0 || its <= mine) return undefined;
+  return { note: `This conversation runs in ${MODE_LABELS[its]} and you gave Harbor ${MODE_LABELS[mine]}. Your message starts a new one that links back here.`, link: thread.link };
+}
+
 const isScratch = (p) => p.title === "No project" || /\/\.t3\/scratch\/?$/.test(p.workspaceRoot ?? "");
 let scratchProjectId = null;
 
@@ -251,7 +268,7 @@ export const t3Provider = {
   label: "T3 Code",
   defaultUrl: DEFAULT_T3_URL,
   signInLabel: "Sign in to T3 Code",
-  signInHelp: "Run <code>t3 auth pairing create</code> in a terminal, then paste the code on the page that opens. The access you pick there is the most Harbor can use.",
+  signInHelp: "Run <code>t3 auth pairing create</code> in a terminal, then paste the code on the page that opens. Pick any access there; Harbor stays within it.",
   isSignedIn,
   signIn,
   signOut,
@@ -270,7 +287,8 @@ export const t3Provider = {
     const id = projectId === NO_PROJECT ? scratchProjectId : projectId;
     if (!id) return [];
     const { threads = [] } = await callT3("t3_thread_list", { projectId: id, limit: 50 });
-    return threads.map((t) => ({ id: t.threadId, title: t.title, busy: BUSY.has(t.status) }));
+    const { t3Auth } = await chrome.storage.local.get("t3Auth");
+    return threads.map((t) => ({ id: t.threadId, title: t.title, busy: BUSY.has(t.status), locked: lockOf(t, t3Auth?.access) }));
   },
 
   async readThread(threadId) {
@@ -327,8 +345,13 @@ export const t3Provider = {
   },
 
   async send(threadId, message, _projectId, files = []) {
-    if (!files.length) return void (await callT3("t3_thread_send", { threadId, message, mode: "auto" }));
-    const attachments = await uploadFiles(files);
-    await callT3("t3_thread_send_attachments", { threadId, attachments, ...(message ? { message } : {}) });
+    try {
+      if (!files.length) return void (await callT3("t3_thread_send", { threadId, message, mode: "auto" }));
+      const attachments = await uploadFiles(files);
+      await callT3("t3_thread_send_attachments", { threadId, attachments, ...(message ? { message } : {}) });
+    } catch (e) {
+      if (e instanceof AccessLimit) await noteAccess(e);
+      throw e;
+    }
   },
 };

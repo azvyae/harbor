@@ -4,7 +4,9 @@
 //   id, label, defaultUrl, signInLabel?, signInHelp?, passwordLabel?
 //   isSignedIn(), signIn()?, signOut()?
 //   listProjects()                -> [{ id, title }]   (first entry is NO_PROJECT)
-//   listThreads(projectId)        -> [{ id, title, busy }]
+//   listThreads(projectId)        -> [{ id, title, busy, locked? }]
+//     locked: { note, link } when Harbor may read but not write; the panel then
+//     sends to a new conversation that links back to this one
 //   readThread(threadId, projectId) -> { status, busy, waiting, model, link, messages: [{ id, role, text }] }
 //   maxFiles, maxFileBytes(file)
 //   listModels()?                 -> [{ id, label, group, favorite }]
@@ -16,6 +18,9 @@
 export const NO_PROJECT = "__none__";
 
 export class AuthRequired extends Error {}
+
+// The user gave Harbor less access than this conversation runs with.
+export class AccessLimit extends Error {}
 
 // The conversation was deleted on the harness side; the panel clears it.
 export class ThreadGone extends Error {}
