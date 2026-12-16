@@ -8,8 +8,10 @@
 //   readThread(threadId, projectId) -> { status, busy, waiting, model, link, messages: [{ id, role, text }] }
 //   maxFiles, maxFileBytes(file)
 //   listModels()?                 -> [{ id, label, group, favorite }]
-//   startThread(projectId, message, files?, modelId?) -> threadId    (files: File[])
-//   send(threadId, message, projectId, files?)
+//   startThread(projectId, message, files?, modelId?, context?) -> threadId    (files: File[])
+//   send(threadId, message, projectId, files?, context?)
+// The panel adds the shared page to the message itself. Terminal harnesses get it
+// apart, as context, because page text must never be typed into a shell.
 
 export const NO_PROJECT = "__none__";
 

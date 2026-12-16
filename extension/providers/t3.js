@@ -243,7 +243,7 @@ export const t3Provider = {
   label: "T3 Code",
   defaultUrl: DEFAULT_T3_URL,
   signInLabel: "Sign in to T3 Code",
-  signInHelp: "On T3 Code's page, paste a sign-in code and click Approve. Get a code by running <code>t3 auth pairing create</code> in a terminal. Each code works once.",
+  signInHelp: "Run <code>t3 auth pairing create</code> in a terminal, then paste the code on the page that opens.",
   isSignedIn,
   signIn,
   signOut,

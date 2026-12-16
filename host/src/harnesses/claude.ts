@@ -11,6 +11,12 @@ import { ENV, HOME, HarnessError, type InFile, Runs, type Thread, eachLine, find
 export const NO_PROJECT = "__none__";
 type Config = { folders?: string[]; folder?: string; permissionMode?: string };
 
+/**
+ * Messages can carry text from web pages, so there is no "skip all checks" mode
+ * here, and nothing changes on disk unless the user picked acceptEdits.
+ */
+const MODES = ["default", "acceptEdits", "plan"];
+
 const runs = new Runs();
 const root = () => join(process.env.CLAUDE_CONFIG_DIR || join(HOME, ".claude"), "projects");
 /** Claude Code names a project's folder after its path with every non-alphanumeric character turned into "-". */
@@ -86,7 +92,7 @@ function message(message: string, files: InFile[]) {
 function startRun(id: string, args: string[], cwd: string, text: string, files: InFile[], config: Config) {
   const claude = findBin("claude", "CLAUDE_BIN");
   const proc = Bun.spawn(
-    [claude, "-p", ...args, "--output-format", "stream-json", "--input-format", "stream-json", "--verbose", "--permission-mode", config.permissionMode || "acceptEdits"],
+    [claude, "-p", ...args, "--output-format", "stream-json", "--input-format", "stream-json", "--verbose", "--permission-mode", MODES.includes(config.permissionMode!) ? config.permissionMode! : MODES[0]],
     { cwd, env: ENV, stdin: new Blob([message(text, files)]), stdout: "pipe", stderr: "pipe" },
   );
   runs.start(id);

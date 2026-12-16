@@ -8,157 +8,103 @@
   </head>
   <body>
     <!-- Icons (Lucide, ISC license) -->
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <defs>
-        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
-        <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.4 2.6a1 1 0 0 1 3 3l-9 9a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z" /></symbol>
-        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" /></symbol>
-        <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></symbol>
-        <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
-        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" /></symbol>
-        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
-        <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
-        <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /></symbol>
-        <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3" /></symbol>
-        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
-        <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
-        <symbol id="i-tab" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /></symbol>
-        <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2" /><rect width="6" height="6" x="9" y="9" rx="1" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" /></symbol>
-        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></symbol>
-      </defs>
+    <svg class="hidden">
+      <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" /></symbol>
+      <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></symbol>
+      <symbol id="i-tab" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /></symbol>
     </svg>
 
-    <div class="app">
-      <header class="topbar">
-        <div class="harness">
-          <span id="harnessDot" class="dot"></span>
-          <select id="harness" aria-label="Agent harness"></select>
-          <svg class="ico chev"><use href="#i-down" /></svg>
+    <header class="bar">
+      <button id="titleBtn" class="title" title="Conversations"><span id="threadTitle" class="cut">New conversation</span><svg class="ico sm"><use href="#i-down" /></svg></button>
+      <button id="newBtn" class="iconbtn" title="New conversation" aria-label="New conversation"><svg class="ico"><use href="#i-new" /></svg></button>
+      <button id="settingsBtn" class="iconbtn" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-settings" /></svg></button>
+    </header>
+
+    <main id="chat">
+      <!-- A new conversation: what to talk to, and where -->
+      <div id="start" class="start hidden">
+        <label class="pick">Agent <select id="harness" class="input"></select></label>
+        <label id="projectRow" class="pick">Project <select id="project" class="input"></select></label>
+        <label id="modelRow" class="pick hidden"><span id="modelLabel">Model</span> <select id="model" class="input"></select></label>
+        <div id="signIn" class="hidden">
+          <p id="signInHelp"></p>
+          <button id="signInBtn" class="btn"></button>
         </div>
-        <button id="titleBtn" class="title" title="Conversations"><span id="threadTitle">New conversation</span></button>
-        <button id="historyBtn" class="iconbtn" title="Conversations" aria-label="Conversations"><svg class="ico"><use href="#i-history" /></svg></button>
-        <button id="newBtn" class="iconbtn" title="New conversation" aria-label="New conversation"><svg class="ico"><use href="#i-new" /></svg></button>
-        <button id="settingsBtn" class="iconbtn" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-settings" /></svg></button>
-      </header>
-
-      <main id="chat" class="chat">
-        <div id="signIn" class="center hidden">
-          <div class="logo"><img src="icons/48.png" alt="" /></div>
-          <h1 id="signInTitle">Connect T3 Code</h1>
-          <p id="signInText" class="muted"></p>
-          <button id="signInBtn" class="btn primary"></button>
-          <p id="signInHelp" class="hint"></p>
-        </div>
-
-        <div id="empty" class="center hidden">
-          <div class="logo"><img src="icons/48.png" alt="" /></div>
-          <h1>What should we work on?</h1>
-          <p id="emptyWhere" class="muted"></p>
-          <div class="suggestions">
-            <button class="suggest" data-prompt="Summarize this page for me.">Summarize this page</button>
-            <button class="suggest" data-prompt="Explain the text I selected on this page.">Explain my selection</button>
-            <button class="suggest" data-prompt="Look at this page and tell me what's broken or could be improved.">Review this page</button>
-          </div>
-        </div>
-
-        <div id="messages" class="messages"></div>
-      </main>
-
-      <div id="error" class="toast hidden" role="alert"></div>
-
-      <form id="composer" class="composer">
-        <div id="keys" class="keys hidden"></div>
-        <div id="attachments" class="attachments hidden"></div>
-        <textarea id="input" rows="1" placeholder="Message the agent…"></textarea>
-        <div class="toolbar">
-          <button type="button" id="attachBtn" class="iconbtn" title="Attach files" aria-label="Attach files"><svg class="ico"><use href="#i-clip" /></svg></button>
-          <input id="fileInput" type="file" multiple hidden />
-          <button type="button" id="tabChip" class="chip" title="Share this tab with the agent">
-            <img id="tabIcon" alt="" class="favicon hidden" /><svg id="tabFallback" class="ico sm"><use href="#i-tab" /></svg>
-            <span id="tabTitle">This tab</span>
-          </button>
-          <label class="chip select-chip" title="Project">
-            <svg class="ico sm"><use href="#i-folder" /></svg>
-            <span id="projectLabel">No project</span>
-            <select id="project" aria-label="Project"></select>
-          </label>
-          <label id="modelChip" class="chip select-chip hidden" title="Model for the new conversation">
-            <svg class="ico sm"><use href="#i-cpu" /></svg>
-            <span id="modelLabel">Model</span>
-            <select id="model" aria-label="Model"></select>
-          </label>
-          <span class="grow"></span>
-          <button type="button" id="browserBtn" class="iconbtn" title="Browser tools"><svg class="ico"><use href="#i-globe" /></svg><span id="browserDot" class="mini-dot"></span></button>
-          <button id="send" type="submit" class="send" title="Send (Enter)" aria-label="Send"><svg class="ico"><use href="#i-up" /></svg></button>
-        </div>
-      </form>
-
-      <!-- Conversations drawer -->
-      <aside id="drawer" class="sheet left hidden" aria-label="Conversations">
-        <div class="sheet-head">
-          <strong>Conversations</strong>
-          <button class="iconbtn" data-close aria-label="Close"><svg class="ico"><use href="#i-x" /></svg></button>
-        </div>
-        <label class="field select-field">
-          <svg class="ico sm"><use href="#i-folder" /></svg>
-          <select id="drawerProject" aria-label="Project"></select>
-          <svg class="ico sm"><use href="#i-down" /></svg>
-        </label>
-        <label class="field">
-          <svg class="ico sm"><use href="#i-search" /></svg>
-          <input id="search" type="search" placeholder="Search conversations" />
-        </label>
-        <button id="drawerNew" class="list-item new"><svg class="ico sm"><use href="#i-new" /></svg> New conversation</button>
-        <ul id="threadList" class="list"></ul>
-      </aside>
-
-      <!-- Settings -->
-      <aside id="settings" class="sheet right hidden" aria-label="Settings">
-        <div class="sheet-head">
-          <strong>Settings</strong>
-          <button class="iconbtn" data-close aria-label="Close"><svg class="ico"><use href="#i-x" /></svg></button>
-        </div>
-
-        <section class="group">
-          <h2 id="serverHeading">Server</h2>
-          <div id="httpFields">
-            <label class="label" for="url">URL</label>
-            <input id="url" class="input" type="url" />
-            <div id="passwordRow" class="hidden">
-              <label class="label" for="password" id="passwordLabel">Password</label>
-              <input id="password" class="input" type="password" autocomplete="off" />
-            </div>
-          </div>
-          <div id="localFields" class="hidden"></div>
-          <div class="row">
-            <button id="saveUrl" class="btn">Save</button>
-            <button id="signOut" class="btn ghost hidden">Sign out</button>
-            <span id="settingsNote" class="muted small"></span>
-          </div>
-        </section>
-
-        <section class="group">
-          <h2>Browser tools</h2>
-          <p id="browserStatus" class="muted small"></p>
-          <label class="toggle"><input type="checkbox" id="control" /><span></span>Let agents use the browser</label>
-          <label class="toggle"><input type="checkbox" id="allowJs" /><span></span>Allow agents to run JavaScript</label>
-          <p class="muted small">Agents only see tabs in the purple “Agent” tab group: tabs they open and tabs you share.</p>
-        </section>
-
-        <section class="group">
-          <h2>Agent activity</h2>
-          <ol id="activity" class="activity"></ol>
-        </section>
-      </aside>
-      <div id="scrim" class="scrim hidden"></div>
-
-      <div id="dropzone" class="dropzone hidden">
-        <svg class="ico lg"><use href="#i-upload" /></svg>
-        <strong>Drop files to attach</strong>
-        <span class="muted small">Images, PDFs, code, anything</span>
       </div>
-    </div>
+      <div id="messages" class="hidden"></div>
+    </main>
+
+    <p id="error" class="hidden" role="alert"></p>
+
+    <form id="composer" class="hidden">
+      <div id="keys" class="chips hidden"></div>
+      <div id="attachments" class="chips hidden"></div>
+      <textarea id="input" rows="1" aria-label="Message"></textarea>
+      <div class="row">
+        <button type="button" id="attachBtn" class="iconbtn" title="Attach files" aria-label="Attach files"><svg class="ico"><use href="#i-clip" /></svg></button>
+        <input id="fileInput" type="file" multiple hidden />
+        <button type="button" id="tabChip" class="chip" aria-pressed="false"><svg class="ico sm"><use href="#i-tab" /></svg><span id="tabTitle" class="cut"></span></button>
+        <button id="send" type="submit" class="send" title="Send" aria-label="Send"><svg class="ico"><use href="#i-up" /></svg></button>
+      </div>
+    </form>
+
+    <section id="drawer" class="page hidden" aria-label="Conversations">
+      <div class="bar">
+        <button class="iconbtn" data-close title="Back" aria-label="Back"><svg class="ico"><use href="#i-back" /></svg></button>
+        <span class="title">Conversations</span>
+      </div>
+      <div class="body">
+        <select id="drawerProject" class="input" aria-label="Project"></select>
+        <input id="search" class="input" type="search" placeholder="Search" aria-label="Search conversations" />
+        <ul id="threadList"></ul>
+      </div>
+    </section>
+
+    <section id="settings" class="page hidden" aria-label="Settings">
+      <div class="bar">
+        <button class="iconbtn" data-close title="Back" aria-label="Back"><svg class="ico"><use href="#i-back" /></svg></button>
+        <span class="title">Settings</span>
+      </div>
+      <div class="body">
+        <h2>Browser</h2>
+        <label class="check"><input type="checkbox" id="control" /> Let agents use the browser</label>
+        <p class="muted">Agents can read and act on tabs in the purple “Agent” group: tabs they open and tabs you share. What they read goes to the agent's AI provider.</p>
+        <label class="check"><input type="checkbox" id="allowJs" /> Let agents run JavaScript there</label>
+        <p id="browserStatus" class="muted"></p>
+        <details class="muted">
+          <summary>Agent activity</summary>
+          <ol id="activity"></ol>
+        </details>
+
+        <h2 id="serverHeading"></h2>
+        <div id="httpFields" class="fields">
+          <label for="url">Server</label>
+          <input id="url" class="input" type="url" />
+          <label id="passwordLabel" for="password"></label>
+          <input id="password" class="input" type="password" autocomplete="off" />
+        </div>
+        <div id="localFields" class="fields"></div>
+        <div class="row">
+          <button id="saveUrl" class="btn plain">Save</button>
+          <button id="signOut" class="btn plain">Sign out</button>
+          <span id="settingsNote" class="muted" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- First run. The Chrome Web Store requires this in the product, before any data is handled. -->
+    <section id="consent" class="page hidden">
+      <div class="start">
+        <h1>Before you start</h1>
+        <p>Harbor sends what you type, the files you attach and the tabs you share to the agent you choose. That agent may pass them to its AI provider.</p>
+        <p>Nothing goes to Harbor's developer. <a href="https://github.com/azvyae/harbor/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy</a></p>
+        <button id="consentBtn" class="btn">Agree and continue</button>
+      </div>
+    </section>
 
     <script type="module" src="sidepanel.js"></script>
   </body>

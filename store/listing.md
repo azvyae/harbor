@@ -18,12 +18,13 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 > CHAT FROM THE SIDE PANEL
 > • Open the panel next to any page with one click or Ctrl+Shift+Y.
 > • Pick "No project" or one of your projects, then start a new conversation or continue an existing one.
-> • Include the current tab: its URL, title, your selection and, if you want, the page text.
+> • Include the current page: its address, title and your selection.
 >
 > LET YOUR AGENTS USE THE BROWSER
 > • Agents get browser tools over MCP: open tabs, navigate, read the page, find elements, click, type, scroll and take screenshots.
 > • They only see tabs in the "Agent" tab group: the ones they open and the ones you share.
-> • One switch pauses everything, and the Activity list shows every action.
+> • One switch pauses everything, and the activity list shows every action.
+> • Several Chrome profiles? Agents use the one you set, or pick by name.
 >
 > WORKS WITH
 > • T3 Code: signs in with T3 Code's own MCP OAuth.
@@ -48,6 +49,8 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 | --- | --- |
 | `sidePanel` | The chat UI lives in Chrome's side panel. |
 | `storage` | Saves settings, the selected harness and project, and the harness sign-in token on the device. |
+| `alarms` | Reconnects to the native host if it stopped. |
+| `declarativeNetRequestWithHostAccess` | Removes the `Origin` header from Harbor's own requests to the T3 Code server the user configured, which refuses requests that carry one. It touches no other request. |
 | `tabs` | Lists and opens tabs for agents, and shows the current tab's title in the panel. |
 | `tabGroups` | Agents may only use tabs in the "Agent" tab group, which also shows the user which tabs are shared. |
 | `scripting` | Reads a shared page's text and interactive elements, and scrolls it, when the user or their agent asks. |
@@ -55,8 +58,10 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 | `nativeMessaging` | Talks to the open-source native host, which relays tool calls from the user's local agents and reaches local harnesses that have no HTTP API (herdr's socket, the `amp` and `claude` CLIs). |
 | `identity` | Signs in to T3 Code with its standard OAuth flow (`launchWebAuthFlow`). |
 | Host `http://127.0.0.1/*`, `http://localhost/*` | Reaches the harness server running on the user's computer. |
-| Optional host `<all_urls>` | Requested only when the user turns on browser tools or includes a tab, so agents can read and act on the pages they share. |
+| Optional host `<all_urls>` | `<all_urls>` is requested only when the user turns on browser tools, so agents can act on the pages they share. Including one page in a message asks for that site only. |
 
 **Remote code:** No. All code is in the package. (The optional "run JavaScript" agent tool is off by default. It evaluates expressions in a shared page through the debugger, like DevTools, and never loads code into the extension.)
 
-**Data usage disclosures:** Tick _Website content_ (shared page text, selection, screenshots) and _Authentication information_ (the harness token, stored locally). Certify that data is not sold, not used for unrelated purposes, and not used for creditworthiness. All data goes only to the user's own harness (a local server, or local tools through the native host).
+**Consent:** the panel shows what is sent and where, and does nothing until the user clicks **Agree and continue**.
+
+**Data usage disclosures:** Tick _Website content_ (shared page text, selection, screenshots), _Web history_ (address and title of shared pages), _Personal communications_ (the chat) and _Authentication information_ (the harness token, stored locally). Certify that data is not sold, not used for unrelated purposes, and not used for creditworthiness. All data goes only to the user's own harness (a local server, or local tools through the native host).

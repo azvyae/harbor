@@ -1,9 +1,9 @@
 # Harbor
 
-A Chrome extension that connects Chrome to the coding-agent harness you already run, like Claude in Chrome but for any harness.
+A Chrome extension that connects Chrome to the coding-agent harness you already run.
 
-- **Side panel chat.** Click the toolbar button (or **Ctrl+Shift+Y**) and the panel opens beside the page. Choose a harness, pick **No project** or a project, then start a new conversation or continue an existing one. Drag and drop files (or paste images, or use 📎) to attach them. The tab chip shares the current page with the agent, along with its URL, title and your selection.
-- **Browser tools for agents.** Agents in any MCP-capable harness get tools to see and use your real Chrome: `tabs_list`, `tab_open`, `tab_close`, `navigate`, `screenshot`, `read_page`, `get_text`, `find`, `click`, `type`, `press_key`, `scroll`, `wait`, and `javascript` (off by default).
+- **Side panel chat.** Click the toolbar button (or **Ctrl+Shift+Y**) and the panel opens beside the page. Pick an agent and a project, then start a conversation or continue one. Attach files with the clip, paste or drag and drop. **Include page** gives the agent the current page's address, title and your selection.
+- **Browser tools for agents.** Agents in any MCP-capable harness get tools to see and use your real Chrome: `tabs_list`, `tab_open`, `tab_close`, `navigate`, `screenshot`, `read_page`, `get_text`, `find`, `click`, `type`, `press_key`, `scroll`, `wait`, `profile`, and `javascript` (off by default).
 
 | Harness | Side panel chat | Browser tools (MCP) |
 | --- | --- | --- |
@@ -43,12 +43,12 @@ Needs Chrome 116+ and [Bun](https://bun.sh). macOS and Linux for now; Windows ne
    ./host/install.sh
    ```
 2. **Load the extension.** Install it from the Chrome Web Store, or open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick `extension/`. The unpacked id is fixed by the manifest key: `jakhaiahmgnoakgcloldbnheighfnkga`.
-3. **Pick a harness** in the side panel's header.
-   - **T3 Code:** run `t3 auth pairing create`, click **Sign in to T3 Code**, paste the code into **Sign-in code**, and click **Approve**. Each code works once.
-   - **OpenCode:** run `opencode serve --port 4096`. If you set `OPENCODE_SERVER_PASSWORD`, enter it under ⚙.
-   - **herdr:** start `herdr`. Workspaces become projects and panes become conversations. A new conversation opens a tab and starts the agent you pick on the chip (or a plain shell). The key row sends Enter, Esc, Ctrl+C and arrows when an agent asks something.
-   - **Amp:** run `amp login` once. Add project folders under ⚙. Execute mode can't answer approval prompts, so set `amp.dangerouslyAllowAll` in Amp's settings if your agent needs commands.
-   - **Claude Code:** sign in to `claude` once. Projects come from `~/.claude/projects`; add more folders under ⚙. Pick how replies handle permissions under ⚙ (default: auto-accept file edits).
+3. **Pick an agent** in the side panel.
+   - **T3 Code:** run `t3 auth pairing create`, click **Sign in to T3 Code**, paste the code and click **Approve**. Each code works once.
+   - **OpenCode:** run `opencode serve --port 4096`. If you set `OPENCODE_SERVER_PASSWORD`, enter it in Settings.
+   - **herdr:** start `herdr`. Workspaces become projects and panes become conversations. A new conversation opens a tab and starts the agent you pick (or a plain shell). The key row sends Enter, Esc, Ctrl+C and arrows when an agent asks something. Pages and files only go to a pane with an agent, never to a shell.
+   - **Amp:** run `amp login` once. Add project folders in Settings. Execute mode can't answer approval prompts, so set `amp.dangerouslyAllowAll` in Amp's settings if your agent needs commands.
+   - **Claude Code:** sign in to `claude` once. Projects come from `~/.claude/projects`; add more folders in Settings. Harbor runs your own, unmodified `claude` with your own sign-in and never sees your credentials. By default, replies skip anything that needs approval; Settings can accept file edits.
    - herdr, Amp and Claude Code go through the native host, so step 1 is required for them. Run `./host/install.sh` again after installing a new CLI; it saves your `PATH` for the host.
 4. **Turn on "Let agents use the browser"** if you want agents to act on tabs. Chrome asks once for site access.
 
@@ -69,13 +69,27 @@ Use the absolute path to `bun` (`bun -e 'console.log(process.execPath)'`) if you
   args = ["/path/to/harbor/host/src/mcp-server.ts"]
   ```
 
+### Several Chrome profiles
+
+Load Harbor in each profile agents should use. There is nothing to name or configure: Harbor recognises the profile by itself and shows its name in Settings.
+
+- **The agent picks.** With one profile open, agents use it. With several, they are told to choose with the `profile` tool, which lists the profiles and switches to one by name. If that profile is closed, the tool opens it.
+- **You pick.** Set `HARBOR_PROFILE` in the environment of the `browser` MCP server, for example in one project's MCP settings. Those agents can use that profile only. The value is the profile's name as Chrome shows it, the start of it, or its folder (`Profile 1`).
+
+```json
+{ "mcpServers": { "browser": { "command": "bun", "args": ["/path/to/harbor/host/src/mcp-server.ts"], "env": { "HARBOR_PROFILE": "Work" } } } }
+```
+
 ## Safety model
 
-- Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, plus tabs you share (**Share with agent**, or send with **Include this tab**). Ungroup a tab to take it back.
-- Browser tools are **off until you turn them on**. Site access (`<all_urls>`) is an optional permission requested at that moment. **Activity** lists every action.
-- `javascript` stays off unless you allow it under ⚙.
+- Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, plus tabs you share (send with **Include page** while browser control is on). Ungroup a tab to take it back; Harbor lets go of it at once.
+- Browser tools are **off until you turn them on**. Site access (`<all_urls>`) is an optional permission requested at that moment. **Include page** asks for that one site only. **Agent activity** in Settings lists every action.
+- `javascript` stays off unless you allow it in Settings.
+- Agents can open web pages only, not files on your disk. Passwords, one-time codes and card numbers are hidden in what `read_page` and `find` return (a screenshot still shows what is on screen).
+- A web page can try to give your agent orders. Harbor marks page text as data, but no marking stops every attempt, so keep approvals on in your harness.
 - `click`, `type` and `javascript` use `chrome.debugger`, so Chrome shows its "started debugging this browser" bar while an agent works.
-- The socket lives in `$XDG_RUNTIME_DIR` (private to your user) and is deleted when Chrome closes.
+- The sockets live in Harbor's data folder (`~/.local/share/harbor`, or `~/Library/Application Support/harbor`), which only your user can enter, and are deleted when Chrome closes.
+- Harness servers on another computer must use https.
 - See [PRIVACY.md](PRIVACY.md). The extension has no servers of its own and no analytics.
 
 ## Add another harness

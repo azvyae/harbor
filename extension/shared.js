@@ -11,3 +11,9 @@ export async function getSettings() {
 }
 
 export const hasSiteAccess = () => chrome.permissions.contains(ALL_SITES);
+
+/** Chats and passwords only travel encrypted, or stay on this computer. */
+export function isSafeServer(url) {
+  const { protocol, hostname } = new URL(url);
+  return protocol === "https:" || (protocol === "http:" && /^(localhost|127(\.\d+){3}|\[::1\])$/.test(hostname));
+}

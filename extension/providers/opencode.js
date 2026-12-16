@@ -22,7 +22,7 @@ async function request(path, { method = "GET", body, directory, query = {} } = {
   } catch (e) {
     throw friendlyFetchError(e, "OpenCode (start it with `opencode serve --port 4096`)");
   }
-  if (res.status === 401) throw new AuthRequired("OpenCode needs its server password. Add it in ⚙.");
+  if (res.status === 401) throw new AuthRequired("OpenCode needs its server password. Add it in Settings.");
   if (res.status === 404 && /^\/session\/(?!status\b)[^/]+/.test(path)) throw new ThreadGone(`OpenCode session not found`);
   if (!res.ok) throw new Error(`OpenCode returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.status === 204 ? null : res.json();
@@ -45,7 +45,7 @@ export const opencodeProvider = {
   id: "opencode",
   label: "OpenCode",
   defaultUrl: DEFAULT_OPENCODE_URL,
-  passwordLabel: "Server password (OPENCODE_SERVER_PASSWORD, if set)",
+  passwordLabel: "Password, if you set one",
 
   async isSignedIn() {
     return true; // no sign-in step; a 401 asks for the password instead

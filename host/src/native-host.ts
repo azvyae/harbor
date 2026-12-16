@@ -9,15 +9,12 @@
  * and runs requests from the side panel for local harnesses that have no HTTP
  * API (herdr, Amp, Claude Code; see harnesses/).
  */
-import type { Socket } from "bun";
-import { existsSync, unlinkSync } from "node:fs";
-import { SOCKET_PATH } from "./config";
+import { rmSync, statSync } from "node:fs";
+import { createServer, type Server, type Socket } from "node:net";
 import { callHarness } from "./harnesses";
+import { registerProfile, socketPath } from "./profiles";
 
-type Client = { id: number; buf: string };
-const clients = new Map<number, Socket<Client>>();
-const pending = new Map<string, { client: number; id: unknown }>();
-let nextClient = 1;
+const pending = new Map<string, { client: Socket; id: unknown }>();
 let nextCall = 1;
 
 // ---------- Chrome side: 4-byte little-endian length + UTF-8 JSON ----------
@@ -45,13 +42,13 @@ process.stdin.on("data", (chunk: Buffer) => {
 process.stdin.on("end", shutdown); // the extension disconnected or Chrome quit
 
 function fromChrome(msg: any) {
-  if (msg.type === "ping") return toChrome({ type: "pong" });
+  if (msg.type === "hello") return listen(String(msg.marker ?? ""));
   if (msg.type === "rpc") return onRpc(msg);
   if (msg.type !== "result") return;
   const p = pending.get(msg.id);
   if (!p) return;
   pending.delete(msg.id);
-  clients.get(p.client)?.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error }) + "\n");
+  p.client.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error }) + "\n");
 }
 
 // Chrome drops the port if one message from the host is over 1 MB.
@@ -78,7 +75,7 @@ async function onRpc(msg: any) {
 
 // ---------- MCP-server side: newline-delimited JSON on a unix socket ----------
 
-function fromClient(sock: Socket<Client>, line: string) {
+function fromClient(client: Socket, line: string) {
   let msg: any;
   try {
     msg = JSON.parse(line);
@@ -86,40 +83,45 @@ function fromClient(sock: Socket<Client>, line: string) {
     return;
   }
   const callId = String(nextCall++);
-  pending.set(callId, { client: sock.data.id, id: msg.id });
+  pending.set(callId, { client, id: msg.id });
   toChrome({ type: "tool", id: callId, name: msg.name, args: msg.args ?? {} });
 }
 
-if (existsSync(SOCKET_PATH)) unlinkSync(SOCKET_PATH); // a newer Chrome session takes over
-const server = Bun.listen<Client>({
-  unix: SOCKET_PATH,
-  socket: {
-    open(sock) {
-      sock.data = { id: nextClient++, buf: "" };
-      clients.set(sock.data.id, sock);
-    },
-    data(sock, chunk) {
-      sock.data.buf += chunk.toString();
-      let i: number;
-      while ((i = sock.data.buf.indexOf("\n")) >= 0) {
-        const line = sock.data.buf.slice(0, i);
-        sock.data.buf = sock.data.buf.slice(i + 1);
-        if (line.trim()) fromClient(sock, line);
-      }
-    },
-    close(sock) {
-      clients.delete(sock.data.id);
-      for (const [k, p] of pending) if (p.client === sock.data.id) pending.delete(k);
-    },
-  },
-});
+let server: Server | undefined;
+let path = "";
+let inode = 0;
 
-toChrome({ type: "ready", socket: SOCKET_PATH });
+/** Starts listening once the extension has left the marker that tells which Chrome profile this is. */
+function listen(marker: string) {
+  if (server) return;
+  // Chrome passes the extension's origin as the first argument.
+  const extensionId = /^chrome-extension:\/\/([a-p]{32})\//.exec(process.argv[2] ?? "")?.[1] ?? "";
+  const profile = registerProfile(extensionId, marker);
+  path = socketPath(profile.id);
+  rmSync(path, { force: true }); // left by a crash, or an older session of this profile
+  server = createServer((client) => {
+    let buf = "";
+    client.setEncoding("utf8");
+    client.on("data", (chunk) => {
+      const lines = (buf + chunk).split("\n");
+      buf = lines.pop()!;
+      for (const line of lines) if (line.trim()) fromClient(client, line);
+    });
+    client.on("error", () => {});
+    client.on("close", () => {
+      for (const [k, p] of pending) if (p.client === client) pending.delete(k);
+    });
+  });
+  server.listen(path, () => {
+    inode = statSync(path).ino;
+    toChrome({ type: "ready", profile: profile.name });
+  });
+}
 
 function shutdown() {
-  server.stop(true);
+  // Leave the socket file alone if a newer session of this profile took it over.
   try {
-    unlinkSync(SOCKET_PATH);
+    if (statSync(path).ino === inode) rmSync(path);
   } catch {}
   process.exit(0);
 }
