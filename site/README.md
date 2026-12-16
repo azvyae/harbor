@@ -1,6 +1,6 @@
 # Harbor website
 
-The website of [Harbor](https://github.com/azvyae/harbor), served at <https://harbor.azvya.dev>. One page in Indonesian (`/`) and one in English (`/en/`), built into static files for a Cloudflare Worker.
+The website of [Harbor](https://github.com/azvyae/harbor), served at <https://harbor.azvya.dev>. Indonesian sits at `/`, English at `/en/`: a home page, guides and legal pages, built into static files for a Cloudflare Worker.
 
 ```sh
 bun install

@@ -34,6 +34,17 @@ export const CONNECTIONS = [
     },
 ];
 
+/** The README's example of keeping one project's agents in one Chrome profile. */
+export const PIN_PROFILE = `{
+  "mcpServers": {
+    "browser": {
+      "command": "bun",
+      "args": ["${SERVER}"],
+      "env": { "HARBOR_PROFILE": "Work" }
+    }
+  }
+}`;
+
 /** Harnesses the side panel can chat with; all of them get the browser tools too. */
 export const HARNESSES = [
     { name: "T3 Code", url: "https://t3.codes" },

@@ -1,40 +1,49 @@
 # harbor-web · AGENTS.md
 
-The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no forms, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
+The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
+
+In both languages: the home page, privacy policy, data processing agreement and terms. In one language each: five Indonesian and five English guides.
 
 ## Where things are
 
 | Path | Holds |
 | --- | --- |
-| `src/copy.json` | Every sentence, per slot, in `id` and `en` |
-| `src/page.ts` | The markup of the page and the 404 |
+| `src/copy.json` | Every sentence outside the guides and legal pages, per slot, in `id` and `en` |
+| `src/guides.ts`, `src/legal.ts` | The guides and the legal pages as data |
+| `src/shell.ts` | What pages share: head, menu, footer, structured data |
+| `src/page.ts`, `src/article.ts` | The home and 404 pages; the guide and legal pages |
+| `src/demo.ts`, `src/main.js` | The drawn demo, three scenes: markup of the last frame, and the GSAP timelines that play up to it. `main.js` also has the rest of the movement |
 | `src/install.ts` | Commands and harness list, as Harbor's README gives them |
-| `src/site.ts` | Addresses, languages, copy helpers |
-| `src/styles.css`, `src/main.js` | The look, and the extras the page can live without |
-| `src/assets/` | Fonts and images, hashed at build time |
-| `src/og/` | Share images, redrawn with `design/render-og.mjs` |
-| `scripts/build.ts` | Writes `./build`, with sitemaps, `robots.txt` and `_headers` |
+| `src/site.ts` | Addresses, languages, copy helpers. The version comes from the extension's manifest |
+| `src/assets/` | Fonts and images, hashed at build time. The panel images are made with `design/render-panels.mjs` |
+| `src/og/` | A share image for every page, drawn with `design/render-og.mjs`. Run it when a heading or a page changes |
+| `scripts/build.ts` | `render()` makes the whole site in memory; run as a script it writes `./build` |
+| `scripts/dev.ts` | Serves `render()` on :4183 with the real headers |
 
 ## Commands
 
-`bun install`, `bun run build`, `bun run lint`, `bun run format`, `bun test`, `bun run preview`, `bun run deploy`. Bun is the only runtime and package manager, except Wrangler, which must run under Node (the scripts do).
+`bun install`, `bun run dev`, `bun run build`, `bun run lint`, `bun run format`, `bun test`, `bun run preview`, `bun run deploy`. Bun is the only runtime and package manager, except Wrangler, which must run under Node (the scripts do).
 
 **Every push or merge to `main` goes live by itself**: Cloudflare Workers Builds (Worker `harbor-web`, root `/site`) runs `bun run build`, then `npx wrangler deploy`. Check it with the `Workers Builds: harbor-web` check on the commit. Other branches don't build. `bun run deploy` from a laptop is only for when Builds is down, and only from an up-to-date `main`: the next push replaces whatever it put live.
 
 ## Copy
 
-- Written by the owner's copy agent (agy) from facts, "gw" and "lu" in Indonesian. Don't write marketing copy yourself; send it the slots and facts, and edit its text only to meet these rules.
+- Written by the owner's copy agent (agy) from facts, "gw" and "lu" in Indonesian. Don't write marketing copy yourself; send it the slots and facts, and edit its text only to meet these rules. When agy has no quota, the same rules bind whoever writes; the copy of 16 December 2026 was written that way and waits for agy's pass.
 - No em or en dashes, no colon reveals, no "bukan X, tapi Y", no stacks of short disconnected lines, no persona openings.
-- Never name an AI model or vendor in the site's own sentences. Supported harnesses may be named in a plain list.
+- Never name an AI model or vendor in the site's own sentences. Supported harnesses may be named in a plain list, and in a guide whose search names them, with what is true about them and the source.
 - Every claim must be in Harbor's repository. No invented numbers, quotes or users.
 - Harbor is not on the Chrome Web Store. When it is, change `install.text`, `install.2.*` and the test that guards this.
-- When Harbor's README, PRIVACY.md or version changes, check `src/install.ts`, `hero.text` and `footer.license`.
+- When Harbor's README, PRIVACY.md or version changes, check `src/install.ts`, `src/legal.ts` and the guides. A changed policy gets a new `LEGAL_DATE` in the same commit.
 
 ## Rules
 
-- The CSP allows only files from this origin: no inline script, no inline style, no CDN.
+- The CSP allows files from this origin, and PingPolls' script and frame: no inline script, no inline style, no CDN.
+- The one thing asked of a visitor is a coffee on Ko-fi (`KOFI` in `src/site.ts`). The code on GitHub is one click away on every page.
+- One guide per search intent. A comparison says what the other one does better.
+- The feedback form at the bottom of the home page is a PingPolls form (`FORM` in `src/site.ts`). `main.js` loads their script only when a visitor comes near it, as the privacy policy says. Its questions are edited on PingPolls.
+- Lighthouse stays at 100 in every category, on a phone too. Text that arrives may move but not fade, or the contrast check fails.
 - The page must be complete without JavaScript and still with reduced motion.
-- Indonesian has no prefix, English sits under `/en/`. A new page goes in both, in both sitemaps, with hreflang.
+- Indonesian has no prefix, English sits under `/en/`. A page that exists in both languages names the other with hreflang; a guide has no alternate.
 - Tests check behaviour, never looks.
 - `AGENTS.md` only; never create a `CLAUDE.md`.
 - Commit and push only when asked. A push to `main` is a deploy.

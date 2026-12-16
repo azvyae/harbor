@@ -22,20 +22,23 @@ Harbor is an open-source Chrome extension by Azvya Erstevan. It puts the coding 
 
 ## Positioning
 
-The boundary is a Chrome tab group. Agents see and control only tabs in the "Agent" group: the ones they opened and the ones you shared. Ungrouping a tab takes it back.
+The boundary is a Chrome tab group. Agents see and control only tabs in the "Agent" group: the ones they opened and the ones you sent a message from. Ungrouping a tab takes it back.
 
 ## Operating Context
 
-Side panel beside any page (toolbar button or Ctrl+Shift+Y), a harness picker, a project picker, conversations, attachments, a tab chip, an Activity list. Installing means `git clone`, `./host/install.sh`, then "Load unpacked" in `chrome://extensions`.
+Side panel beside any page (toolbar button or Ctrl+Shift+Y), pickers for agent, project and model, conversations, attachments, and the page you are on, which goes along with every message. Settings hold the browser switch, blocked sites and the list of agent actions. Installing means `git clone`, `./host/install.sh`, then "Load unpacked" in `chrome://extensions`.
 
 ## Capabilities and Constraints
 
 - Needs Chrome 116+ and Bun. macOS and Linux; Windows has no native host registration yet.
-- Browser tools are off until turned on; Chrome asks for site access at that moment. `javascript` stays off unless allowed separately.
+- The first screen explains what is sent and Chrome asks for site access once.
+- Blocked sites are never seen, opened or sent along. One embedded in another page is not covered.
+- Works across several Chrome profiles: the agent picks with the `profile` tool, or `HARBOR_PROFILE` pins one.
+- `javascript` stays off unless allowed separately.
 - Chrome shows its "started debugging this browser" bar while an agent clicks or types.
 - Chrome starts the native host and stops it when Chrome closes; nothing runs in the background.
 - No servers of its own, no analytics. The harness may send messages and page content to the model provider configured in it.
-- MIT licence. Version 0.5.0 in the repository.
+- MIT licence. The site shows the version in the extension's manifest.
 - **Not published on the Chrome Web Store** as far as the repository shows (`host/extension-ids.txt` says "once the listing is published"), so the site only documents the source install.
 
 ## Brand Commitments
@@ -47,7 +50,7 @@ Side panel beside any page (toolbar button or Ctrl+Shift+Y), a harness picker, a
 
 ## Evidence on Hand
 
-- `src/assets/` holds real renders of the extension's side panel. The pages drawn beside it on the site are illustrations.
+- `src/assets/` holds real renders of the extension's side panel. The pages drawn beside it, and the demo, are illustrations and labelled so.
 - There are no testimonials, user counts, benchmarks or press. Do not invent any.
 
 ## Product Principles

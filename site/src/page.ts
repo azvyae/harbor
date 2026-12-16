@@ -1,56 +1,25 @@
-import { CONNECTIONS, EXTENSIONS_PAGE, HARNESSES, INSTALL_COMMANDS } from "./install";
+/** The home page and the 404 page. */
+import { demo } from "./demo";
+import { icon } from "./icons";
+import { CONNECTIONS, EXTENSIONS_PAGE, HARNESSES, INSTALL_COMMANDS, PIN_PROFILE } from "./install";
+import { LEGAL, LEGAL_KEYS, legalPath } from "./legal";
+import { type Assets, code, contours, document, kofiButton, questionData, questions } from "./shell";
 import {
-    EMAIL,
     escapeHtml,
+    FORM,
     html,
-    LANGS,
+    KOFI,
     type Lang,
     ORIGIN,
-    otherLang,
     plain,
     REPO,
     ROOT,
+    raw,
     type Slot,
+    VERSION,
 } from "./site";
 
-/** Source name of an asset to the address it is served at. */
-export type Assets = (name: string) => string;
-
-const LANG_NAME: Record<Lang, string> = { id: "Indonesia", en: "English" };
-const OG_LOCALE: Record<Lang, string> = { id: "id_ID", en: "en_US" };
-
-/** Depth contours, as a harbour chart draws them: closed, uneven rings around one deep spot. */
-function contours(): string {
-    const rings = Array.from({ length: 9 }, (_, ring) => {
-        const size = 70 + ring * 62;
-        const points = Array.from({ length: 48 }, (_, step) => {
-            const a = (step / 48) * Math.PI * 2;
-            const r = size * (1 + 0.16 * Math.sin(2 * a + 0.6) + 0.07 * Math.sin(3 * a + ring * 0.25));
-            return [520 + r * 1.5 * Math.cos(a), 360 + r * 0.86 * Math.sin(a)];
-        });
-        const mid = (i: number) => {
-            const [a, b] = [points[i % 48], points[(i + 1) % 48]];
-            return `${((a[0] + b[0]) / 2).toFixed(0)} ${((a[1] + b[1]) / 2).toFixed(0)}`;
-        };
-        const curves = points.map((_, i) => {
-            const [x, y] = points[(i + 1) % 48];
-            return `Q${x.toFixed(0)} ${y.toFixed(0)} ${mid(i + 1)}`;
-        });
-        return `<path d="M${mid(0)}${curves.join("")}Z"/>`;
-    });
-    return `<svg class="contours" viewBox="0 0 1040 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${rings.join("")}</svg>`;
-}
-
-const ICONS = {
-    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>',
-    app: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
-    bank: '<path d="M4 10 12 4l8 6zM6 10v8M10 10v8M14 10v8M18 10v8M4 20h16"/>',
-};
-const icon = (name: keyof typeof ICONS) =>
-    `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-
-const TABS: { slot: Slot; icon: keyof typeof ICONS; moored: boolean }[] = [
+const TABS: { slot: Slot; icon: "doc" | "app" | "mail" | "bank"; moored: boolean }[] = [
     { slot: "demo.tab1", icon: "doc", moored: true },
     { slot: "demo.tab2", icon: "app", moored: true },
     { slot: "demo.tab3", icon: "mail", moored: false },
@@ -58,67 +27,11 @@ const TABS: { slot: Slot; icon: keyof typeof ICONS; moored: boolean }[] = [
 ];
 
 /** A real screen of the side panel. Sizes are CSS pixels at 1x. */
-function panel(lang: Lang, assets: Assets, name: string, alt: Slot, height: number, eager = false) {
-    const width = name === "panel-settings" ? 317 : 360;
-    return `<img class="panel" src="${assets(`img/${name}.webp`)}" width="${width}" height="${height}" alt="${plain(lang, alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+function panel(lang: Lang, assets: Assets, name: string, alt: Slot, eager = false): string {
+    return `<img class="panel" src="${assets(`img/${name}.webp`)}" width="360" height="620" alt="${plain(lang, alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
-
-function code(lang: Lang, text: string): string {
-    return `<div class="code"><pre tabindex="0"><code>${escapeHtml(text)}</code></pre><button class="copy" type="button" hidden data-copied="${plain(lang, "copied")}">${html(lang, "copy")}</button></div>`;
-}
-
-interface HeadOptions {
-    title: string;
-    description: string;
-    path: string;
-    indexed: boolean;
-}
-
-function head(lang: Lang, assets: Assets, { title, description, path, indexed }: HeadOptions): string {
-    const url = ORIGIN + path;
-    const image = `${ORIGIN}${ROOT[lang]}og.png`;
-    const alternates = LANGS.map(
-        (l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${ROOT[l]}">`,
-    ).join("\n");
-    const discovery = indexed
-        ? `<link rel="canonical" href="${url}">
-${alternates}
-<link rel="alternate" hreflang="x-default" href="${ORIGIN}${ROOT.id}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Harbor">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
-<meta property="og:url" content="${url}">
-<meta property="og:locale" content="${OG_LOCALE[lang]}">
-<meta property="og:locale:alternate" content="${OG_LOCALE[otherLang(lang)]}">
-<meta property="og:image" content="${image}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${title}">
-<meta name="twitter:description" content="${description}">
-<meta name="twitter:image" content="${image}">`
-        : '<meta name="robots" content="noindex">';
-    return `<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<meta name="description" content="${description}">
-<meta name="theme-color" content="#5a1fc2">
-${discovery}
-<link rel="icon" type="image/png" sizes="48x48" href="${assets("img/icon-48.png")}">
-<link rel="apple-touch-icon" href="${assets("img/icon-128.png")}">
-<link rel="preload" href="${assets("fonts/rem.woff2")}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${assets("styles.css")}">
-<script src="${assets("main.js")}" defer></script>
-</head>`;
-}
-
-const brand = (lang: Lang, assets: Assets) =>
-    `<a class="brand" href="${ROOT[lang]}"><img src="${assets("img/icon-128.png")}" width="36" height="36" alt="">Harbor</a>`;
 
 function hero(lang: Lang, assets: Assets): string {
-    const other = otherLang(lang);
     const tabs = TABS.map(
         (tab) => `<li><button class="vessel" type="button" disabled aria-pressed="${tab.moored}">
 <span class="hull">${icon(tab.icon)}<span class="name">${html(lang, tab.slot)}</span></span></button></li>`,
@@ -126,22 +39,12 @@ function hero(lang: Lang, assets: Assets): string {
     return `<section class="leg hero">
 <div class="water">
 ${contours()}
-<header class="top">
-${brand(lang, assets)}
-<nav>
-<a href="#how">${html(lang, "nav.how")}</a>
-<a href="#reach">${html(lang, "nav.reach")}</a>
-<a href="#install">${html(lang, "nav.install")}</a>
-<a href="#privacy">${html(lang, "nav.privacy")}</a>
-</nav>
-</header>
 <div class="pitch" id="main" tabindex="-1">
 <h1>${html(lang, "hero.title")}</h1>
-<div class="offer">
 <p>${html(lang, "hero.text")}</p>
 <p class="actions"><a class="button" href="#install">${html(lang, "hero.primary")}</a>
-<a class="link" href="${REPO}">${html(lang, "hero.source")}</a></p>
-</div>
+<a class="link" href="${REPO}">${html(lang, "github")}</a></p>
+<p class="small">${html(lang, "hero.free")}</p>
 </div>
 <div class="basin">
 <p class="hint" hidden>${html(lang, "demo.hint")}</p>
@@ -157,9 +60,7 @@ ${tabs}
 </div>
 </div>
 <div class="quay">
-<p class="lang"><span aria-current="true">${LANG_NAME[lang]}</span>
-<a href="${ROOT[other]}" hreflang="${other}" lang="${other}">${LANG_NAME[other]}</a></p>
-${panel(lang, assets, `panel-chat-${lang}`, "shot.chat", 620, true)}
+${panel(lang, assets, `panel-chat-${lang}`, "shot.chat", true)}
 </div>
 </section>`;
 }
@@ -192,10 +93,9 @@ ${rows}
 <tr><th scope="row">${html(lang, "harness.other")}</th><td>${html(lang, "harness.viaherdr")}</td><td>${yes}</td></tr>
 </tbody>
 </table>
-<p class="small">${html(lang, "harness.note")}</p>
 </div>
 </div>
-<div class="quay">${panel(lang, assets, "panel-new", "shot.new", 620)}</div>
+<div class="quay">${panel(lang, assets, "panel-new", "shot.new")}</div>
 </section>`;
 }
 
@@ -218,7 +118,7 @@ ${list("can")}
 </div>
 <p class="watch">${html(lang, "reach.watch")}</p>
 </div>
-<div class="quay">${panel(lang, assets, "panel-settings", "shot.settings", 378)}</div>
+<div class="quay">${panel(lang, assets, "panel-settings", "shot.settings")}</div>
 </section>`;
 }
 
@@ -257,65 +157,115 @@ ${connections}
 </section>`;
 }
 
-function privacy(lang: Lang): string {
-    return `<section class="land" id="privacy">
-<h2>${html(lang, "privacy.title")}</h2>
-<div>
-<p class="statement">${html(lang, "privacy.text")}</p>
-<p class="papers"><a href="${REPO}/blob/main/PRIVACY.md">${html(lang, "privacy.link")}</a>
-<a href="${REPO}/security/advisories/new">${html(lang, "security.text")}</a></p>
+function profiles(lang: Lang): string {
+    const berth = (name: Slot, tabs: readonly Slot[]) => `<div class="berth">
+<p>${html(lang, name)}</p>
+<ul>${tabs.map((slot) => `<li><span class="hull">${html(lang, slot)}</span></li>`).join("")}</ul>
+</div>`;
+    return `<section class="leg shoal" id="profiles">
+<div class="water">
+<div class="lead"><h2>${html(lang, "profiles.title")}</h2>
+<p>${html(lang, "profiles.text")}</p></div>
+<div class="ways">
+<div><h3>${html(lang, "profiles.1.title")}</h3>
+<p>${html(lang, "profiles.1.text")}</p></div>
+<div><h3>${html(lang, "profiles.2.title")}</h3>
+<p>${html(lang, "profiles.2.text")}</p></div>
 </div>
+${code(lang, PIN_PROFILE)}
+</div>
+<div class="quay"><div class="harbour" aria-hidden="true">
+${berth("profiles.work", ["demo.tab2", "demo.tab1"])}
+${berth("profiles.home", ["demo.tab3"])}
+</div></div>
 </section>`;
 }
 
-function footer(lang: Lang, assets: Assets): string {
-    const other = otherLang(lang);
-    return `<footer>
-${brand(lang, assets)}
-<p>${html(lang, "footer.by")}<br>${html(lang, "footer.license")}</p>
-<ul>
-<li><a href="${REPO}">${html(lang, "footer.source")}</a></li>
-<li><a href="${REPO}/issues">${html(lang, "footer.issues")}</a></li>
-<li><a href="mailto:${EMAIL}">${html(lang, "footer.contact")}</a></li>
-<li><a href="${ROOT[other]}" hreflang="${other}" lang="${other}">${LANG_NAME[other]}</a></li>
+const faq = (lang: Lang) =>
+    ([1, 2, 3, 4, 5, 6] as const).map((n) => ({ q: raw(lang, `faq.${n}.q`), a: raw(lang, `faq.${n}.a`) }));
+
+function ashore(lang: Lang): string {
+    const papers = LEGAL_KEYS.map(
+        (key) => `<li><a href="${legalPath(lang, key)}">${escapeHtml(LEGAL[lang][key].label)}</a></li>`,
+    ).join("\n");
+    return `<section class="land faq" id="faq">
+<h2>${html(lang, "faq.title")}</h2>
+<div>
+${questions(faq(lang))}
+</div>
+</section>
+<section class="land" id="privacy">
+<h2>${html(lang, "privacy.title")}</h2>
+<div>
+<p class="statement">${html(lang, "privacy.text")}</p>
+<ul class="papers">
+${papers}
 </ul>
-</footer>`;
+</div>
+</section>
+<section class="land feedback" id="feedback">
+<div>
+<h2>${html(lang, "feedback.title")}</h2>
+<p>${html(lang, "feedback.text")}</p>
+<p><a href="https://pingpolls.com/p/${FORM}" target="_blank" rel="noopener">${html(lang, "feedback.link")}</a></p>
+</div>
+<pingpolls-container formid="${FORM}" height="620" theme="light" title="${plain(lang, "feedback.frame")}"></pingpolls-container>
+</section>
+<section class="coffee">
+${contours()}
+<h2>${html(lang, "coffee.title")}</h2>
+<p>${html(lang, "coffee.text")}</p>
+<p class="actions">${kofiButton(lang, "long")}
+<a class="link" href="${REPO}">${html(lang, "github")}</a></p>
+</section>`;
 }
 
-const squash = (markup: string) => markup.replace(/\n+/g, "\n");
-
 export function homePage(lang: Lang, assets: Assets): string {
-    return squash(`<!doctype html>
-<html lang="${lang}">
-${head(lang, assets, { title: plain(lang, "meta.title"), description: plain(lang, "meta.description"), path: ROOT[lang], indexed: true })}
-<body>
-<a class="skip" href="#main">${html(lang, "skip")}</a>
-<main>
-${hero(lang, assets)}
-${how(lang, assets)}
-${reach(lang, assets)}
-${install(lang)}
-${privacy(lang)}
-</main>
-${footer(lang, assets)}
-</body>
-</html>
-`);
+    const description = raw(lang, "meta.description");
+    const app = {
+        "@type": "SoftwareApplication",
+        name: "Harbor",
+        description,
+        url: ORIGIN + ROOT[lang],
+        applicationCategory: "BrowserApplication",
+        operatingSystem: "macOS, Linux",
+        softwareVersion: VERSION,
+        license: "https://opensource.org/license/mit",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        author: { "@type": "Person", name: "Azvya Erstevan", url: "https://azvya.dev/" },
+        sameAs: [REPO, KOFI],
+    };
+    return document(assets, {
+        lang,
+        title: raw(lang, "meta.title"),
+        description,
+        path: ROOT[lang],
+        paired: ROOT,
+        og: lang,
+        data: [app, questionData(faq(lang))],
+        main: [
+            hero(lang, assets),
+            demo(lang),
+            how(lang, assets),
+            reach(lang, assets),
+            profiles(lang),
+            install(lang),
+            ashore(lang),
+        ].join("\n"),
+    });
 }
 
 export function notFoundPage(lang: Lang, assets: Assets): string {
-    return squash(`<!doctype html>
-<html lang="${lang}">
-${head(lang, assets, { title: `${plain(lang, "notfound.title")} · Harbor`, description: plain(lang, "notfound.text"), path: ROOT[lang], indexed: false })}
-<body class="lost">
-<main>
+    return document(assets, {
+        lang,
+        title: `${raw(lang, "notfound.title")} · Harbor`,
+        description: raw(lang, "notfound.text"),
+        bodyClass: "lost",
+        main: `<section class="coffee" id="main">
 ${contours()}
-${brand(lang, assets)}
 <h1>${html(lang, "notfound.title")}</h1>
 <p>${html(lang, "notfound.text")}</p>
 <p><a class="button" href="${ROOT[lang]}">${html(lang, "notfound.link")}</a></p>
-</main>
-</body>
-</html>
-`);
+</section>`,
+    });
 }
