@@ -268,13 +268,12 @@ $("tabChip").onclick = () => {
 chrome.tabs.onActivated.addListener(renderTab);
 chrome.tabs.onUpdated.addListener((_id, info) => (info.title || info.url) && renderTab());
 
-/** Permission to read just this page, asked within the click. */
+/** Permission to read pages, asked within the click. Chrome asks once and remembers it for every site. */
 function askForPage() {
   if (!state.includeTab || !state.activeTab) return Promise.resolve(null);
   const tab = state.activeTab;
-  const { protocol, hostname } = new URL(tab.url);
-  return chrome.permissions.request({ origins: [`${protocol}//${hostname}/*`] }).then((ok) => {
-    if (!ok) throw new Error("Chrome didn't allow Harbor to read this page. Turn off “Include page” to send without it.");
+  return chrome.permissions.request(ALL_SITES).then((ok) => {
+    if (!ok) throw new Error("Chrome didn't allow Harbor to read pages. Turn off “Include page” to send without it.");
     return tab;
   });
 }

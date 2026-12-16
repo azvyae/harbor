@@ -174,6 +174,20 @@ async function openSession() {
   return s;
 }
 
+/** T3 Code's tools answer errors as JSON: { code, message }. */
+export function t3Error(text) {
+  let code = "";
+  let message = text;
+  try {
+    ({ code = "", message = text } = JSON.parse(text));
+  } catch {}
+  if (/thread_not_found/.test(text)) return new ThreadGone(message);
+  // The user picks Harbor's access on T3 Code's approval page, so only signing in again can raise it.
+  if (code === "runtime_mode_escalation_denied")
+    return new AuthRequired("This conversation has more access than you gave Harbor. Sign in again and pick the same access there, for example Full access. Your message is kept.");
+  return new Error(message);
+}
+
 /** Call one of T3 Code's MCP tools and return its parsed JSON (or text). */
 export async function callT3(name, args = {}, retried = false) {
   try {
@@ -198,16 +212,10 @@ export async function callT3(name, args = {}, retried = false) {
   }
   if (!res.ok) throw new Error(`T3 Code returned ${res.status}`);
   const reply = await readReply(res, id);
-  if (reply.error) {
-    if (/thread_not_found/.test(reply.error.message ?? "")) throw new ThreadGone(reply.error.message);
-    throw new Error(reply.error.message);
-  }
+  if (reply.error) throw t3Error(reply.error.message ?? `${name} failed`);
   const result = reply.result ?? {};
   const textPart = (result.content ?? []).find((c) => c.type === "text")?.text ?? "";
-  if (result.isError) {
-    if (/thread_not_found/.test(textPart)) throw new ThreadGone(textPart);
-    throw new Error(textPart || `${name} failed`);
-  }
+  if (result.isError) throw t3Error(textPart || `${name} failed`);
   if (result.structuredContent) return result.structuredContent;
   try {
     return JSON.parse(textPart);
@@ -243,7 +251,7 @@ export const t3Provider = {
   label: "T3 Code",
   defaultUrl: DEFAULT_T3_URL,
   signInLabel: "Sign in to T3 Code",
-  signInHelp: "Run <code>t3 auth pairing create</code> in a terminal, then paste the code on the page that opens.",
+  signInHelp: "Run <code>t3 auth pairing create</code> in a terminal, then paste the code on the page that opens. The access you pick there is the most Harbor can use.",
   isSignedIn,
   signIn,
   signOut,
