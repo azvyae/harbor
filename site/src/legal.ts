@@ -71,7 +71,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "Situs harbor.azvya.dev nggak pakai cookie, iklan, atau analytics.",
                         "Halamannya dikirim lewat Cloudflare, yang memproses alamat IP, jenis browser, dan alamat halaman buat nganterin halaman dan nahan serangan.",
-                        "Formulir masukan di bagian bawah halaman depan dijalanin PingPolls. Formulirnya baru dimuat waktu lu scroll sampai dekat situ, dan sejak saat itu PingPolls nerima alamat IP sama jenis browser lu.",
+                        "Formulir masukan di bagian bawah halaman depan dijalanin PingPolls. Formulirnya baru dimuat setelah lu pencet tombol Kirim masukan, dan sejak saat itu PingPolls nerima alamat IP sama jenis browser lu.",
                         "Tombol GitHub dan Ko-fi ngebuka situs mereka, dan di sana kebijakan mereka yang berlaku.",
                     ],
                 },
@@ -337,7 +337,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "harbor.azvya.dev uses no cookies, ads or analytics.",
                         "Its pages are delivered by Cloudflare, which processes the IP address, the kind of browser and the page asked for, to deliver the page and hold off attacks.",
-                        "The feedback form near the bottom of the home page is run by PingPolls. It loads only once you scroll close to it, and from then on PingPolls receives your IP address and the kind of browser you use.",
+                        "The feedback form near the bottom of the home page is run by PingPolls. It loads only after you press Send feedback, and from then on PingPolls receives your IP address and the kind of browser you use.",
                         "The GitHub and Ko-fi buttons open their own sites, where their policies apply.",
                     ],
                 },

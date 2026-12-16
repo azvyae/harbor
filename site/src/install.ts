@@ -16,16 +16,9 @@ export const CONNECTIONS = [
         code: `[mcp_servers.browser]\ncommand = "bun"\nargs = ["${SERVER}"]`,
     },
     {
-        name: "OpenCode",
-        where: "opencode.json",
-        code: `{
-  "mcp": {
-    "browser": {
-      "type": "local",
-      "command": ["bun", "${SERVER}"]
-    }
-  }
-}`,
+        name: "OpenCode 2",
+        where: "Terminal",
+        code: `opencode mcp add browser -- bun ${SERVER}`,
     },
     {
         name: "T3 Code",

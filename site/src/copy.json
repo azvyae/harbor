@@ -1,11 +1,11 @@
 {
     "meta.title": {
-        "id": "Harbor, coding agent lu di side panel Chrome",
-        "en": "Harbor, your coding agent in Chrome's side panel"
+        "id": "Harbor, biar coding agent lu pakai Chrome asli lu",
+        "en": "Harbor, let your coding agent use your real Chrome"
     },
     "meta.description": {
-        "id": "Ekstensi Chrome open source yang naruh coding agent yang udah lu pakai di side panel Chrome. Agent cuma bisa lihat tab di group \"Agent\".",
-        "en": "An open-source Chrome extension that puts the coding agent you already use in Chrome's side panel. Agents only see tabs in the \"Agent\" group."
+        "id": "Suruh Chrome asli lu dari T3 Code, terminal, atau side panel. Ekstensi open source, dan agent cuma bisa lihat tab di group \"Agent\".",
+        "en": "Order your real Chrome around from T3 Code, a terminal or the side panel. An open-source extension where agents only see tabs in the \"Agent\" group."
     },
     "skip": {
         "id": "Langsung ke isi",
@@ -24,12 +24,12 @@
         "en": "Install"
     },
     "hero.title": {
-        "id": "Coding agent lu, langsung di sebelah halaman.",
-        "en": "Your coding agent, right beside the page."
+        "id": "Suruh coding agent lu kerja di Chrome asli lu.",
+        "en": "Put your coding agent to work in your real Chrome."
     },
     "hero.text": {
-        "id": "Harbor naruh agent yang udah lu pakai di side panel Chrome, lengkap sama tool buat baca, ngeklik, dan ngetik di browser asli lu. Yang kelihatan sama agent cuma tab di group \"Agent\".",
-        "en": "Harbor puts the agent you already use in Chrome's side panel and gives it tools to read, click and type in your real browser. All it can see are the tabs in the \"Agent\" group."
+        "id": "Kasih perintah dari T3 Code, terminal, atau side panel Chrome. Lewat Harbor, agent lu bisa buka tab, baca, ngeklik, dan ngetik di browser yang akunnya udah lu login-in. Yang kelihatan cuma tab di group \"Agent\".",
+        "en": "Give the order from T3 Code, a terminal or Chrome's side panel. Harbor lets your agent open tabs, read, click and type in the browser you are already signed in to. All it can see are the tabs in the \"Agent\" group."
     },
     "hero.primary": {
         "id": "Cara pasang",
@@ -224,8 +224,8 @@
         "en": "Pick your agent in the side panel"
     },
     "install.3.text": {
-        "id": "Buka side panel dan pilih agent yang mau lu pakai. T3 Code minta kode dari `t3 auth pairing create`, OpenCode perlu `opencode serve --port 4096`.",
-        "en": "Open the side panel and choose an agent. T3 Code asks for a code from `t3 auth pairing create`, and OpenCode needs `opencode serve --port 4096`."
+        "id": "Buka side panel dan pilih agent yang mau lu pakai. T3 Code minta kode dari `t3 auth pairing create`, OpenCode versi 1 perlu `opencode serve --port 4096`.",
+        "en": "Open the side panel and choose an agent. T3 Code asks for a code from `t3 auth pairing create`, and OpenCode 1 needs `opencode serve --port 4096`."
     },
     "install.4.title": {
         "id": "Setujui sekali di layar pertama",
@@ -320,8 +320,8 @@
         "en": "Watch an agent work in your tab"
     },
     "demo.text": {
-        "id": "Tiga adegan dari pemakaian sehari-hari. Pilih salah satu, animasinya jalan sendiri.",
-        "en": "Three scenes from a normal day. Pick one and it plays by itself."
+        "id": "Empat adegan dari pemakaian sehari-hari. Pilih salah satu, animasinya jalan sendiri.",
+        "en": "Four scenes from a normal day. Pick one and it plays by itself."
     },
     "demo.pick": {
         "id": "Adegan",
@@ -584,8 +584,8 @@
         "en": "Installing takes a few commands in a terminal. If it isn't for you, remove the extension and run `./host/install.sh --uninstall`."
     },
     "footer.about": {
-        "id": "Ekstensi Chrome open source yang nyambungin browser lu ke coding agent yang udah lu pakai.",
-        "en": "The open-source Chrome extension that connects your browser to the coding agent you already use."
+        "id": "Ekstensi Chrome open source yang bikin coding agent lu bisa kerja di browser asli lu.",
+        "en": "The open-source Chrome extension that lets your coding agent work in your real browser."
     },
     "footer.oss": {
         "id": "Open source",
@@ -631,10 +631,6 @@
         "id": "Kasih nilai dan cerita soal pengalaman lu pakai Harbor. Jawabannya gw baca sendiri.",
         "en": "Rate Harbor and say how it went for you. I read the answers myself."
     },
-    "feedback.link": {
-        "id": "Buka formulir di tab baru",
-        "en": "Open the form in a new tab"
-    },
     "feedback.frame": {
         "id": "Formulir masukan Harbor",
         "en": "Harbor feedback form"
@@ -642,5 +638,129 @@
     "footer.feedback": {
         "id": "Kirim masukan",
         "en": "Send feedback"
+    },
+    "feedback.button": {
+        "id": "Kirim masukan",
+        "en": "Send feedback"
+    },
+    "feedback.note": {
+        "id": "Formulirnya dari PingPolls dan baru dimuat setelah tombolnya dipencet.",
+        "en": "The form is by PingPolls and loads only after you press the button."
+    },
+    "order.name": {
+        "id": "Suruh dari terminal",
+        "en": "Order it from a terminal"
+    },
+    "order.caption": {
+        "id": "Lu ngetik di terminal, side panel-nya ketutup. Agent buka Google Cloud di group \"Agent\" dan nyalain API yang lu minta.",
+        "en": "You type in a terminal and the side panel stays closed. The agent opens Google Cloud in the \"Agent\" group and turns on the API you asked for."
+    },
+    "order.q": {
+        "id": "Nyalain Gmail API di project test gw.",
+        "en": "Turn on the Gmail API in my test project."
+    },
+    "order.a": {
+        "id": "Gmail API udah nyala. Habis ini bikin OAuth client. Nama aplikasinya mau apa?",
+        "en": "The Gmail API is on. Next is the OAuth client. What should the app be called?"
+    },
+    "scene.cloud": {
+        "id": "Google Cloud",
+        "en": "Google Cloud"
+    },
+    "scene.library": {
+        "id": "Library API",
+        "en": "API Library"
+    },
+    "scene.api": {
+        "id": "Gmail API",
+        "en": "Gmail API"
+    },
+    "scene.apitext": {
+        "id": "Baca dan kelola email lewat kode.",
+        "en": "Read and manage mail from your code."
+    },
+    "scene.enable": {
+        "id": "Aktifkan",
+        "en": "Enable"
+    },
+    "scene.enabled": {
+        "id": "Aktif",
+        "en": "Enabled"
+    },
+    "scene.terminal": {
+        "id": "Terminal",
+        "en": "Terminal"
+    },
+    "remote.title": {
+        "id": "Nyuruhnya dari terminal, kerjanya di Chrome lu",
+        "en": "Order it in your terminal, it happens in your Chrome"
+    },
+    "remote.text": {
+        "id": "Harbor nyambungin Chrome ke harness apa pun yang bisa MCP, misalnya T3 Code, Claude Code, Codex, atau OpenCode. Agent di sana bisa kerja di browser lu walaupun side panel-nya nggak pernah dibuka.",
+        "en": "Harbor connects Chrome to any harness that speaks MCP, such as T3 Code, Claude Code, Codex or OpenCode. Agents there can work in your browser even if you never open the side panel."
+    },
+    "remote.1.title": {
+        "id": "Nyiapin API dan OAuth",
+        "en": "Set up APIs and OAuth"
+    },
+    "remote.1.text": {
+        "id": "Agent buka Google Cloud, nyari API-nya, nyalain, terus lanjut ngisi formulir OAuth client.",
+        "en": "The agent opens Google Cloud, finds the API, turns it on, then moves on to the OAuth client form."
+    },
+    "remote.2.title": {
+        "id": "Ngurus setelan di dashboard",
+        "en": "Work through dashboards"
+    },
+    "remote.2.text": {
+        "id": "Masang alamat webhook, nambah DNS record, atau ngecek log deploy, di situs yang setelannya cuma ada di browser.",
+        "en": "Add a webhook address, create a DNS record or check a deploy log, on sites whose settings only exist in a browser."
+    },
+    "remote.3.title": {
+        "id": "Pakai login yang udah ada",
+        "en": "Use the logins you have"
+    },
+    "remote.3.text": {
+        "id": "Ini Chrome yang lu pakai tiap hari, jadi situs yang udah lu login-in tetap kebuka. Kalau ada yang minta password, lu yang ngetik.",
+        "en": "This is the Chrome you use every day, so sites you signed in to stay signed in. If one asks for a password, you type it."
+    },
+    "remote.4.title": {
+        "id": "Tetap di satu group",
+        "en": "Stay in one group"
+    },
+    "remote.4.text": {
+        "id": "Tab yang dibuka agent masuk group \"Agent\". Lu bisa nonton, nyela, atau ngeluarin tabnya kapan aja.",
+        "en": "Every tab the agent opens joins the \"Agent\" group. Watch it, step in, or take the tab out at any time."
+    },
+    "remote.try": {
+        "id": "Coba ketik ini di harness lu",
+        "en": "Try this in your harness"
+    },
+    "remote.prompt": {
+        "id": "Pakai tool browser, buka Google Cloud Console.\nNyalain Gmail API di project test gw.\nTanya gw dulu sebelum bikin kredensial atau apa pun yang bayar.",
+        "en": "Use the browser tools and open Google Cloud Console.\nTurn on the Gmail API in my test project.\nAsk me before you create credentials or anything that costs money."
+    },
+    "remote.watch": {
+        "id": "API key yang tampil di halaman bisa kebaca sama agent dan model AI-nya. Biarin approval di harness tetap nyala, dan salin sendiri key yang penting.",
+        "en": "An API key shown on a page can be read by the agent and its AI model. Keep approvals on in your harness, and copy important keys yourself."
+    },
+    "remote.why.title": {
+        "id": "Kenapa Chrome asli?",
+        "en": "Why your real Chrome?"
+    },
+    "remote.why.text": {
+        "id": "Google bisa nolak login dari browser yang ditanam di aplikasi lain atau yang dikendaliin otomatis. Di Harbor, lu login sendiri di Chrome kayak biasa, baru agent kerja di sana.",
+        "en": "Google may stop sign-ins from browsers that are embedded in another app or controlled by automation. With Harbor you sign in yourself, in Chrome as usual, and the agent works there afterwards."
+    },
+    "remote.why.link": {
+        "id": "Penjelasan dari Google",
+        "en": "Google's explanation"
+    },
+    "faq.7.q": {
+        "id": "Harus buka side panel buat pakai Harbor?",
+        "en": "Do I have to open the side panel?"
+    },
+    "faq.7.a": {
+        "id": "Nggak. Daftarin tool browser-nya sekali di harness lu, terus kasih perintah dari terminal atau T3 Code. Side panel itu buat ngobrol di sebelah halaman.",
+        "en": "No. Register the browser tools once in your harness, then give orders from the terminal or T3 Code. The side panel is there for chatting beside a page."
     }
 }

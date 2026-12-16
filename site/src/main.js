@@ -100,6 +100,34 @@ const answer = (tl, part, at) =>
     tl.from(part("theirs").children, { opacity: 0, y: 6, duration: 0.25, stagger: 0.045 }, at);
 
 const SCENES = {
+    order(tl, stage, part) {
+        const [hand, tab, page, pay] = [part("agent"), part("tab"), part("page"), part("pay")];
+        const calls = part("calls").children;
+        tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
+        ask(tl, part);
+        tl.from(calls[0], { opacity: 0, duration: 0.2 }, ">0.2");
+        join(tl, stage, "<");
+        tl.from(
+            tab,
+            { width: 0, minWidth: 0, paddingInline: 0, opacity: 0, duration: 0.5, ease: "power3.out" },
+            "<0.1",
+        )
+            .from(page, { opacity: 0, y: 14, duration: 0.45, ease: "power2.out" }, "<0.15")
+            .from(calls[1], { opacity: 0, duration: 0.2 }, ">0.2")
+            .fromTo(
+                hand,
+                { opacity: 0, x: () => stage.clientWidth * 0.5, y: () => stage.clientHeight * 0.8 },
+                { opacity: 1, duration: 0.3 },
+                "<",
+            );
+        go(tl, stage, hand, pay, ">", 0.5);
+        tl.from(calls[2], { opacity: 0, duration: 0.2 }, ">");
+        click(tl, hand);
+        tl.set(pay, { textContent: pay.dataset.after })
+            .to(pay, { backgroundColor: "#0f7a46", duration: 0.25 }, "<")
+            .from(pay, { scale: 0.96, duration: 0.4, ease: "back.out(3)" }, "<");
+        answer(tl, part, ">0.1");
+    },
     ask(tl, stage, part) {
         const [hand, cookie, pay] = [part("agent"), part("cookie"), part("pay")];
         tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
@@ -303,20 +331,28 @@ if (!still) {
     for (const figure of all(document, ".scene")) play(figure);
 }
 
-// The feedback form is PingPolls'. Nothing is asked of them until a visitor comes near it.
-const form = document.querySelector("pingpolls-container");
-if (form)
-    new IntersectionObserver(
-        ([entry], observer) => {
-            if (!entry.isIntersecting) return;
-            observer.disconnect();
-            const script = document.createElement("script");
-            script.src = "https://pingpolls.com/pingpolls.js";
-            script.async = true;
-            document.head.append(script);
-        },
-        { rootMargin: "600px" },
-    ).observe(form);
+// The feedback form is PingPolls'. Nothing is asked of them until a visitor presses the button, which is a link to
+// the form's own page and stays one for a new tab or without this file.
+const opener = document.querySelector("[data-form]");
+opener?.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const form = document.createElement("pingpolls-container");
+    form.setAttribute("formid", opener.dataset.form);
+    form.setAttribute("height", "620");
+    form.setAttribute("theme", "light");
+    form.setAttribute("title", opener.dataset.title);
+    form.tabIndex = -1;
+    const script = document.createElement("script");
+    script.src = "https://pingpolls.com/pingpolls.js";
+    script.onerror = () => location.assign(opener.href);
+    document.head.append(script);
+    const actions = opener.parentElement;
+    actions.nextElementSibling.remove();
+    actions.replaceWith(form);
+    form.focus({ preventScroll: true });
+    ScrollTrigger.refresh();
+});
 
 // The menu on small screens closes once something in it is chosen, or the page is pressed.
 const menu = document.querySelector(".menu");

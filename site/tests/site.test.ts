@@ -82,6 +82,7 @@ describe("pages", () => {
             const page = read(HOME[lang]);
             for (const id of [
                 "demo",
+                "remote",
                 "how",
                 "reach",
                 "profiles",
@@ -95,7 +96,8 @@ describe("pages", () => {
             expect(page).toContain(
                 "git clone https://github.com/azvyae/harbor\ncd harbor\n./host/install.sh",
             );
-            for (const scene of ["ask", "open", "take"] as const) expect(page).toContain(`value="${scene}"`);
+            for (const scene of ["order", "ask", "open", "take"] as const)
+                expect(page).toContain(`value="${scene}"`);
         }
     });
 
@@ -215,8 +217,8 @@ describe("copy", () => {
         }
     });
 
-    test("both languages have five guides and the same legal sections", () => {
-        expect([GUIDES.id.length, GUIDES.en.length]).toEqual([5, 5]);
+    test("both languages have fifteen guides and the same legal sections", () => {
+        expect([GUIDES.id.length, GUIDES.en.length]).toEqual([15, 15]);
         for (const key of LEGAL_KEYS)
             expect(LEGAL.id[key].sections.length).toBe(LEGAL.en[key].sections.length);
     });
