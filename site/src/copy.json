@@ -1,0 +1,209 @@
+{
+    "meta.title": {
+        "id": "Harbor, coding agent di side panel Chrome",
+        "en": "Harbor, coding agents in Chrome's side panel"
+    },
+    "meta.description": {
+        "id": "Ekstensi Chrome open source yang naruh coding agent yang udah lu pakai di side panel Chrome dan ngasih akses browser yang terbatas di tab group \"Agent\".",
+        "en": "An open-source Chrome extension that puts the coding agent you already use in Chrome's side panel, scoped to the \"Agent\" tab group."
+    },
+    "skip": { "id": "Langsung ke isi", "en": "Skip to content" },
+    "nav.how": { "id": "Cara kerja", "en": "How it works" },
+    "nav.reach": { "id": "Batas akses", "en": "Boundaries" },
+    "nav.install": { "id": "Pasang", "en": "Install" },
+    "nav.privacy": { "id": "Privasi", "en": "Privacy" },
+    "hero.title": {
+        "id": "Coding agent yang udah lu pakai, langsung di sebelah halaman.",
+        "en": "The coding agent you already use, right beside the page."
+    },
+    "hero.text": {
+        "id": "Harbor adalah ekstensi Chrome open source (MIT, v0.5.0) yang naruh coding agent di side panel Chrome dan ngasih tool buat pakai browser beneran. Agent cuma bisa lihat dan pegang tab yang ada di tab group \"Agent\".",
+        "en": "Harbor is an open-source Chrome extension (MIT, v0.5.0) that puts your coding agent in Chrome's side panel and gives it tools to use your real browser. Agents only see and control tabs inside the \"Agent\" tab group."
+    },
+    "hero.primary": { "id": "Cara pasang", "en": "Install from source" },
+    "hero.source": { "id": "Kode di GitHub", "en": "Source on GitHub" },
+    "demo.hint": {
+        "id": "Klik tab di bawah buat masukin atau keluarin dari group \"Agent\".",
+        "en": "Click a tab below to move it in or out of the \"Agent\" group."
+    },
+    "demo.in": {
+        "id": "Di dalam group \"Agent\" · Terlihat oleh agent",
+        "en": "Inside \"Agent\" group · Visible to agent"
+    },
+    "demo.out": {
+        "id": "Di luar group · Nggak terlihat oleh agent",
+        "en": "Outside group · Hidden from agent"
+    },
+    "demo.tab1": { "id": "Dokumentasi API", "en": "API Docs" },
+    "demo.tab2": { "id": "Aplikasi di localhost:3000", "en": "App on localhost:3000" },
+    "demo.tab3": { "id": "Inbox email", "en": "Email inbox" },
+    "demo.tab4": { "id": "Internet banking", "en": "Online banking" },
+    "demo.empty": {
+        "id": "Group \"Agent\" lagi kosong. Agent nggak bisa lihat tab mana pun.",
+        "en": "The \"Agent\" group is empty. The agent can't see any tabs."
+    },
+    "how.title": { "id": "Cara kerja", "en": "How it works" },
+    "how.text": {
+        "id": "Panel ngobrol sama harness di komputer lu. Nggak ada server tengah atau proses yang jalan terus di background.",
+        "en": "The panel talks to the harness on your computer. No middleman server, and nothing stays running in the background."
+    },
+    "how.1.title": { "id": "Side panel di sebelah tab", "en": "Side panel beside your tab" },
+    "how.1.text": {
+        "id": "Buka panel lewat tombol toolbar atau Ctrl+Shift+Y. Lu bisa pilih harness, pilih project atau tanpa project, mulai chat baru atau lanjutin yang lama, drag and drop file, paste gambar, dan pakai chip tab buat ngirim URL, judul, sama teks yang lagi lu pilih ke agent.",
+        "en": "Open the panel from the toolbar button or Ctrl+Shift+Y. Pick a harness, choose a project or no project, start or resume a conversation, drag and drop files, paste images, and use the tab chip to share the page's URL, title, and your selected text."
+    },
+    "how.2.title": { "id": "Harness dan agent jalan lokal", "en": "Harness and agent run locally" },
+    "how.2.text": {
+        "id": "Side panel nyambung ke harness yang jalan di komputer lu. Chrome nyalain native host pas ekstensi aktif dan matiin lagi begitu Chrome ditutup.",
+        "en": "The side panel connects to the harness running on your machine. Chrome starts the native host while the extension is active and stops it when Chrome closes."
+    },
+    "how.3.title": { "id": "Dari MCP ke native host", "en": "Over MCP to the native host" },
+    "how.3.text": {
+        "id": "Pas agent butuh browser, dia manggil tool lewat MCP. Server MCP nerusin perintah itu lewat socket lokal ke native host di komputer lu, lalu diterusin ke ekstensi.",
+        "en": "When the agent needs the browser, it calls a tool over MCP. The MCP server forwards it through a local socket to the native host on your machine, which hands it to the extension."
+    },
+    "how.4.title": {
+        "id": "Jalan di group, tercatat di Activity",
+        "en": "Runs in the group, logged in Activity"
+    },
+    "how.4.text": {
+        "id": "Ekstensi cuma ngejalanin aksi di tab yang masuk group \"Agent\". Semua aksi yang dipakai agent dicatat di daftar Activity.",
+        "en": "The extension runs actions only on tabs inside the \"Agent\" group, and every action is recorded in the Activity list."
+    },
+    "harness.title": { "id": "Harness yang didukung", "en": "Supported harnesses" },
+    "harness.text": {
+        "id": "Pilih harness yang udah lu pakai buat chat di side panel, tool browser lewat MCP, atau dua-duanya.",
+        "en": "Use the harness you already run for side panel chat, MCP browser tools, or both."
+    },
+    "harness.col.name": { "id": "Harness", "en": "Harness" },
+    "harness.col.chat": { "id": "Chat di side panel", "en": "Side panel chat" },
+    "harness.col.tools": { "id": "Tool browser", "en": "Browser tools" },
+    "harness.yes": { "id": "Ya", "en": "Yes" },
+    "harness.other": { "id": "Codex dan klien MCP lain", "en": "Codex and other MCP clients" },
+    "harness.viaherdr": { "id": "Lewat herdr", "en": "Via herdr" },
+    "harness.note": {
+        "id": "Harbor adalah proyek independen, nggak berafiliasi atau didukung oleh pembuat harness mana pun.",
+        "en": "Harbor is an independent project and is not affiliated with or endorsed by any harness maker."
+    },
+    "reach.title": { "id": "Batas akses agent", "en": "What the agent can reach" },
+    "reach.text": {
+        "id": "Batasnya adalah tab group Chrome bernama \"Agent\". Cuma tab yang dibuka sendiri oleh agent dan tab yang lu bagiin yang ada di sana.",
+        "en": "The boundary is a Chrome tab group named \"Agent\". Only tabs the agent opens and tabs you share live there."
+    },
+    "can.title": { "id": "Yang bisa dilakuin agent di dalam group", "en": "What it can do in the group" },
+    "can.1": {
+        "id": "Buka tab baru, tutup tab, dan pindah ke alamat lain.",
+        "en": "Open tabs, close tabs, and navigate to URLs."
+    },
+    "can.2": {
+        "id": "Baca isi halaman, cari elemen, dan ambil screenshot.",
+        "en": "Read pages, find elements, and take screenshots."
+    },
+    "can.3": {
+        "id": "Klik, ketik, tekan tombol keyboard, scroll, dan tunggu halaman siap.",
+        "en": "Click, type, press keys, scroll, and wait."
+    },
+    "can.4": {
+        "id": "Pakai tab yang lu bagiin, plus baca URL, judul, dan teks yang lu pilih lewat chip tab.",
+        "en": "Use tabs you share, plus the URL, title, and selected text from the tab chip."
+    },
+    "cannot.title": { "id": "Yang nggak bisa disentuh", "en": "What stays out of reach" },
+    "cannot.1": {
+        "id": "Tab di luar group \"Agent\" nggak kelihatan dan nggak bisa disentuh sama sekali.",
+        "en": "Tabs outside the \"Agent\" group are completely invisible and untouchable."
+    },
+    "cannot.2": {
+        "id": "Tool browser mati secara bawaan sampai lu nyalain \"Let agents use the browser\" dan ngasih izin akses situs di Chrome.",
+        "en": "Browser tools stay off until you turn on \"Let agents use the browser\" and grant site access in Chrome."
+    },
+    "cannot.3": {
+        "id": "Tool `javascript` tetap mati kecuali lu izinin terpisah di pengaturan.",
+        "en": "The `javascript` tool stays off unless you allow it separately in settings."
+    },
+    "cannot.4": {
+        "id": "Keluarin tab dari group \"Agent\" dan tab itu langsung lepas dari kendali agent.",
+        "en": "Ungroup a tab from \"Agent\" and the agent loses access to it right away."
+    },
+    "reach.watch": {
+        "id": "Pas agent lagi klik atau ngetik, Chrome nampilin bar \"started debugging this browser\" di atas tab, dan setiap aksinya dicatat di daftar Activity.",
+        "en": "While an agent clicks or types, Chrome shows its \"started debugging this browser\" bar, and every action appears in the Activity list."
+    },
+    "install.title": { "id": "Pasang dari source", "en": "Install from source" },
+    "install.text": {
+        "id": "Harbor belum ada di Chrome Web Store, jadi pasang langsung dari source code.",
+        "en": "Harbor isn't on the Chrome Web Store yet, so you install it directly from source."
+    },
+    "install.needs": {
+        "id": "Butuh Chrome 116 ke atas dan Bun. Udah jalan di macOS dan Linux. Windows belum didukung karena native host di sana butuh entri registry.",
+        "en": "Needs Chrome 116+ and Bun. Works on macOS and Linux. Windows isn't supported yet because native hosts there require a registry entry."
+    },
+    "install.1.title": {
+        "id": "Clone repo dan daftarkan native host",
+        "en": "Clone and register the native host"
+    },
+    "install.1.text": {
+        "id": "Clone repo Harbor lalu jalankan `./host/install.sh` sekali aja. Script ini nulis file JSON kecil supaya Chrome kenal sama native host-nya.",
+        "en": "Clone the Harbor repo and run `./host/install.sh` once. It writes a small JSON file so Chrome recognizes the native host."
+    },
+    "install.2.title": { "id": "Muat ekstensi di Chrome", "en": "Load the extension in Chrome" },
+    "install.2.text": {
+        "id": "Buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, terus pilih folder `extension/`.",
+        "en": "Open `chrome://extensions`, turn on Developer mode, click Load unpacked, and select the `extension/` folder."
+    },
+    "install.3.title": { "id": "Pilih harness di side panel", "en": "Pick your harness in the side panel" },
+    "install.3.text": {
+        "id": "Buka side panel dan pilih harness yang mau lu pakai di bagian atas.",
+        "en": "Open the side panel and choose your harness at the top."
+    },
+    "install.4.title": { "id": "Nyalakan tool browser kalau perlu", "en": "Turn on browser tools if needed" },
+    "install.4.text": {
+        "id": "Aktifin \"Let agents use the browser\" kalau lu mau agent bisa buka dan klik tab.",
+        "en": "Turn on \"Let agents use the browser\" if you want agents to act on tabs."
+    },
+    "connect.title": {
+        "id": "Daftarkan tool browser ke harness",
+        "en": "Connect browser tools to your harness"
+    },
+    "connect.text": {
+        "id": "Tool browser didaftarkan di harness sebagai server MCP. Ganti `/path/to/harbor` dengan path absolut ke folder Harbor di komputer lu.",
+        "en": "Browser tools register with your harness as an MCP server. Replace `/path/to/harbor` with the absolute path to your Harbor folder."
+    },
+    "copy": { "id": "Salin", "en": "Copy" },
+    "copied": { "id": "Tersalin", "en": "Copied" },
+    "privacy.title": { "id": "Privasi", "en": "Privacy" },
+    "privacy.text": {
+        "id": "Harbor nggak punya server sendiri, nggak ngirim data apa pun ke gw atau pihak ketiga, dan nggak pakai analytics, tracking, atau iklan. Pesan dan percakapan cuma lewat antara panel dan harness yang lu pilih. Token sama password disimpan di penyimpanan ekstensi Chrome di perangkat lu. Harness bisa aja ngirim pesan dan isi halaman ke penyedia model AI yang lu atur di sana, dan itu ikut kebijakan harness serta penyedianya. Kalau lu hapus ekstensinya, semua penyimpanan lokalnya ikut kehapus.",
+        "en": "Harbor has no servers of its own, sends nothing to me or third parties, and has no analytics, tracking, or ads. Messages and conversations only pass between the panel and the harness you choose. Tokens and passwords stay in Chrome's extension storage on your device. Your harness may send messages and page content to the AI model provider configured in it, under that harness and provider's policies. Removing the extension deletes its local storage."
+    },
+    "privacy.link": { "id": "Baca `PRIVACY.md` lengkap", "en": "Read full `PRIVACY.md`" },
+    "security.text": {
+        "id": "Nemu celah keamanan? Laporin secara tertutup lewat GitHub security advisories.",
+        "en": "Found a security vulnerability? Report it privately via GitHub security advisories."
+    },
+    "shot.chat": {
+        "id": "Tampilan side panel Harbor dengan percakapan yang sedang jalan",
+        "en": "Harbor side panel showing an ongoing conversation"
+    },
+    "shot.new": {
+        "id": "Tampilan side panel Harbor dengan percakapan baru yang masih kosong",
+        "en": "Harbor side panel showing an empty new conversation"
+    },
+    "shot.settings": {
+        "id": "Tampilan pengaturan Harbor dengan saklar tool browser dan daftar Activity",
+        "en": "Harbor settings panel with the browser tools toggle and Activity list"
+    },
+    "footer.by": {
+        "id": "Dibikin oleh Azvya Erstevan, di Indonesia",
+        "en": "Built by Azvya Erstevan, in Indonesia"
+    },
+    "footer.license": { "id": "Lisensi MIT · v0.5.0", "en": "MIT License · v0.5.0" },
+    "footer.source": { "id": "Kode", "en": "Source" },
+    "footer.contact": { "id": "hi@azvya.dev", "en": "hi@azvya.dev" },
+    "footer.issues": { "id": "Issues", "en": "Issues" },
+    "notfound.title": { "id": "Halamannya nggak ketemu", "en": "Page not found" },
+    "notfound.text": {
+        "id": "Alamat ini nggak ada di harbor.azvya.dev, mungkin salah ketik atau udah pindah.",
+        "en": "This address doesn't exist on harbor.azvya.dev. It may have moved or has a typo."
+    },
+    "notfound.link": { "id": "Balik ke halaman depan", "en": "Back to home" }
+}

@@ -1,0 +1,1065 @@
+/* Harbor: a harbour basin seen from above. Water on the left, the quay (the side panel's side) on the right. */
+
+@font-face {
+    font-family: "REM";
+    src: url("assets/fonts/rem.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Overpass Mono";
+    src: url("assets/fonts/overpass-mono.woff2") format("woff2");
+    font-weight: 500;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light;
+    --deep: #5a1fc2;
+    --brand: #7c3aed;
+    --shoal: #c9b2ff;
+    --shallow: #e4d8ff;
+    --quay: #f6f1ff;
+    --coping: #d8c8fb;
+    --ink: #1f1140;
+    --ink-soft: #4b3a76;
+    --foam: #ffffff;
+    --foam-soft: #e6dbff;
+    --buoy: #ffd02e;
+    --buoy-deep: #ffc000;
+
+    --edge: clamp(16px, 4vw, 56px);
+    --coping-w: 16px;
+    --quay-w: clamp(330px, 29vw, 420px);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --mono: "Overpass Mono", ui-monospace, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-color: var(--brand) var(--quay);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--quay);
+    color: var(--ink);
+    font:
+        400 17px / 1.6 "REM",
+        system-ui,
+        sans-serif;
+}
+
+::selection {
+    background: var(--buoy);
+    color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+    margin: 0;
+    padding: 0;
+}
+
+ul,
+ol {
+    list-style: none;
+}
+
+h1,
+h2,
+h3 {
+    font-weight: 750;
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: clamp(2.35rem, 1.2rem + 3.4vw, 4.75rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+}
+
+h2 {
+    font-size: clamp(2rem, 1.3rem + 2.2vw, 3.25rem);
+    font-weight: 800;
+    letter-spacing: -0.028em;
+}
+
+h3 {
+    font-size: 1.25rem;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+}
+
+h3.big {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    letter-spacing: -0.02em;
+}
+
+p {
+    max-width: 66ch;
+    text-wrap: pretty;
+}
+
+a {
+    color: inherit;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+a:hover {
+    text-decoration-color: currentColor;
+}
+
+:focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+.hero :focus-visible,
+.deep :focus-visible,
+.lost :focus-visible,
+footer :focus-visible {
+    outline-color: var(--buoy);
+}
+
+.quay :focus-visible {
+    outline-color: var(--brand);
+}
+
+[tabindex="-1"]:focus {
+    outline: none;
+}
+
+code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.small {
+    font-size: 0.9375rem;
+}
+
+.skip {
+    position: absolute;
+    z-index: 10;
+    top: 12px;
+    left: 12px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--buoy);
+    color: var(--ink);
+    transform: translateY(-200%);
+}
+
+.skip:focus {
+    transform: none;
+}
+
+/* ---------- water and quay ---------- */
+
+.leg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--quay-w);
+    scroll-margin-top: 0;
+}
+
+.water {
+    position: relative;
+    min-width: 0;
+    padding: 104px clamp(32px, 4.5vw, 80px) 112px var(--edge);
+}
+
+/* The coping stones: the hard edge the boats tie up to, running the length of the page. */
+.quay {
+    position: relative;
+    padding: 48px 28px 48px calc(var(--coping-w) + 28px);
+    background: linear-gradient(90deg, var(--coping) var(--coping-w), var(--quay) var(--coping-w));
+}
+
+.quay > .panel,
+.quay > .notice {
+    position: sticky;
+    top: 48px;
+}
+
+.panel {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow:
+        0 2px 4px rgb(60 20 130 / 0.08),
+        0 18px 40px -12px rgb(60 20 130 / 0.28);
+}
+
+.lead {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 64px;
+}
+
+.lead p {
+    font-size: 1.1875rem;
+    max-width: 54ch;
+}
+
+.shoal .water {
+    background: var(--shoal);
+}
+
+.deep .water {
+    background: var(--deep);
+    color: var(--foam);
+}
+
+.shallow .water {
+    background: var(--shallow);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+    min-height: min(100svh, 960px);
+}
+
+.hero .water {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 36px var(--edge);
+    overflow: hidden;
+    background: var(--deep);
+    color: var(--foam);
+}
+
+.contours {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #a57dff;
+    stroke-width: 1.25;
+    opacity: 0.34;
+    pointer-events: none;
+}
+
+.water > *:not(.contours) {
+    position: relative;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 32px;
+    padding: 22px 32px 22px 0;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.brand img {
+    border-radius: 9px;
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.35);
+}
+
+.top nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    font-size: 0.9375rem;
+}
+
+.top nav a {
+    padding: 8px 0;
+    text-decoration-color: transparent;
+}
+
+.top nav a:hover {
+    text-decoration-color: currentColor;
+}
+
+.lang {
+    display: flex;
+    gap: 20px;
+    margin: -20px 0 24px;
+    font-size: 0.9375rem;
+}
+
+.lang > * {
+    padding: 8px 0;
+}
+
+.lang [aria-current] {
+    font-weight: 700;
+}
+
+.pitch {
+    display: grid;
+    gap: 26px;
+    margin: auto 0;
+    padding: 20px clamp(24px, 4vw, 64px) 32px 0;
+}
+
+.pitch h1 {
+    max-width: 15.5em;
+}
+
+.offer {
+    display: grid;
+    grid-template-columns: minmax(0, 60ch) max-content;
+    align-items: end;
+    gap: 24px clamp(28px, 4vw, 72px);
+}
+
+.offer p:first-child {
+    max-width: 62ch;
+    color: var(--foam-soft);
+}
+
+.actions {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+}
+
+.button {
+    display: inline-block;
+    padding: 14px 24px;
+    border-radius: 14px;
+    background: var(--buoy);
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+        background 0.2s,
+        translate 0.35s var(--ease);
+}
+
+.button:hover {
+    background: var(--buoy-deep);
+    translate: 4px 0;
+}
+
+.button:active {
+    translate: 1px 0;
+}
+
+.link {
+    padding: 10px 0;
+    font-weight: 600;
+}
+
+/* ---------- the basin: tabs as boats, the "Agent" group as a boom ---------- */
+
+.basin {
+    width: 100%;
+    max-width: 1120px;
+    margin-left: auto;
+}
+
+.hint {
+    margin-bottom: 14px;
+    font-size: 0.9375rem;
+    color: var(--foam-soft);
+}
+
+.chart {
+    --rope: clamp(18px, 3vw, 44px);
+    --row: 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    position: relative;
+}
+
+.zone {
+    padding: 0 16px 10px 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    align-self: end;
+}
+
+.zone-in {
+    padding-left: 18px;
+}
+
+/* A line of floats closes the berths off from open water; the quay is the fourth side. */
+.boom {
+    grid-area: 2 / 2;
+    border: 5px dotted var(--buoy);
+    border-right: 0;
+    border-radius: 26px 0 0 26px;
+    background: rgb(255 255 255 / 0.07);
+}
+
+.berths li {
+    position: relative;
+}
+
+/* Bollards, half out of the quay wall. */
+.berths li::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 18px);
+    right: -9px;
+    width: 18px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--coping);
+}
+
+.berths {
+    grid-area: 2 / 1 / 3 / 3;
+    display: grid;
+    gap: 8px;
+    padding: 17px 0;
+}
+
+.vessel {
+    --gap: 18px;
+    position: relative;
+    display: block;
+    width: calc(50% - var(--rope) - var(--gap));
+    height: var(--row);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--foam);
+    font:
+        600 0.9375rem / 1.2 "REM",
+        system-ui,
+        sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.9s var(--ease);
+}
+
+.vessel:disabled {
+    cursor: default;
+}
+
+.vessel[aria-pressed="true"] {
+    transform: translateX(calc(100% + var(--rope) + var(--gap) * 2));
+    color: var(--ink);
+}
+
+/* The hull, bow towards open water. Cast off, it is only an outline: the agent can't see it. */
+.hull {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding: 0 14px 0 30px;
+    border: 1.5px dashed rgb(255 255 255 / 0.65);
+    border-radius: 44px 10px 10px 44px / 50% 10px 10px 50%;
+    transition:
+        background 0.4s,
+        border-color 0.4s;
+}
+
+.vessel[aria-pressed="true"] .hull {
+    border: 1.5px solid var(--foam);
+    background: var(--foam);
+}
+
+.vessel:not(:disabled):hover .hull {
+    border-color: var(--buoy);
+}
+
+.vessel:focus-visible {
+    outline-offset: 2px;
+    border-radius: 44px 10px 10px 44px / 50% 10px 10px 50%;
+}
+
+.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.vessel[aria-pressed="true"] .icon {
+    stroke: var(--brand);
+}
+
+/* Two ropes from the stern to the quay. */
+.vessel::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 100%;
+    width: var(--rope);
+    border: solid var(--buoy);
+    border-width: 2px 0;
+    transform-origin: 100% 50%;
+    scale: 0 1;
+    transition: scale 0.15s;
+}
+
+.vessel[aria-pressed="true"]::after {
+    scale: 1 1;
+    transition: scale 0.35s var(--ease) 0.55s;
+}
+
+.empty {
+    grid-area: 2 / 2;
+    align-self: center;
+    padding: 0 24px 0 34px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+/* ---------- how it works ---------- */
+
+.route {
+    position: relative;
+    display: grid;
+    gap: 36px;
+    padding-left: 44px;
+}
+
+.route li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 24px;
+    bottom: -39px;
+    left: -35px;
+    width: 3px;
+    background: var(--brand);
+}
+
+.route li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: 8px 36px;
+}
+
+.route li::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: -44px;
+    width: 21px;
+    height: 21px;
+    border: 5px solid var(--brand);
+    border-radius: 50%;
+    background: var(--foam);
+}
+
+.harness {
+    display: grid;
+    gap: 14px;
+    margin-top: 96px;
+}
+
+table {
+    width: 100%;
+    margin: 14px 0 6px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 13px 16px 13px 0;
+    border-bottom: 1.5px solid rgb(90 31 194 / 0.28);
+    vertical-align: baseline;
+}
+
+thead th {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border-bottom-color: var(--deep);
+}
+
+tbody th {
+    font-weight: 700;
+}
+
+/* ---------- reach ---------- */
+
+.deep .lead p,
+.outside li {
+    color: var(--foam-soft);
+}
+
+.deep .water {
+    padding-right: 0;
+}
+
+.deep .lead,
+.watch {
+    padding-right: clamp(32px, 4.5vw, 80px);
+}
+
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: clamp(28px, 3.5vw, 56px);
+}
+
+.split h3 {
+    font-size: 1.375rem;
+    margin-bottom: 22px;
+}
+
+.split ul {
+    display: grid;
+    gap: 16px;
+}
+
+.outside {
+    padding-top: 39px;
+}
+
+.inside {
+    padding: 34px clamp(24px, 3vw, 44px) 40px 34px;
+    border: 5px dotted var(--buoy);
+    border-right: 0;
+    border-radius: 34px 0 0 34px;
+    background: rgb(255 255 255 / 0.08);
+}
+
+.inside li {
+    font-weight: 600;
+}
+
+.watch {
+    margin-top: 56px;
+}
+
+/* ---------- install ---------- */
+
+.steps {
+    display: grid;
+    gap: 52px;
+    counter-reset: step;
+}
+
+.steps li {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    padding-left: clamp(52px, 6vw, 88px);
+    counter-increment: step;
+}
+
+.steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: -0.1em;
+    left: 0;
+    color: var(--brand);
+    font-size: clamp(2.5rem, 2rem + 1.8vw, 3.75rem);
+    font-weight: 800;
+    line-height: 0.85;
+}
+
+.steps h3 {
+    font-size: 1.4375rem;
+}
+
+.code {
+    position: relative;
+    min-width: 0;
+    margin-top: 10px;
+    border-radius: 16px;
+    background: var(--foam);
+}
+
+pre {
+    margin: 0;
+    padding: 20px 108px 20px 22px;
+    overflow-x: auto;
+    border-radius: 16px;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    scrollbar-color: var(--coping) transparent;
+    scrollbar-width: thin;
+}
+
+pre code {
+    font-size: inherit;
+    overflow-wrap: normal;
+}
+
+.copy {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--quay);
+    color: var(--deep);
+    font:
+        600 0.875rem / 1 "REM",
+        system-ui,
+        sans-serif;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.copy:hover {
+    background: var(--shallow);
+}
+
+.notice {
+    font-weight: 600;
+    max-width: 34ch;
+}
+
+.connect {
+    display: grid;
+    gap: 14px;
+    margin-top: 96px;
+}
+
+.connect > p {
+    margin-bottom: 14px;
+}
+
+details {
+    min-width: 0;
+    padding-bottom: 14px;
+    border-bottom: 1.5px solid rgb(90 31 194 / 0.28);
+}
+
+summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 20px;
+    padding: 6px 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+summary:hover span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.22em;
+}
+
+.where {
+    color: var(--ink-soft);
+    font: 500 0.875rem / 1.4 var(--mono);
+}
+
+/* ---------- ashore ---------- */
+
+.land {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+    gap: 32px 48px;
+    padding: 112px var(--edge) 120px;
+    border-top: var(--coping-w) solid var(--coping);
+}
+
+.statement {
+    max-width: 62ch;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    line-height: 1.6;
+}
+
+.papers {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px 48px;
+    padding: 44px var(--edge);
+    background: var(--deep);
+    color: var(--foam);
+    font-size: 0.9375rem;
+}
+
+footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 26px;
+}
+
+footer li a {
+    display: inline-block;
+    padding: 8px 0;
+}
+
+.lost {
+    background: var(--deep);
+    color: var(--foam);
+}
+
+.lost main {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 24px;
+    min-height: 100svh;
+    padding: 48px var(--edge);
+    overflow: hidden;
+}
+
+.lost main > *:not(.contours) {
+    position: relative;
+}
+
+/* ---------- small screens: the quay moves below the water ---------- */
+
+@media (max-width: 900px) {
+    .leg {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .water {
+        padding: 72px var(--edge) 72px;
+    }
+
+    .quay {
+        padding: calc(var(--coping-w) + 32px) var(--edge) 40px;
+        background: linear-gradient(var(--coping) var(--coping-w), var(--quay) var(--coping-w));
+    }
+
+    .quay > .panel,
+    .quay > .notice {
+        position: static;
+        margin-inline: auto;
+    }
+
+    .quay > .notice {
+        margin-inline: 0;
+        max-width: 60ch;
+    }
+
+    .lead {
+        margin-bottom: 44px;
+    }
+
+    .hero {
+        min-height: 0;
+    }
+
+    .hero .water {
+        padding-bottom: 0;
+    }
+
+    .top {
+        padding-right: var(--edge);
+    }
+
+    .pitch {
+        padding: 28px var(--edge) 48px 0;
+    }
+
+    /* The quay still shows as a strip on the right, so the boats have something to tie up to. */
+    .basin {
+        max-width: none;
+        padding: 0 0 40px;
+        border-right: 12px solid var(--coping);
+        margin-bottom: 0;
+    }
+
+    .hint {
+        padding-right: 16px;
+    }
+
+    .hero {
+        position: relative;
+    }
+
+    .hero .quay {
+        position: static;
+    }
+
+    /* What you need comes before the steps. */
+    .shallow .quay {
+        order: -1;
+    }
+
+    .lang {
+        position: absolute;
+        z-index: 1;
+        top: 22px;
+        right: var(--edge);
+        margin: 0;
+        color: var(--foam);
+    }
+
+    .lang :focus-visible {
+        outline-color: var(--buoy);
+    }
+
+    .top nav {
+        width: 100%;
+    }
+
+    .offer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 26px;
+    }
+
+    .route li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .deep .water {
+        padding-right: 0;
+    }
+
+    .split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 44px;
+    }
+
+    .outside {
+        padding: 0 var(--edge) 0 0;
+    }
+
+    .inside {
+        border-right: 12px solid var(--coping);
+    }
+
+    .harness,
+    .connect {
+        margin-top: 72px;
+    }
+
+    .land {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: 72px;
+    }
+}
+
+@media (max-width: 520px) {
+    .chart {
+        --rope: 12px;
+        --row: 46px;
+    }
+
+    .vessel {
+        --gap: 9px;
+        font-size: 0.8125rem;
+    }
+
+    .hull {
+        gap: 7px;
+        padding: 0 8px 0 18px;
+    }
+
+    .name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .icon {
+        width: 15px;
+        height: 15px;
+    }
+
+    .zone {
+        font-size: 0.8125rem;
+    }
+
+    .zone-in {
+        padding-left: 10px;
+    }
+
+    th,
+    td {
+        padding-right: 10px;
+        font-size: 0.9375rem;
+    }
+
+    pre {
+        padding: 18px 18px 18px;
+        font-size: 0.875rem;
+    }
+
+    .copy:not([hidden]) {
+        position: static;
+        display: block;
+        margin: 0 0 12px 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .button,
+    .copy,
+    .hull,
+    .vessel,
+    .vessel::after,
+    .vessel[aria-pressed="true"]::after {
+        transition: none;
+    }
+}
