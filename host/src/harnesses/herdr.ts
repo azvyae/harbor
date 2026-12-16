@@ -101,8 +101,8 @@ function withFiles(message: string, files: InFile[]) {
  * Plain shells run every line they get. A page's title or text, or a file, must
  * never be typed there: a site could put a command in its title.
  */
-function assertPlain(files: InFile[], context: string) {
-  if (files.length || context) throw new HarnessError("No agent is ready for a prompt in this pane, so Harbor won't type a page or file into it. Send plain text only.");
+function assertNoFiles(files: InFile[]) {
+  if (files.length) throw new HarnessError("No agent is ready for a prompt in this pane, so Harbor won't type a file into it. Send plain text only.");
 }
 
 export const herdrHarness = {
@@ -165,7 +165,7 @@ export const herdrHarness = {
 
   async startThread(config: Config & { folder?: string }, { project, message, files = [], context = "", model }: any) {
     const kind = model && model !== "shell" ? model : null;
-    if (!kind) assertPlain(files, context);
+    if (!kind) assertNoFiles(files);
     let pane: string;
     if (project === NO_PROJECT) {
       const r = await herdr(config, "workspace.create", { cwd: resolveDir(config.folder), label: "Harbor", focus: false });
@@ -189,7 +189,7 @@ export const herdrHarness = {
   async send(config: Config, { thread, message, files = [], context = "" }: any) {
     const a = (await agentsByPane(config)).get(thread);
     if (a && a.agent_status !== "blocked") return void (await herdr(config, "agent.prompt", { target: thread, text: withFiles(message, files) + context }));
-    assertPlain(files, context);
+    assertNoFiles(files);
     await herdr(config, "pane.send_input", { pane_id: thread, text: message, keys: ["enter"] });
   },
 

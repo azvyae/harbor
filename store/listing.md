@@ -18,11 +18,12 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 > CHAT FROM THE SIDE PANEL
 > • Open the panel next to any page with one click or Ctrl+Shift+Y.
 > • Pick "No project" or one of your projects, then start a new conversation or continue an existing one.
-> • Include the current page: its address, title and your selection.
+> • Each message includes the page you are on: its address, title and your selection.
 >
 > LET YOUR AGENTS USE THE BROWSER
 > • Agents get browser tools over MCP: open tabs, navigate, read the page, find elements, click, type, scroll and take screenshots.
-> • They only see tabs in the "Agent" tab group: the ones they open and the ones you share.
+> • They only see tabs in the "Agent" tab group: the ones they open and the ones you send a message from.
+> • Block the sites agents must stay off.
 > • One switch pauses everything, and the activity list shows every action.
 > • Several Chrome profiles? Agents use the one you set, or pick by name.
 >
@@ -58,7 +59,7 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 | `nativeMessaging` | Talks to the open-source native host, which relays tool calls from the user's local agents and reaches local harnesses that have no HTTP API (herdr's socket, the `amp` and `claude` CLIs). |
 | `identity` | Signs in to T3 Code with its standard OAuth flow (`launchWebAuthFlow`). |
 | Host `http://127.0.0.1/*`, `http://localhost/*` | Reaches the harness server running on the user's computer. |
-| Optional host `<all_urls>` | Requested once, when the user first includes a page in a message or turns on browser tools. Harbor then reads only the pages the user includes and the tabs in the "Agent" group. |
+| Optional host `<all_urls>` | Requested once, when the user agrees on the first screen, because the user can send a message from any page. Harbor reads only the page a message is sent from and the tabs in the "Agent" group, never blocked sites. |
 
 **Remote code:** No. All code is in the package. (The optional "run JavaScript" agent tool is off by default. It evaluates expressions in a shared page through the debugger, like DevTools, and never loads code into the extension.)
 

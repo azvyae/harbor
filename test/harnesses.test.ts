@@ -61,10 +61,13 @@ test("herdr maps workspaces, panes and agents, and types into panes", async () =
     expect(seen.at(-1)).toMatchObject({ method: "agent.prompt", params: { text: `read${context}` } });
     const before = seen.filter((r) => r.method === "pane.send_input" || r.method === "tab.create").length;
     const file = { name: "a.txt", mime: "text/plain", data: btoa("rm -rf ~") };
-    await expect(callHarness("herdr", "send", cfg, { thread: "w1:p2", message: "ls", context })).rejects.toThrow("plain text only");
     await expect(callHarness("herdr", "send", cfg, { thread: "w1:p2", message: "ls", files: [file] })).rejects.toThrow("plain text only");
-    await expect(callHarness("herdr", "startThread", cfg, { project: "w1", message: "ls", model: "shell", context })).rejects.toThrow("plain text only");
+    await expect(callHarness("herdr", "startThread", cfg, { project: "w1", message: "ls", model: "shell", files: [file] })).rejects.toThrow("plain text only");
     expect(seen.filter((r) => r.method === "pane.send_input" || r.method === "tab.create").length).toBe(before);
+    await callHarness("herdr", "send", cfg, { thread: "w1:p2", message: "ls", context });
+    expect(seen.at(-1)).toMatchObject({ method: "pane.send_input", params: { text: "ls" } });
+    await callHarness("herdr", "startThread", cfg, { project: "w1", message: "pwd", model: "shell", context });
+    expect(seen.at(-1)).toMatchObject({ method: "pane.send_input", params: { text: "pwd" } });
     await callHarness("herdr", "keys", cfg, { thread: "w1:p2", keys: ["ctrl+c"] });
     expect(seen.at(-1)).toMatchObject({ method: "pane.send_keys", params: { pane_id: "w1:p2", keys: ["ctrl+c"] } });
 

@@ -2,7 +2,7 @@
 
 A Chrome extension that connects Chrome to the coding-agent harness you already run.
 
-- **Side panel chat.** Click the toolbar button (or **Ctrl+Shift+Y**) and the panel opens beside the page. Pick an agent and a project, then start a conversation or continue one. Attach files with the clip, paste or drag and drop. **Include page** gives the agent the current page's address, title and your selection.
+- **Side panel chat.** Click the toolbar button (or **Ctrl+Shift+Y**) and the panel opens beside the page. Pick an agent and a project, then start a conversation or continue one. Attach files with the clip, paste or drag and drop. Each message includes the page you are on: its address, title and your selection.
 - **Browser tools for agents.** Agents in any MCP-capable harness get tools to see and use your real Chrome: `tabs_list`, `tab_open`, `tab_close`, `navigate`, `screenshot`, `read_page`, `get_text`, `find`, `click`, `type`, `press_key`, `scroll`, `wait`, `profile`, and `javascript` (off by default).
 
 | Harness | Side panel chat | Browser tools (MCP) |
@@ -50,7 +50,7 @@ Needs Chrome 116+ and [Bun](https://bun.sh). macOS and Linux for now; Windows ne
    - **Amp:** run `amp login` once. Add project folders in Settings. Execute mode can't answer approval prompts, so set `amp.dangerouslyAllowAll` in Amp's settings if your agent needs commands.
    - **Claude Code:** sign in to `claude` once. Projects come from `~/.claude/projects`; add more folders in Settings. Harbor runs your own, unmodified `claude` with your own sign-in and never sees your credentials. By default, replies skip anything that needs approval; Settings can accept file edits.
    - herdr, Amp and Claude Code go through the native host, so step 1 is required for them. Run `./host/install.sh` again after installing a new CLI; it saves your `PATH` for the host.
-4. **Turn on "Let agents use the browser"** if you want agents to act on tabs. Chrome asks once for site access.
+4. **Agree on the first screen.** Chrome asks once for site access. Without it, or with **Let agents use the browser** off in Settings, agents get your messages only.
 
 ### Add the browser tools to your harness
 
@@ -82,8 +82,9 @@ Load Harbor in each profile agents should use. There is nothing to name or confi
 
 ## Safety model
 
-- Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, plus tabs you share (send with **Include page** while browser control is on). Ungroup a tab to take it back; Harbor lets go of it at once.
-- Browser tools are **off until you turn them on**. Site access (`<all_urls>`) is an optional permission requested at that moment. **Include page** asks for the same permission the first time. Chrome asks once. **Agent activity** in Settings lists every action.
+- Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, plus the tab you are on each time you send a message. Drag a tab out to take it back; Harbor lets go of it at once.
+- **Blocked sites** in Settings are never included in a message, and agents can't see, open or stay on them. Add your bank, mail and anything else an agent has no business in. A blocked site embedded inside another page isn't covered.
+- **One switch**, Let agents use the browser, stops all of it. **Agent activity** in Settings lists every action.
 - `javascript` stays off unless you allow it in Settings.
 - Agents can open web pages only, not files on your disk. Passwords, one-time codes and card numbers are hidden in what `read_page` and `find` return (a screenshot still shows what is on screen).
 - A web page can try to give your agent orders. Harbor marks page text as data, but no marking stops every attempt, so keep approvals on in your harness.

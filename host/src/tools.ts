@@ -21,7 +21,7 @@ export const TOOLS: Tool[] = [
   {
     name: "tabs_list",
     description:
-      "List the Chrome tabs you may control: the tabs in the user's \"Agent\" tab group (ones you opened, or the user shared from the Harbor side panel). Call this first.",
+      "List the Chrome tabs you may control: the tabs in the user's \"Agent\" tab group (ones you opened, or the user sent a message from). Call this first.",
     inputSchema: { type: "object", properties: {} },
   },
   {
