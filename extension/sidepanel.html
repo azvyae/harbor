@@ -47,7 +47,7 @@
       <div class="row">
         <button type="button" id="attachBtn" class="iconbtn" title="Attach files" aria-label="Attach files"><svg class="ico"><use href="#i-clip" /></svg></button>
         <input id="fileInput" type="file" multiple hidden />
-        <button type="button" id="tabChip" class="chip" aria-pressed="false"><svg class="ico sm"><use href="#i-tab" /></svg><span id="tabTitle" class="cut"></span></button>
+        <span id="page" class="page-name muted hidden" title="Goes along with your message"><svg class="ico sm"><use href="#i-tab" /></svg><span id="pageTitle" class="cut"></span></span>
         <button id="send" type="submit" class="send" title="Send" aria-label="Send"><svg class="ico"><use href="#i-up" /></svg></button>
       </div>
     </form>
@@ -72,7 +72,12 @@
       <div class="body">
         <h2>Browser</h2>
         <label class="check"><input type="checkbox" id="control" /> Let agents use the browser</label>
-        <p class="muted">Agents can read and act on tabs in the purple “Agent” group: tabs they open and tabs you share. What they read goes to the agent's AI provider.</p>
+        <p class="muted">Each message includes the page you are on, and its tab joins the purple “Agent” group. Agents can read and act on every tab in that group. Drag a tab out to take it back.</p>
+        <div class="fields">
+          <label for="blocked">Blocked sites</label>
+          <textarea id="blocked" class="input" rows="3" placeholder="mybank.com&#10;github.com/settings" spellcheck="false"></textarea>
+          <p class="muted">One per line. Agents never see or open these.</p>
+        </div>
         <label class="check"><input type="checkbox" id="allowJs" /> Let agents run JavaScript there</label>
         <p id="browserStatus" class="muted"></p>
         <details class="muted">
@@ -100,7 +105,9 @@
     <section id="consent" class="page hidden">
       <div class="start">
         <h1>Before you start</h1>
-        <p>Harbor sends what you type, the files you attach and the tabs you share to the agent you choose. That agent may pass them to its AI provider.</p>
+        <p>The agent you choose gets your messages and files, and the page you are on when you send: its address, title and selected text.</p>
+        <p>That tab joins the purple “Agent” group. Agents can read, click and type in every tab there, signed in as you, and may pass what they see to their AI provider.</p>
+        <p>In Settings you can block sites or turn this off.</p>
         <p>Nothing goes to Harbor's developer. <a href="https://github.com/azvyae/harbor/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy</a></p>
         <button id="consentBtn" class="btn">Agree and continue</button>
       </div>

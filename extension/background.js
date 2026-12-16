@@ -4,7 +4,7 @@
 // harnesses without an HTTP API (herdr, Amp, Claude Code). Chrome starts the native
 // host when we connect and stops it when we disconnect: no background service.
 // Agents can only touch tabs in the "Agent" tab group.
-import { GROUP_TITLE, NATIVE_HOST, getSettings, hasSiteAccess } from "./shared.js";
+import { GROUP_TITLE, NATIVE_HOST, getSettings, hasSiteAccess, isBlocked } from "./shared.js";
 
 const MAX_TEXT = 100_000;
 
@@ -97,6 +97,7 @@ async function onToolCall(p, msg) {
   let reply;
   try {
     const result = await runTool(msg.name, msg.args || {});
+    await assertNotBlocked();
     reply = { type: "result", id: msg.id, ok: true, result };
     logActivity(msg.name, msg.args || {}, true);
   } catch (e) {
@@ -125,8 +126,9 @@ async function agentGroupIds() {
 async function scopedTabs() {
   const ids = await agentGroupIds();
   if (!ids.size) return [];
+  const { blocked } = await getSettings();
   const tabs = await chrome.tabs.query({});
-  return tabs.filter((t) => ids.has(t.groupId));
+  return tabs.filter((t) => ids.has(t.groupId) && !isBlocked(t.url, blocked));
 }
 
 async function addToGroup(tab) {
@@ -137,20 +139,30 @@ async function addToGroup(tab) {
   return groupId;
 }
 
+/** A click or redirect can land on a blocked site, or the page can change while a tool reads it. */
+async function assertNotBlocked() {
+  const { currentTabId } = await chrome.storage.session.get("currentTabId");
+  const tab = currentTabId && (await chrome.tabs.get(currentTabId).catch(() => null)); // closed
+  if (!tab || !isBlocked(tab.url, (await getSettings()).blocked)) return;
+  await chrome.storage.session.remove("currentTabId");
+  throw new Error(BLOCKED);
+}
+const BLOCKED = "The user blocked this site for agents. Don't look for another way to reach it.";
+
 async function setCurrent(tabId) {
   await chrome.storage.session.set({ currentTabId: tabId });
 }
 
-/** Resolve the tab a tool targets; refuses tabs outside the Agent group. */
+/** Resolve the tab a tool targets; refuses tabs outside the Agent group and blocked sites. */
 async function resolveTab(tabId) {
   const tabs = await scopedTabs();
   if (tabId === undefined || tabId === null) {
     const { currentTabId } = await chrome.storage.session.get("currentTabId");
     tabId = tabs.some((t) => t.id === currentTabId) ? currentTabId : tabs[0]?.id;
-    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to share a tab from the Harbor side panel.");
+    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to send a message from the page they mean.");
   }
   const tab = tabs.find((t) => t.id === Number(tabId));
-  if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group. Call tabs_list to see the tabs you may use.`);
+  if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group, or the user blocked its site. Call tabs_list to see the tabs you may use.`);
   await setCurrent(tab.id);
   return tab;
 }
@@ -171,11 +183,12 @@ function waitForLoad(tabId, timeoutMs = 15_000) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function normalizeUrl(input) {
+async function checkUrl(input) {
   let url = String(input).trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
   const scheme = new URL(url).protocol;
   if (!["http:", "https:"].includes(scheme) && url !== "about:blank") throw new Error(`Refusing to open ${scheme} URLs.`);
+  if (isBlocked(url, (await getSettings()).blocked)) throw new Error(BLOCKED);
   return url;
 }
 
@@ -395,12 +408,12 @@ async function runTool(name, a) {
   switch (name) {
     case "tabs_list": {
       const tabs = await scopedTabs();
-      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to share a tab from the Harbor side panel.");
+      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to send a message from the page they mean.");
       const { currentTabId } = await chrome.storage.session.get("currentTabId");
       return text(tabs.map((t) => `${t.id}${t.id === currentTabId ? " (current)" : ""}  ${t.title}\n    ${t.url}`).join("\n"));
     }
     case "tab_open": {
-      const url = normalizeUrl(a.url);
+      const url = await checkUrl(a.url);
       const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
       const tab = await chrome.tabs.create({ url, active: true, ...(win ? { windowId: win.id } : {}) });
       await addToGroup(tab);
@@ -418,7 +431,7 @@ async function runTool(name, a) {
       const tab = await resolveTab(a.tabId);
       if (a.url === "back") await chrome.tabs.goBack(tab.id);
       else if (a.url === "forward") await chrome.tabs.goForward(tab.id);
-      else await chrome.tabs.update(tab.id, { url: normalizeUrl(a.url) });
+      else await chrome.tabs.update(tab.id, { url: await checkUrl(a.url) });
       await sleep(300);
       await waitForLoad(tab.id);
       const t = await chrome.tabs.get(tab.id);
@@ -528,14 +541,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "sync-rules":
         await syncOriginRule();
         return { ok: true };
-      case "share-tab": {
+      case "share-page": {
+        // The page a message is about: what the agent gets to know, and its tab joins the Agent group.
         const tab = await chrome.tabs.get(msg.tabId);
+        if (isBlocked(tab.url, (await getSettings()).blocked)) return { error: BLOCKED };
+        const page = await inPage(tab.id, pageContext);
         await addToGroup(tab);
         await setCurrent(tab.id);
-        return { ok: true };
+        return page;
       }
-      case "page-context":
-        return await inPage(msg.tabId, pageContext);
       default:
         return { error: "unknown message" };
     }

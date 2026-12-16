@@ -8,6 +8,7 @@ In scope, for example:
 
 - An agent or a web page reaching tabs outside the "Agent" tab group.
 - Another local user or a website reaching the native host socket or the harness token.
+- An agent reading or acting on a blocked site.
 - Browser tools running while browser control is turned off.
 - An agent pinned with `HARBOR_PROFILE` reaching another Chrome profile.
 - Text from a web page reaching a shell.

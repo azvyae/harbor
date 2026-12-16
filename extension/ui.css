@@ -88,7 +88,7 @@ textarea.input { resize: vertical; }
 #input { display: block; width: 100%; min-height: 29px; max-height: 200px; padding: 4px 6px; border: 0; outline: none; resize: none; background: none; }
 #input::placeholder { color: var(--muted); }
 .chip { display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 200px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 12px; }
-.chip.on { border-color: var(--agent); color: var(--agent); }
+.page-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; }
 .send { display: grid; place-items: center; width: 30px; height: 30px; margin-left: auto; border-radius: 50%; background: var(--text); color: var(--bg); flex: none; }
 
