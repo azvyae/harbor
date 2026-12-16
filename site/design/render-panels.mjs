@@ -1,6 +1,6 @@
 // Renders real screens of Harbor's side panel as PNG, with a stubbed chrome API and a pretend OpenCode server.
 // node design/render-panels.mjs <folder whose node_modules has @playwright/test> <Harbor's extension folder> <output folder>
-// The site ships them as WebP in src/assets/img; panel-settings is settings.png cropped to 634x756 at 86,596.
+// The site ships them as WebP in src/assets/img, under the name panel-<name>.webp.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
@@ -61,14 +61,16 @@ async function shot(name, { w = 360, h = 620, control = true, msgs = null, setti
             const local = {
                 provider: "opencode",
                 harness: "opencode",
+                consent: 2,
                 controlEnabled: control,
                 allowJs: false,
-                includeTab: true,
+                blocked: ["mybank.com", "mail.google.com", "github.com/settings"],
                 "lastThread:opencode": msgs ? "s1" : null,
                 "lastProject:opencode": msgs ? "/home/me/toko" : null,
             };
             const session = {
                 browserLink: "connected",
+                profile: "Work",
                 activity: [
                     { at: t(14, 7), name: "screenshot", summary: "", ok: true },
                     { at: t(14, 7), name: "click", summary: "e14", ok: true },
@@ -92,13 +94,13 @@ async function shot(name, { w = 360, h = 620, control = true, msgs = null, setti
                 storage: { local: area(local), session: area(session), onChanged: ev },
                 permissions: { contains: async () => true, request: async () => true, onRemoved: ev },
                 tabs: {
-                    query: async () => [{ id: 1, title: "localhost:3000", url: "http://localhost:3000" }],
+                    query: async () => [{ id: 1, title: "Checkout", url: "http://localhost:3000/checkout" }],
                     onActivated: ev,
                     onUpdated: ev,
                 },
                 runtime: {
                     sendMessage: async () => ({}),
-                    getManifest: () => ({ version: "0.5.0" }),
+                    getManifest: () => ({}),
                     onMessage: ev,
                     id: "x",
                 },
@@ -131,5 +133,5 @@ await shot("chat-en", {
         "The cookie banner covers it on narrow screens.\n\n- `#cookie-bar` takes the bottom 72px\n- The pay button sits right under it\n\nThe banner now sits higher in `checkout.css`. Clicking the button again in this tab opens the payment page.",
     ),
 });
-await shot("settings", { settings: true, h: 760 });
+await shot("settings", { settings: true });
 await b.close();

@@ -80,7 +80,7 @@ The roll also dealt six unrelated visual worlds. None beat the berth plan on cla
 
 It stays clear of its siblings: no grey ground or red balloon (azvya.dev), no print poster (Dot Dev Studio), no paper, navy and red (Saitobench), and no dark screen (Gesit). It stays close to the extension: the same violet, lilac, round corners and anchor.
 
-**Key characteristics:** one quay down the right side of the whole page; water that gets shallower towards the install steps; dotted yellow floats that only ever mean "the Agent group"; real screens of the extension, never drawn imitations.
+**Key characteristics:** one quay down the right side of the whole page; water that gets shallower towards the install steps; dotted yellow floats that only ever mean "the Agent group"; real screens of the extension everywhere except in the labelled demo.
 
 ## Colors
 
@@ -93,7 +93,7 @@ A full palette with four jobs, light because the page is read beside other work 
 - **Buoy yellow** (`#ffd02e`): the primary button, the floats, the ropes, focus on deep water.
 
 **The Float Rule.** A dotted yellow line marks the "Agent" group and nothing else.
-**The Depth Rule.** Sections go from deep to shallow. Deep returns only where the boundary is explained and in the footer.
+**The Depth Rule.** Sections go from deep to shallow. Deep returns only where the boundary is explained, at the top of pages to read, and at the end. The footer is the sea floor, `#2a0f63`.
 
 ## Typography
 
@@ -101,7 +101,7 @@ REM for everything people read: wide, heavy and a little hand-cut at 800, like a
 
 ## Layout
 
-Desktop: two columns, water and quay (330 to 420px). The quay never breaks, and each section's screen sticks to it while its water scrolls past. Whatever belongs to the "Agent" group touches the quay, whatever doesn't stays to its left. Below 900px the quay becomes a band under each section, and the basin keeps a thin strip of it on the right so the ropes still reach something.
+Desktop: two columns, water and quay (330 to 420px). The quay breaks only for the demo, which spans the page, and each section's screen sticks to it while its water scrolls past. Whatever belongs to the "Agent" group touches the quay, whatever doesn't stays to its left. Below 900px the quay becomes a band under each section, and the basin keeps a thin strip of it on the right so the ropes still reach something.
 
 ## Elevation & Depth
 
@@ -113,13 +113,15 @@ Boats have a bow: fully curved on the left, 10px corners at the stern. A boat ou
 
 ## Components
 
+- **Menu** (`.top`): one white bar afloat in the middle of the top edge, on every page. Below 1000px its links move into a drop-down.
+- **Demo** (`.scene`): a drawn Chrome window with the panel in it, the one exception to real screens, because it has to move. It copies the panel's present look, carries the label "Illustration" and can be paused. The agent's pointer is violet, the visitor's is black.
 - **Boat** (`.vessel`): a real toggle button. Pressed means moored: white hull, two ropes. Focus follows the hull's shape.
 - **Boom** (`.boom`, `.inside`): the float line, open towards the quay.
 - **Button**: yellow, 14px corners, slides 4px towards the quay on hover.
 - **Code block**: white, 16px corners, a copy button that appears only when copying works.
 - **Route**: how it works, four nodes on one line.
 
-Motion happens once: on load the two moored tabs sail in and their ropes go tight (`cubic-bezier(0.16, 1, 0.3, 1)`). Afterwards only what the visitor touches moves. With reduced motion nothing moves, and without JavaScript the tabs are already moored.
+Motion is GSAP. On load the two moored tabs sail in. While you scroll, the route draws itself, the contours drift and things belonging to the group arrive from open water, each once. The demo plays only while it is on screen. With reduced motion nothing moves, and without JavaScript the tabs are already moored.
 
 ## Do's and Don'ts
 

@@ -8,8 +8,9 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 - **Summary (≤132 chars):** Chat with T3 Code, OpenCode, herdr, Amp and Claude Code beside any page, and let your agents use the browser. Unofficial.
 - **Category:** Developer Tools
 - **Language:** English
-- **Homepage / support:** https://github.com/azvyae/harbor
-- **Privacy policy URL:** https://github.com/azvyae/harbor/blob/main/PRIVACY.md
+- **Homepage:** https://harbor.azvya.dev/en/
+- **Support:** https://github.com/azvyae/harbor/issues
+- **Privacy policy URL:** https://harbor.azvya.dev/en/privacy
 
 **Description**
 

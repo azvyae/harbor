@@ -1,49 +1,62 @@
-// Redraws src/og/{id,en}.png from the built page's own parts.
-// Run after a build: node design/render-og.mjs <folder whose node_modules has @playwright/test>
-import { existsSync, readFileSync } from "node:fs";
+// Draws the share image of every page into src/og, from the site's own styles, font and panel.
+// With `bun run dev` running: node design/render-og.mjs <folder whose node_modules has @playwright/test>
+// It needs ffmpeg, which reduces each picture to 128 colours.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { extname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const { chromium } = createRequire(resolve(process.argv[2], "package.json"))("@playwright/test");
-const root = join(import.meta.dirname, "..");
-const TYPES = { ".css": "text/css", ".html": "text/html; charset=utf-8", ".woff2": "font/woff2" };
+const SITE = "http://localhost:4183";
+const out = join(import.meta.dirname, "..", "src", "og");
+const temp = mkdtempSync(join(tmpdir(), "harbor-og-"));
 
 const CSS = `
-html, body { width: 1200px; height: 630px; overflow: hidden; }
-.leg { grid-template-columns: 1fr 330px !important; height: 630px; min-height: 0 !important; }
-.top nav, .offer, .hint, .lang, .how, .contours + header nav { display: none !important; }
-.hero .water { padding: 0 0 34px 56px !important; }
-.top { padding-top: 34px !important; }
-.brand { font-size: 34px !important; gap: 14px !important; }
-.brand img { width: 54px; height: 54px; border-radius: 13px; }
-.pitch { padding: 0 40px 0 0 !important; }
-.pitch h1 { font-size: 58px !important; }
-.quay { padding: 44px 0 0 44px !important; overflow: hidden; }
-.quay .panel { width: 360px; max-width: none; border-radius: 18px; }
-.chart { --row: 44px !important; }
-.zone { font-size: 15px !important; }
-.vessel { font-size: 16px !important; }`;
+body { width: 1200px; height: 630px; overflow: hidden; }
+.hero { grid-template-columns: 1fr 356px; height: 630px; min-height: 0; }
+.hero .water { display: grid; align-content: space-between; padding: 54px 56px 52px 64px; }
+.brand { font-size: 38px; gap: 16px; }
+.brand img { width: 60px; height: 60px; border-radius: 15px; }
+h1 { font-size: 66px; max-width: none; }
+.water p { color: var(--foam-soft); font-size: 25px; font-weight: 600; }
+.hero .quay { padding: 62px 0 0 46px; overflow: hidden; }
+.quay .panel { width: 400px; max-width: none; }`;
 
 const browser = await chromium.launch();
-for (const [lang, path] of [
-    ["id", "/"],
-    ["en", "/en/"],
-]) {
-    const page = await browser.newPage({
-        reducedMotion: "reduce",
-        viewport: { height: 630, width: 1200 },
-    });
-    await page.route("**/*", (route) => {
-        const name = new URL(route.request().url()).pathname;
-        const file = join(root, "build", name.endsWith("/") ? `${name}index.html` : name);
-        if (!existsSync(file)) return route.fulfill({ body: "", status: 404 });
-        route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] });
-    });
-    await page.goto(`http://harbor.local${path}`);
-    await page.addStyleTag({ content: CSS });
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: join(root, "src", "og", `${lang}.png`) });
-    await page.close();
+const context = await browser.newContext({
+    bypassCSP: true,
+    reducedMotion: "reduce",
+    viewport: { height: 630, width: 1200 },
+});
+const page = await context.newPage();
+for (const lang of ["id", "en"]) {
+    const root = lang === "id" ? "/" : "/en/";
+    await page.goto(SITE + root);
+    const panel = await page.getAttribute(".hero .panel", "src");
+    const art = await page.evaluate(() => document.querySelector(".contours").outerHTML);
+    const xml = await (await fetch(`${SITE}${root}sitemap.xml`)).text();
+    for (const [, path] of xml.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)) {
+        await page.goto(SITE + path);
+        const name = new URL(await page.getAttribute('meta[property="og:image"]', "content")).pathname
+            .split("/")
+            .pop();
+        await page.evaluate(
+            ([art, panel]) => {
+                const take = (selector) => document.querySelector(selector).outerHTML;
+                document.body.className = "";
+                document.body.innerHTML = `<section class="leg hero"><div class="water">${art}${take(".brand")}${take("h1")}<p>harbor.azvya.dev</p></div><div class="quay"><img class="panel" src="${panel}" alt=""></div></section>`;
+            },
+            [art, panel],
+        );
+        await page.addStyleTag({ content: CSS });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => document.querySelector(".panel").complete);
+        const raw = join(temp, name);
+        await page.screenshot({ path: raw });
+        const palette = "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none";
+        execFileSync("ffmpeg", ["-v", "error", "-y", "-i", raw, "-vf", palette, join(out, name)]);
+    }
 }
 await browser.close();
+rmSync(temp, { recursive: true });
