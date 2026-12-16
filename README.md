@@ -8,7 +8,7 @@ A Chrome extension that connects Chrome to the coding-agent harness you already 
 | Harness | Side panel chat | Browser tools (MCP) |
 | --- | --- | --- |
 | [T3 Code](https://t3.codes) | ✅ via T3 Code's built-in MCP server + OAuth | ✅ |
-| [OpenCode](https://opencode.ai) | ✅ via `opencode serve` | ✅ |
+| [OpenCode](https://opencode.ai) | ✅ via `opencode serve`, version 1 only for now | ✅ |
 | [herdr](https://herdr.dev) | ✅ via its socket: each pane is a conversation; type into the terminal, send keys, start agents (Claude Code, Codex, OpenCode, Amp, Gemini…) in new tabs | ✅ (agents in its panes) |
 | [Amp](https://ampcode.com) | ✅ via the `amp` CLI (`threads list/export`, `-x --stream-json`) | ✅ |
 | [Claude Code](https://claude.com/claude-code) | ✅ via the `claude` CLI and its session files | ✅ |
@@ -45,7 +45,7 @@ Needs Chrome 116+ and [Bun](https://bun.sh). macOS and Linux for now; Windows ne
 2. **Load the extension.** Install it from the Chrome Web Store, or open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick `extension/`. The unpacked id is fixed by the manifest key: `jakhaiahmgnoakgcloldbnheighfnkga`.
 3. **Pick an agent** in the side panel.
    - **T3 Code:** run `t3 auth pairing create`, click **Sign in to T3 Code**, paste the code, pick the access and click **Approve**. Each code works once. Harbor stays within that access: new conversations run at or below it, and a message to a conversation that runs above it starts a new one that links back.
-   - **OpenCode:** run `opencode serve --port 4096`. If you set `OPENCODE_SERVER_PASSWORD`, enter it in Settings.
+   - **OpenCode 1:** run `opencode serve --port 4096`. The server of OpenCode 2 has a different API, which the panel doesn't speak yet. If you set `OPENCODE_SERVER_PASSWORD`, enter it in Settings.
    - **herdr:** start `herdr`. Workspaces become projects and panes become conversations. A new conversation opens a tab and starts the agent you pick (or a plain shell). The key row sends Enter, Esc, Ctrl+C and arrows when an agent asks something. Pages and files only go to a pane with an agent, never to a shell.
    - **Amp:** run `amp login` once. Add project folders in Settings. Execute mode can't answer approval prompts, so set `amp.dangerouslyAllowAll` in Amp's settings if your agent needs commands.
    - **Claude Code:** sign in to `claude` once. Projects come from `~/.claude/projects`; add more folders in Settings. Harbor runs your own, unmodified `claude` with your own sign-in and never sees your credentials. By default, replies skip anything that needs approval; Settings can accept file edits.
@@ -57,7 +57,8 @@ Needs Chrome 116+ and [Bun](https://bun.sh). macOS and Linux for now; Windows ne
 Use the absolute path to `bun` (`bun -e 'console.log(process.execPath)'`) if your harness can't find it.
 
 - **T3 Code:** Settings → MCP servers → add `browser` with command `bun` and args `/path/to/harbor/host/src/mcp-server.ts`.
-- **OpenCode** (`opencode.json`):
+- **OpenCode 2:** `opencode mcp add browser -- bun /path/to/harbor/host/src/mcp-server.ts`
+- **OpenCode 1** (`opencode.json`):
   ```json
   { "mcp": { "browser": { "type": "local", "command": ["bun", "/path/to/harbor/host/src/mcp-server.ts"] } } }
   ```

@@ -1438,15 +1438,15 @@ summary:hover span:first-child {
     border-top: 0;
 }
 
-.feedback > div {
-    display: grid;
-    align-content: start;
-    gap: 16px;
+#feedback .actions {
+    margin: 28px 0 14px;
 }
 
 /* The form brings its own ground, in the quay's colour. */
 pingpolls-container {
     display: block;
+    margin-top: 28px;
+    outline: none;
     height: 620px;
     overflow: hidden;
     border: 1.5px solid var(--coping);
@@ -1505,6 +1505,12 @@ pingpolls-container {
 .opening :focus-visible,
 .coffee :focus-visible {
     outline-color: var(--buoy);
+}
+
+/* A long command in a sentence breaks instead of pushing a phone's page sideways. */
+.text :is(p, li) code {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .opening code {

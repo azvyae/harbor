@@ -2,14 +2,14 @@
 
 The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
 
-In both languages: the home page, privacy policy, data processing agreement and terms. In one language each: five Indonesian and five English guides.
+In both languages: the home page, privacy policy, data processing agreement and terms. In one language each: fifteen Indonesian and fifteen English guides.
 
 ## Where things are
 
 | Path | Holds |
 | --- | --- |
 | `src/copy.json` | Every sentence outside the guides and legal pages, per slot, in `id` and `en` |
-| `src/guides.ts`, `src/legal.ts` | The guides and the legal pages as data |
+| `src/guides/`, `src/legal.ts` | The guides and the legal pages as data |
 | `src/shell.ts` | What pages share: head, menu, footer, structured data |
 | `src/page.ts`, `src/article.ts` | The home and 404 pages; the guide and legal pages |
 | `src/demo.ts`, `src/main.js` | The drawn demo, three scenes: markup of the last frame, and the GSAP timelines that play up to it. `main.js` also has the rest of the movement |
@@ -39,8 +39,8 @@ In both languages: the home page, privacy policy, data processing agreement and 
 
 - The CSP allows files from this origin, and PingPolls' script and frame: no inline script, no inline style, no CDN.
 - The one thing asked of a visitor is a coffee on Ko-fi (`KOFI` in `src/site.ts`). The code on GitHub is one click away on every page.
-- One guide per search intent. A comparison says what the other one does better.
-- The feedback form at the bottom of the home page is a PingPolls form (`FORM` in `src/site.ts`). `main.js` loads their script only when a visitor comes near it, as the privacy policy says. Its questions are edited on PingPolls.
+- One guide per search intent, picked from what people type (Google's suggestions) with the owner's "Peta SEO" and "SEO & AI Search Guide" artifacts. It answers in the lead, cites its sources and dates what can change. A comparison says what the other one does better.
+- The feedback form at the bottom of the home page is a PingPolls form (`FORM` in `src/site.ts`). `main.js` loads it only when the button is pressed, as the privacy policy says. Its questions are edited on PingPolls.
 - Lighthouse stays at 100 in every category, on a phone too. Text that arrives may move but not fade, or the contrast check fails.
 - The page must be complete without JavaScript and still with reduced motion.
 - Indonesian has no prefix, English sits under `/en/`. A page that exists in both languages names the other with hreflang; a guide has no alternate.

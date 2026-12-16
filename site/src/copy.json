@@ -224,8 +224,8 @@
         "en": "Pick your agent in the side panel"
     },
     "install.3.text": {
-        "id": "Buka side panel dan pilih agent yang mau lu pakai. T3 Code minta kode dari `t3 auth pairing create`, OpenCode perlu `opencode serve --port 4096`.",
-        "en": "Open the side panel and choose an agent. T3 Code asks for a code from `t3 auth pairing create`, and OpenCode needs `opencode serve --port 4096`."
+        "id": "Buka side panel dan pilih agent yang mau lu pakai. T3 Code minta kode dari `t3 auth pairing create`, OpenCode versi 1 perlu `opencode serve --port 4096`.",
+        "en": "Open the side panel and choose an agent. T3 Code asks for a code from `t3 auth pairing create`, and OpenCode 1 needs `opencode serve --port 4096`."
     },
     "install.4.title": {
         "id": "Setujui sekali di layar pertama",
@@ -631,10 +631,6 @@
         "id": "Kasih nilai dan cerita soal pengalaman lu pakai Harbor. Jawabannya gw baca sendiri.",
         "en": "Rate Harbor and say how it went for you. I read the answers myself."
     },
-    "feedback.link": {
-        "id": "Buka formulir di tab baru",
-        "en": "Open the form in a new tab"
-    },
     "feedback.frame": {
         "id": "Formulir masukan Harbor",
         "en": "Harbor feedback form"
@@ -642,5 +638,13 @@
     "footer.feedback": {
         "id": "Kirim masukan",
         "en": "Send feedback"
+    },
+    "feedback.button": {
+        "id": "Kirim masukan",
+        "en": "Send feedback"
+    },
+    "feedback.note": {
+        "id": "Formulirnya dari PingPolls dan baru dimuat setelah tombolnya dipencet.",
+        "en": "The form is by PingPolls and loads only after you press the button."
     }
 }

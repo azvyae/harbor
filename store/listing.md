@@ -30,7 +30,7 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 >
 > WORKS WITH
 > • T3 Code: signs in with T3 Code's own MCP OAuth.
-> • OpenCode: talks to `opencode serve`.
+> • OpenCode 1: talks to `opencode serve`.
 > • herdr: see and type into your agent panes, send keys, start new agents.
 > • Amp and Claude Code: continue your threads and start new ones through their command-line tools.
 > • Browser tools work with any MCP harness: T3 Code, OpenCode, Claude Code, Codex and others.

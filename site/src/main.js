@@ -303,20 +303,28 @@ if (!still) {
     for (const figure of all(document, ".scene")) play(figure);
 }
 
-// The feedback form is PingPolls'. Nothing is asked of them until a visitor comes near it.
-const form = document.querySelector("pingpolls-container");
-if (form)
-    new IntersectionObserver(
-        ([entry], observer) => {
-            if (!entry.isIntersecting) return;
-            observer.disconnect();
-            const script = document.createElement("script");
-            script.src = "https://pingpolls.com/pingpolls.js";
-            script.async = true;
-            document.head.append(script);
-        },
-        { rootMargin: "600px" },
-    ).observe(form);
+// The feedback form is PingPolls'. Nothing is asked of them until a visitor presses the button, which is a link to
+// the form's own page and stays one for a new tab or without this file.
+const opener = document.querySelector("[data-form]");
+opener?.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const form = document.createElement("pingpolls-container");
+    form.setAttribute("formid", opener.dataset.form);
+    form.setAttribute("height", "620");
+    form.setAttribute("theme", "light");
+    form.setAttribute("title", opener.dataset.title);
+    form.tabIndex = -1;
+    const script = document.createElement("script");
+    script.src = "https://pingpolls.com/pingpolls.js";
+    script.onerror = () => location.assign(opener.href);
+    document.head.append(script);
+    const actions = opener.parentElement;
+    actions.nextElementSibling.remove();
+    actions.replaceWith(form);
+    form.focus({ preventScroll: true });
+    ScrollTrigger.refresh();
+});
 
 // The menu on small screens closes once something in it is chosen, or the page is pressed.
 const menu = document.querySelector(".menu");

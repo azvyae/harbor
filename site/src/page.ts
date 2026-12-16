@@ -203,13 +203,13 @@ ${papers}
 </ul>
 </div>
 </section>
-<section class="land feedback" id="feedback">
-<div>
+<section class="land" id="feedback">
 <h2>${html(lang, "feedback.title")}</h2>
-<p>${html(lang, "feedback.text")}</p>
-<p><a href="https://pingpolls.com/p/${FORM}" target="_blank" rel="noopener">${html(lang, "feedback.link")}</a></p>
+<div>
+<p class="statement">${html(lang, "feedback.text")}</p>
+<p class="actions"><a class="button" href="https://pingpolls.com/p/${FORM}" target="_blank" rel="noopener" data-form="${FORM}" data-title="${plain(lang, "feedback.frame")}">${html(lang, "feedback.button")}</a></p>
+<p class="small">${html(lang, "feedback.note")}</p>
 </div>
-<pingpolls-container formid="${FORM}" height="620" theme="light" title="${plain(lang, "feedback.frame")}"></pingpolls-container>
 </section>
 <section class="coffee">
 ${contours()}

@@ -215,8 +215,8 @@ describe("copy", () => {
         }
     });
 
-    test("both languages have five guides and the same legal sections", () => {
-        expect([GUIDES.id.length, GUIDES.en.length]).toEqual([5, 5]);
+    test("both languages have fifteen guides and the same legal sections", () => {
+        expect([GUIDES.id.length, GUIDES.en.length]).toEqual([15, 15]);
         for (const key of LEGAL_KEYS)
             expect(LEGAL.id[key].sections.length).toBe(LEGAL.en[key].sections.length);
     });
