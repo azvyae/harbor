@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": "github:azvyae/harbor",
   "scripts": {
-    "test": "bun test",
+    "test": "bun test ./test",
     "check": "for f in extension/*.js extension/providers/*.js; do node --check \"$f\" || exit 1; done",
     "build": "bun scripts/build.ts",
     "icons": "bun scripts/gen-icons.ts",

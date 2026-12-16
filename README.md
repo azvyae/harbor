@@ -91,6 +91,8 @@ bun run build     # dist/harbor-<version>.zip for the Chrome Web Store (strips t
 bun run icons     # redraw the icons
 ```
 
+The website at [harbor.azvya.dev](https://harbor.azvya.dev) lives in [`site/`](site) (static pages for a Cloudflare Worker; see `site/AGENTS.md`).
+
 Store submission notes (permission justifications, data disclosures) are in [store/listing.md](store/listing.md).
 
 ## License

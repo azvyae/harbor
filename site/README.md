@@ -1,4 +1,4 @@
-# harbor-web
+# Harbor website
 
 The website of [Harbor](https://github.com/azvyae/harbor), served at <https://harbor.azvya.dev>. One page in Indonesian (`/`) and one in English (`/en/`), built into static files for a Cloudflare Worker.
 
