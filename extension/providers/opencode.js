@@ -1,6 +1,6 @@
 // OpenCode provider: talks to `opencode serve` over its HTTP API.
 // Auth is optional HTTP basic auth (OPENCODE_SERVER_PASSWORD, user "opencode" by default).
-import { AuthRequired, NO_PROJECT, friendlyFetchError, getUrl } from "./common.js";
+import { AuthRequired, NO_PROJECT, ThreadGone, friendlyFetchError, getUrl } from "./common.js";
 
 export const DEFAULT_OPENCODE_URL = "http://127.0.0.1:4096";
 
@@ -23,8 +23,19 @@ async function request(path, { method = "GET", body, directory, query = {} } = {
     throw friendlyFetchError(e, "OpenCode (start it with `opencode serve --port 4096`)");
   }
   if (res.status === 401) throw new AuthRequired("OpenCode needs its server password. Add it in ⚙.");
+  if (res.status === 404 && /^\/session\/(?!status\b)[^/]+/.test(path)) throw new ThreadGone(`OpenCode session not found`);
   if (!res.ok) throw new Error(`OpenCode returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.status === 204 ? null : res.json();
+}
+
+// OpenCode parses data URLs as data:<type>;base64,…, so drop parameters like charset.
+const mimeOf = (blob) => (blob.type || "application/octet-stream").split(";")[0].trim();
+
+async function toDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${mimeOf(blob)};base64,${btoa(binary)}`;
 }
 
 const basename = (p) => p.replace(/\/+$/, "").split("/").pop() || p;
@@ -84,24 +95,28 @@ export const opencodeProvider = {
           .filter((p) => p.type === "text" && !p.synthetic && !p.ignored)
           .map((p) => p.text)
           .join("\n\n"),
+        files: parts.filter((p) => p.type === "file").map((p) => p.filename || "file"),
       })),
     };
   },
 
-  async startThread(projectId, message) {
+  maxFiles: 8,
+  maxFileBytes: () => 20 * 1024 * 1024,
+
+  async startThread(projectId, message, files = []) {
     const directory = projectId === NO_PROJECT ? undefined : projectId;
-    const session = await request("/session", { method: "POST", directory, body: { title: message.split("\n")[0].slice(0, 60) } });
+    const title = (message || files[0]?.name || "New conversation").split("\n")[0].slice(0, 60);
+    const session = await request("/session", { method: "POST", directory, body: { title } });
     sessionDirs.set(session.id, session.directory);
-    await this.send(session.id, message, projectId);
+    await this.send(session.id, message, projectId, files);
     return session.id;
   },
 
-  async send(sessionId, message, projectId) {
+  async send(sessionId, message, projectId, files = []) {
     const directory = sessionDirs.get(sessionId) ?? (projectId === NO_PROJECT ? undefined : projectId);
-    await request(`/session/${encodeURIComponent(sessionId)}/prompt_async`, {
-      method: "POST",
-      directory,
-      body: { parts: [{ type: "text", text: message }] },
-    });
+    const parts = message ? [{ type: "text", text: message }] : [];
+    for (const file of files)
+      parts.push({ type: "file", mime: mimeOf(file), filename: file.name, url: await toDataUrl(file) });
+    await request(`/session/${encodeURIComponent(sessionId)}/prompt_async`, { method: "POST", directory, body: { parts } });
   },
 };

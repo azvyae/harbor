@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3jUJM2tR1yXFGmiaEOc7uZWUlPD3VlY1U56jCIVo9YwCPBrobDr0mqj7hI1wueaSjkpNWQBTPosOmH4SuntaAYYq2v/1SZNOrM99IunP1+eKViXTM5DWuDhD5ROuZq/ukTx2iq0o3FgA0ZnUfV8w27AJRx+DE+nkzBkz5PvU3u+DuO+8Ap5dV1AL3QJAvtByJTAnIn81TJJ96qd5uysmOm0qDc13E1OAACuFuULTVaLPUYi6nwyfydy4YrXHMFMHNRtwkkdorPOJ4Kuq9QdZseZdsCVHPoPZ6lU29BKdn+j8iXrKEBeJPYkUxzPxbVkeK/f+Q9ugx1Bm3uOtuQlZPwIDAQAB",
-  "name": "Harness Bridge",
-  "short_name": "Harness Bridge",
-  "version": "0.3.0",
-  "description": "Side panel chat for coding agents like T3 Code and OpenCode, plus browser tools your agents can use. Unofficial.",
-  "homepage_url": "https://github.com/azvyae/harness-bridge",
+  "name": "Harbor: side panel for coding agents",
+  "short_name": "Harbor",
+  "version": "0.5.0",
+  "description": "Chat with T3 Code, OpenCode, herdr, Amp and Claude Code beside any page, and let your agents use the browser. Unofficial.",
+  "homepage_url": "https://github.com/azvyae/harbor",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
@@ -15,7 +15,8 @@
     "scripting",
     "debugger",
     "nativeMessaging",
-    "identity"
+    "identity",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "http://127.0.0.1/*",
@@ -32,7 +33,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "Open Harness Bridge",
+    "default_title": "Open Harbor",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png"
@@ -49,7 +50,7 @@
       "suggested_key": {
         "default": "Ctrl+Shift+Y"
       },
-      "description": "Open Harness Bridge"
+      "description": "Open Harbor"
     }
   }
 }

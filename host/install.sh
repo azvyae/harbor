@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup: register the native messaging host so the Harness Bridge
+# One-time setup: register the native messaging host so the Harbor
 # extension can start it. Nothing runs in the background: Chrome starts the host
 # while the extension is open and stops it with Chrome.
 #
@@ -8,18 +8,18 @@
 #   ./host/install.sh --uninstall
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
-name=io.github.azvyae.harness_bridge
+name=io.github.azvyae.harbor
 
 case "$(uname -s)" in
   Darwin)
     support="$HOME/Library/Application Support"
     # "_" stands for a space in folder names.
     browsers="Google/Chrome Google/Chrome_Beta Google/Chrome_Canary Chromium BraveSoftware/Brave-Browser Microsoft_Edge Vivaldi"
-    data_dir="$support/harness-bridge" ;;
+    data_dir="$support/harbor" ;;
   Linux)
     support="${XDG_CONFIG_HOME:-$HOME/.config}"
     browsers="google-chrome google-chrome-beta google-chrome-unstable chromium BraveSoftware/Brave-Browser microsoft-edge vivaldi"
-    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/harness-bridge" ;;
+    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/harbor" ;;
   *)
     echo "Unsupported OS. On Windows, register host manifest with the registry (see README)." >&2
     exit 1 ;;
@@ -28,11 +28,11 @@ esac
 if [ "${1:-}" = "--uninstall" ]; then
   for b in $browsers; do rm -f "$support/$(printf '%s' "$b" | tr _ ' ')/NativeMessagingHosts/$name.json"; done
   rm -rf "$data_dir"
-  echo "Removed the Harness Bridge native host."
+  echo "Removed the Harbor native host."
   exit 0
 fi
 
-command -v bun >/dev/null || { echo "Harness Bridge needs Bun: https://bun.sh" >&2; exit 1; }
+command -v bun >/dev/null || { echo "Harbor needs Bun: https://bun.sh" >&2; exit 1; }
 # The real binary, not a version-manager shim that needs a login shell.
 bun=$(bun -e 'console.log(process.execPath)')
 
@@ -47,21 +47,30 @@ origins=$(printf '%s\n' $ids | sed 's#.*#"chrome-extension://&/"#' | paste -sd, 
 
 launcher="$data_dir/native-host"
 mkdir -p "$data_dir"
+# Chrome starts the host with a bare PATH; keep yours so it finds herdr, amp and claude.
+path_q=$(printf '%s' "$PATH" | sed "s/'/'\\\\''/g")
 cat > "$launcher" <<EOF
 #!/bin/sh
+PATH='$path_q':"\$PATH"
+export PATH
 exec "$bun" "$dir/src/native-host.ts" "\$@"
 EOF
 chmod 755 "$launcher"
 
 manifest="{
   \"name\": \"$name\",
-  \"description\": \"Harness Bridge native host\",
+  \"description\": \"Harbor native host\",
   \"path\": \"$launcher\",
   \"type\": \"stdio\",
   \"allowed_origins\": [$origins]
 }"
 
 installed=""
+legacy=io.github.azvyae.harness_bridge # the name before the rename to Harbor
+for b in $browsers; do
+  b2=$(printf '%s' "$b" | tr _ ' ')
+  rm -f "$support/$b2/NativeMessagingHosts/$legacy.json"
+done
 for b in $browsers; do
   b=$(printf '%s' "$b" | tr _ ' ')
   [ -d "$support/$b" ] || continue

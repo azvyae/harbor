@@ -2,15 +2,15 @@
 
 _Last updated: 2026-12-15_
 
-Harness Bridge is an open-source Chrome extension that connects Chrome to coding-agent harnesses you run yourself, such as T3 Code and OpenCode. This policy covers the extension and the native host in this repository.
+Harbor is an open-source Chrome extension that connects Chrome to coding-agent harnesses you run yourself, such as T3 Code, OpenCode, herdr, Amp and Claude Code. This policy covers the extension and the native host in this repository.
 
 ## What it handles
 
-- **Your messages and conversations.** What you type in the side panel, plus the conversations it shows, are sent to and read from the harness server you configured. By default that server runs on your own computer (`127.0.0.1`).
+- **Your messages and conversations.** What you type in the side panel, plus the conversations it shows, are sent to and read from the harness you chose. T3 Code and OpenCode are reached on the server URL you configured (by default your own computer, `127.0.0.1`). herdr, Amp and Claude Code are reached through the native host on your computer, which talks to herdr's local socket or runs the `amp` / `claude` command-line tools you installed. Files you attach are passed to the harness the same way.
 - **Page content you choose to share.** When you send with **Include this tab**, the extension reads that tab's URL, title and selected text (and its visible text if you tick **+ page text**). It adds them to your message.
 - **Pages agents act on.** If you turn on **Let agents use the browser**, agents running in your harness can read, screenshot and interact with tabs in the "Agent" tab group: tabs they opened and tabs you shared. Results go to the agent through the native host on your computer.
 - **Credentials.** The T3 Code sign-in token, and the OpenCode password if you set one, are stored in Chrome's extension storage on your device. They are sent only to the server they belong to.
-- **Settings.** Your chosen harness, server URLs, last project and conversation, and toggles are stored locally.
+- **Settings.** Your chosen harness, server URLs, project folders, last project and conversation, and toggles are stored locally.
 
 ## What it does not do
 
@@ -28,4 +28,4 @@ Your harness may send your messages and page content to the AI model provider yo
 
 ## Contact
 
-Open an issue at <https://github.com/azvyae/harness-bridge/issues>.
+Open an issue at <https://github.com/azvyae/harbor/issues>.

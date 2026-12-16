@@ -5,11 +5,14 @@
  * while Chrome does: there is no background service.
  *
  * It relays browser tool calls from local MCP servers (mcp-server.ts, one per
- * agent, from any harness) arriving on a unix socket to the extension over stdio.
+ * agent, from any harness) arriving on a unix socket to the extension over stdio,
+ * and runs requests from the side panel for local harnesses that have no HTTP
+ * API (herdr, Amp, Claude Code; see harnesses/).
  */
 import type { Socket } from "bun";
 import { existsSync, unlinkSync } from "node:fs";
 import { SOCKET_PATH } from "./config";
+import { callHarness } from "./harnesses";
 
 type Client = { id: number; buf: string };
 const clients = new Map<number, Socket<Client>>();
@@ -43,11 +46,34 @@ process.stdin.on("end", shutdown); // the extension disconnected or Chrome quit
 
 function fromChrome(msg: any) {
   if (msg.type === "ping") return toChrome({ type: "pong" });
+  if (msg.type === "rpc") return onRpc(msg);
   if (msg.type !== "result") return;
   const p = pending.get(msg.id);
   if (!p) return;
   pending.delete(msg.id);
   clients.get(p.client)?.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error }) + "\n");
+}
+
+// Chrome drops the port if one message from the host is over 1 MB.
+const MAX_REPLY = 900_000;
+function fit(result: any) {
+  if (!result || JSON.stringify(result).length <= MAX_REPLY) return result;
+  if (Array.isArray(result.messages)) {
+    result.messages = result.messages.map((m: any) => (m.text?.length > 20_000 ? { ...m, text: m.text.slice(0, 20_000) + "\n\n[…cut by Harbor]" } : m));
+    while (result.messages.length > 1 && JSON.stringify(result).length > MAX_REPLY) result.messages.shift();
+  }
+  if (typeof result.terminal === "string") result.terminal = result.terminal.slice(-200_000);
+  if (JSON.stringify(result).length > MAX_REPLY) throw new Error("The reply is too large to show.");
+  return result;
+}
+
+async function onRpc(msg: any) {
+  try {
+    const result = fit(await callHarness(msg.harness, msg.method, msg.config, msg.params));
+    toChrome({ type: "rpc-result", id: msg.id, ok: true, result: result ?? null });
+  } catch (e: any) {
+    toChrome({ type: "rpc-result", id: msg.id, ok: false, error: e?.message || String(e), code: e?.code || "error" });
+  }
 }
 
 // ---------- MCP-server side: newline-delimited JSON on a unix socket ----------

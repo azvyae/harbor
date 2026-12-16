@@ -1,7 +1,7 @@
 // Settings shared by the service worker and the side panel.
 export const DEFAULTS = { controlEnabled: false, allowJs: false };
 export const GROUP_TITLE = "Agent";
-export const NATIVE_HOST = "io.github.azvyae.harness_bridge";
+export const NATIVE_HOST = "io.github.azvyae.harbor";
 
 /** Site access the browser tools need; optional, requested when the user turns them on. */
 export const ALL_SITES = { origins: ["<all_urls>"] };

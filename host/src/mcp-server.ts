@@ -2,7 +2,7 @@
 /**
  * MCP stdio server that an agent harness (T3 Code, OpenCode, Claude Code, Codex…) spawns for each agent. It answers
  * initialize/tools/list itself and sends tools/call to the native host's socket,
- * which exists only while Chrome runs the Harness Bridge extension.
+ * which exists only while Chrome runs the Harbor extension.
  */
 import { createInterface } from "node:readline";
 import { SOCKET_PATH } from "./config";
@@ -10,7 +10,7 @@ import { errorResult, handleRpc, type ToolResult } from "./mcp";
 
 const TIMEOUT_MS = 90_000;
 const NOT_RUNNING =
-  "Chrome isn't connected. Ask the user to open Chrome with the Harness Bridge extension enabled (its side panel shows \"Browser tools on\"). If it says the native host is missing, they need to run host/install.sh once.";
+  "Chrome isn't connected. Ask the user to open Chrome with the Harbor extension enabled (its side panel shows \"Browser tools on\"). If it says the native host is missing, they need to run host/install.sh once.";
 
 let nextId = 1;
 

@@ -6,12 +6,17 @@
 //   listProjects()                -> [{ id, title }]   (first entry is NO_PROJECT)
 //   listThreads(projectId)        -> [{ id, title, busy }]
 //   readThread(threadId, projectId) -> { status, busy, waiting, model, link, messages: [{ id, role, text }] }
-//   startThread(projectId, message) -> threadId
-//   send(threadId, message, projectId)
+//   maxFiles, maxFileBytes(file)
+//   listModels()?                 -> [{ id, label, group, favorite }]
+//   startThread(projectId, message, files?, modelId?) -> threadId    (files: File[])
+//   send(threadId, message, projectId, files?)
 
 export const NO_PROJECT = "__none__";
 
 export class AuthRequired extends Error {}
+
+// The conversation was deleted on the harness side; the panel clears it.
+export class ThreadGone extends Error {}
 
 export async function getUrl(id, fallback) {
   const key = `url:${id}`;

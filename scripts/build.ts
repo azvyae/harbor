@@ -1,4 +1,4 @@
-// Packages the extension for the Chrome Web Store: dist/harness-bridge-<version>.zip.
+// Packages the extension for the Chrome Web Store: dist/harbor-<version>.zip.
 // The store assigns its own id, so the development "key" is removed from the manifest.
 // Run: bun scripts/build.ts
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const manifest = await Bun.file(join(src, "manifest.json")).json();
 delete manifest.key;
 writeFileSync(join(stage, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
-const zipPath = join(out, `harness-bridge-${manifest.version}.zip`);
+const zipPath = join(out, `harbor-${manifest.version}.zip`);
 const zip = Bun.spawnSync(["zip", "-qr", "-X", zipPath, "."], { cwd: stage, stdout: "inherit", stderr: "inherit" });
 if (zip.exitCode !== 0) throw new Error("zip failed (is the zip command installed?)");
 console.log(`Built ${zipPath}`);
