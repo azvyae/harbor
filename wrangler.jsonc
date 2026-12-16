@@ -1,0 +1,12 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "harbor-web",
+    "compatibility_date": "2026-10-09",
+    "assets": {
+        "directory": "./build",
+        "html_handling": "auto-trailing-slash",
+        "not_found_handling": "404-page"
+    },
+    "routes": [{ "custom_domain": true, "pattern": "harbor.azvya.dev" }],
+    "workers_dev": false
+}
