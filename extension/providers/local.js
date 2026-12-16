@@ -29,7 +29,6 @@ function makeLocal(def) {
   };
   const files = (list) => Promise.all((list ?? []).map(toPayload));
   return {
-    local: true,
     signInLabel: "Check again",
     maxFiles: 8,
     maxFileBytes: () => 20 * 1024 * 1024,
@@ -44,8 +43,8 @@ function makeLocal(def) {
     listThreads: (project) => rpc("listThreads", { project }),
     readThread: (thread, project) => rpc("readThread", { thread, project }),
     listModels: () => rpc("listModels"),
-    startThread: async (project, message, list, model) => rpc("startThread", { project, message, files: await files(list), model }),
-    send: async (thread, message, project, list) => rpc("send", { thread, project, message, files: await files(list) }),
+    startThread: async (project, message, list, model, context) => rpc("startThread", { project, message, files: await files(list), model, context }),
+    send: async (thread, message, project, list, context) => rpc("send", { thread, project, message, files: await files(list), context }),
     keys: def.keys ? (thread, keys) => rpc("keys", { thread, keys }) : undefined,
   };
 }
@@ -55,7 +54,7 @@ const FOLDERS = {
   label: "Project folders",
   kind: "lines",
   placeholder: "~/code/my-app\n~/code/other",
-  help: "One per line. They show up as projects.",
+  help: "One per line.",
 };
 const FOLDER = { key: "folder", label: "Folder for “No project”", kind: "text", placeholder: "~ (home)" };
 
@@ -64,10 +63,8 @@ export const herdrProvider = makeLocal({
   label: "herdr",
   terminal: true,
   keys: true,
-  noProjectLabel: "All workspaces",
-  modelLabel: "Agent to start",
-  signInHelp:
-    "Harbor reaches herdr through its native host. Install it once with <code>host/install.sh</code>, then start herdr (<code>herdr</code>) in a terminal.",
+  modelLabel: "Start",
+  signInHelp: "Run <code>host/install.sh</code> once, then start <code>herdr</code> in a terminal.",
   fields: [
     { key: "url", label: "Socket path", kind: "text", placeholder: "~/.config/herdr/herdr.sock" },
     { ...FOLDER, label: "Folder for new workspaces" },
@@ -78,16 +75,14 @@ export const ampProvider = makeLocal({
   id: "amp",
   label: "Amp",
   modelLabel: "Mode",
-  signInHelp:
-    "Harbor runs the <code>amp</code> CLI through its native host. Install the host once with <code>host/install.sh</code>, then run <code>amp login</code> in a terminal.",
+  signInHelp: "Run <code>host/install.sh</code> once, then <code>amp login</code> in a terminal.",
   fields: [FOLDERS, FOLDER],
 });
 
 export const claudeProvider = makeLocal({
   id: "claude",
   label: "Claude Code",
-  signInHelp:
-    "Harbor runs the <code>claude</code> CLI through its native host. Install the host once with <code>host/install.sh</code>, and sign in to Claude Code in a terminal.",
+  signInHelp: "Run <code>host/install.sh</code> once, and sign in to <code>claude</code> in a terminal.",
   fields: [
     FOLDERS,
     FOLDER,
@@ -96,10 +91,9 @@ export const claudeProvider = makeLocal({
       label: "Permissions for replies",
       kind: "select",
       options: [
-        ["acceptEdits", "Auto-accept file edits"],
-        ["default", "Ask (anything needing approval is skipped)"],
-        ["plan", "Plan only, no changes"],
-        ["bypassPermissions", "Full access (no permission checks)"],
+        ["default", "Skip anything that needs approval"],
+        ["acceptEdits", "Accept file edits"],
+        ["plan", "Plan only"],
       ],
     },
   ],

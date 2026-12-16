@@ -6,7 +6,7 @@
  * its terminal text; sending types into the pane (agent.prompt when an agent is
  * detected, plain text + Enter otherwise).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { HOME, HarnessError, type InFile, type Thread, inlineFiles, isImage, resolveDir, tail } from "./util";
@@ -87,15 +87,22 @@ function withFiles(message: string, files: InFile[]) {
   let out = inlineFiles(message, files);
   const images = files.filter(isImage);
   if (images.length) {
-    const dir = join(tmpdir(), "harbor-uploads");
-    mkdirSync(dir, { recursive: true });
-    for (const f of images) {
-      const p = join(dir, `${Date.now()}-${basename(f.name).replace(/[^\w.-]/g, "_")}`);
-      writeFileSync(p, Buffer.from(f.data, "base64"));
+    const dir = mkdtempSync(join(tmpdir(), "harbor-")); // new and private to this user
+    for (const [i, f] of images.entries()) {
+      const p = join(dir, `${i}-${basename(f.name).replace(/[^\w.-]/g, "_")}`);
+      writeFileSync(p, Buffer.from(f.data, "base64"), { mode: 0o600 });
       out += `\n[Image: ${p}]`;
     }
   }
   return out;
+}
+
+/**
+ * Plain shells run every line they get. A page's title or text, or a file, must
+ * never be typed there: a site could put a command in its title.
+ */
+function assertPlain(files: InFile[], context: string) {
+  if (files.length || context) throw new HarnessError("No agent is ready for a prompt in this pane, so Harbor won't type a page or file into it. Send plain text only.");
 }
 
 export const herdrHarness = {
@@ -156,7 +163,9 @@ export const herdrHarness = {
     ];
   },
 
-  async startThread(config: Config & { folder?: string }, { project, message, files = [], model }: any) {
+  async startThread(config: Config & { folder?: string }, { project, message, files = [], context = "", model }: any) {
+    const kind = model && model !== "shell" ? model : null;
+    if (!kind) assertPlain(files, context);
     let pane: string;
     if (project === NO_PROJECT) {
       const r = await herdr(config, "workspace.create", { cwd: resolveDir(config.folder), label: "Harbor", focus: false });
@@ -165,8 +174,7 @@ export const herdrHarness = {
       const r = await herdr(config, "tab.create", { workspace_id: project, focus: false });
       pane = r.root_pane.pane_id;
     }
-    const kind = model && model !== "shell" ? model : null;
-    const text = withFiles(message, files);
+    const text = kind ? withFiles(message, files) + context : message;
     if (kind) {
       await Bun.sleep(400); // let the shell print its prompt
       await herdr(config, "agent.start", { name: `${kind}-${Math.random().toString(36).slice(2, 6)}`, kind, pane_id: pane, args: [], timeout_ms: 60_000 });
@@ -178,12 +186,11 @@ export const herdrHarness = {
     return pane;
   },
 
-  async send(config: Config, { thread, message, files = [] }: any) {
-    const text = withFiles(message, files);
-    const agents = await agentsByPane(config);
-    const a = agents.get(thread);
-    if (a && a.agent_status !== "blocked") await herdr(config, "agent.prompt", { target: thread, text });
-    else await herdr(config, "pane.send_input", { pane_id: thread, text, keys: ["enter"] });
+  async send(config: Config, { thread, message, files = [], context = "" }: any) {
+    const a = (await agentsByPane(config)).get(thread);
+    if (a && a.agent_status !== "blocked") return void (await herdr(config, "agent.prompt", { target: thread, text: withFiles(message, files) + context }));
+    assertPlain(files, context);
+    await herdr(config, "pane.send_input", { pane_id: thread, text: message, keys: ["enter"] });
   },
 
   async keys(config: Config, { thread, keys }: { thread: string; keys: string[] }) {

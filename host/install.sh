@@ -42,11 +42,12 @@ dev_id=$(cd "$dir/.." && "$bun" -e '
 const m = await Bun.file("extension/manifest.json").json();
 const hex = new Bun.CryptoHasher("sha256").update(Buffer.from(m.key, "base64")).digest("hex").slice(0, 32);
 console.log([...hex].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join(""));')
-ids=$( { echo "$dev_id"; grep -Eo '^[a-p]{32}' "$dir/extension-ids.txt" 2>/dev/null || true; for a in "$@"; do echo "$a"; done; } | sort -u)
+ids=$( { echo "$dev_id"; grep -Eo '^[a-p]{32}' "$dir/extension-ids.txt" 2>/dev/null || true; for a in "$@"; do echo "$a"; done | grep -Ex '[a-p]{32}' || true; } | sort -u)
 origins=$(printf '%s\n' $ids | sed 's#.*#"chrome-extension://&/"#' | paste -sd, -)
 
 launcher="$data_dir/native-host"
 mkdir -p "$data_dir"
+chmod 700 "$data_dir" # holds the sockets agents connect to
 # Chrome starts the host with a bare PATH; keep yours so it finds herdr, amp and claude.
 path_q=$(printf '%s' "$PATH" | sed "s/'/'\\\\''/g")
 cat > "$launcher" <<EOF

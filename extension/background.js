@@ -1,19 +1,20 @@
 // Harbor service worker: holds the native-messaging port that lets
 // coding agents (T3 Code, OpenCode, Claude Code, Codex…) use this browser, and
 // runs their tool calls. The same port carries side-panel requests for local
-// harnesses without an HTTP API (herdr, Amp, Claude Code). Chrome starts the native host when we connect and stops
-// it when we disconnect: no background service.
+// harnesses without an HTTP API (herdr, Amp, Claude Code). Chrome starts the native
+// host when we connect and stops it when we disconnect: no background service.
 // Agents can only touch tabs in the "Agent" tab group.
 import { GROUP_TITLE, NATIVE_HOST, getSettings, hasSiteAccess } from "./shared.js";
 
 const MAX_TEXT = 100_000;
 
+// Content scripts can read chrome.storage.local unless told otherwise, and it holds sign-in tokens.
+chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+
 // ---------- native host connection ----------
 
 let port = null;
 let hostReady = false;
-let retryMs = 2000;
-let retryTimer = null;
 const readyWaiters = [];
 const rpcWaiters = new Map();
 let nextRpc = 1;
@@ -43,26 +44,24 @@ async function hostRpc(harness, method, config, params) {
   });
 }
 
-async function setBrowserLink(browserLink, browserError = "") {
-  await chrome.storage.session.set({ browserLink, browserError });
+async function setBrowserLink(browserLink, browserError = "", profile = "") {
+  await chrome.storage.session.set({ browserLink, browserError, profile });
 }
 
 function connectHost() {
-  clearTimeout(retryTimer);
   if (port) return;
   let p;
   try {
     p = chrome.runtime.connectNative(NATIVE_HOST);
   } catch (e) {
-    return scheduleRetry(e.message);
+    return void setBrowserLink("disconnected", e.message);
   }
   port = p;
   setBrowserLink("connecting");
   p.onMessage.addListener((msg) => {
     if (msg.type === "ready") {
-      retryMs = 2000;
       hostReady = true;
-      setBrowserLink("connected");
+      setBrowserLink("connected", "", msg.profile);
       for (const fn of readyWaiters.splice(0)) fn();
     } else if (msg.type === "tool") onToolCall(p, msg);
     else if (msg.type === "rpc-result") {
@@ -74,36 +73,25 @@ function connectHost() {
     }
   });
   p.onDisconnect.addListener(() => {
-    const err = chrome.runtime.lastError?.message || "Native host stopped";
-    if (port === p) {
-      port = null;
-      hostReady = false;
-    }
+    const reason = chrome.runtime.lastError?.message || "Native host stopped";
+    const err = /not found/i.test(reason) ? HOST_MISSING : reason;
+    port = null;
+    hostReady = false;
     for (const [id, w] of rpcWaiters) {
       clearTimeout(w.timer);
-      w.resolve({ ok: false, error: /not found/i.test(err) ? HOST_MISSING : err, code: "host" });
+      w.resolve({ ok: false, error: err, code: "host" });
       rpcWaiters.delete(id);
     }
-    scheduleRetry(/not found/i.test(err) ? HOST_MISSING : err);
+    setBrowserLink("disconnected", err);
   });
+  // The host finds this marker on disk to learn which Chrome profile it serves (host/src/profiles.ts).
+  const marker = crypto.randomUUID();
+  chrome.storage.local.set({ marker }).then(() => p.postMessage({ type: "hello", marker })).catch(() => {});
 }
 
-function scheduleRetry(reason) {
-  setBrowserLink("disconnected", reason);
-  clearTimeout(retryTimer);
-  retryTimer = setTimeout(connectHost, retryMs);
-  retryMs = Math.min(retryMs * 2, 60_000);
-}
-
-function reconnectHost() {
-  retryMs = 2000;
-  hostReady = false;
-  if (port) {
-    port.disconnect();
-    port = null;
-  }
-  connectHost();
-}
+// Chrome stops this worker when the host is gone, so a timer wouldn't survive to reconnect; an alarm does.
+chrome.alarms.create("connect", { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(connectHost);
 
 async function onToolCall(p, msg) {
   let reply;
@@ -121,7 +109,7 @@ async function onToolCall(p, msg) {
 }
 
 async function logActivity(name, args, ok, error) {
-  const summary = args.url || args.query || args.key || args.ref || (args.text ? `"${String(args.text).slice(0, 40)}"` : "");
+  const summary = args.url || args.query || args.key || args.ref || (args.text ? `${String(args.text).length} characters` : "");
   const { activity = [] } = await chrome.storage.session.get("activity");
   activity.unshift({ at: Date.now(), name, summary: String(summary).slice(0, 80), ok, error });
   await chrome.storage.session.set({ activity: activity.slice(0, 40) });
@@ -129,13 +117,13 @@ async function logActivity(name, args, ok, error) {
 
 // ---------- tab scope ----------
 
-async function t3GroupIds() {
+async function agentGroupIds() {
   const groups = await chrome.tabGroups.query({ title: GROUP_TITLE });
   return new Set(groups.map((g) => g.id));
 }
 
 async function scopedTabs() {
-  const ids = await t3GroupIds();
+  const ids = await agentGroupIds();
   if (!ids.size) return [];
   const tabs = await chrome.tabs.query({});
   return tabs.filter((t) => ids.has(t.groupId));
@@ -187,7 +175,7 @@ function normalizeUrl(input) {
   let url = String(input).trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
   const scheme = new URL(url).protocol;
-  if (!["http:", "https:", "file:", "about:"].includes(scheme)) throw new Error(`Refusing to open ${scheme} URLs.`);
+  if (!["http:", "https:"].includes(scheme) && url !== "about:blank") throw new Error(`Refusing to open ${scheme} URLs.`);
   return url;
 }
 
@@ -196,6 +184,19 @@ function normalizeUrl(input) {
 const attached = new Set();
 chrome.debugger.onDetach.addListener(({ tabId }) => attached.delete(tabId));
 chrome.tabs.onRemoved.addListener((tabId) => attached.delete(tabId));
+
+async function releaseTab(tabId) {
+  attached.delete(tabId);
+  await chrome.debugger.detach({ tabId }).catch(() => {}); // not attached
+}
+
+// Let go of a tab as soon as it leaves the Agent group, and of every tab when browser control goes off.
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (info.groupId !== undefined && !(await agentGroupIds()).has(info.groupId)) releaseTab(tabId);
+});
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area === "local" && changes.controlEnabled?.newValue === false) for (const t of await chrome.tabs.query({})) releaseTab(t.id);
+});
 
 async function cdp(tabId, method, params = {}) {
   if (!attached.has(tabId)) {
@@ -245,7 +246,7 @@ async function clickAt(tabId, x, y, button = "left", clickCount = 1) {
 // ---------- page scripts (run inside the tab; must be self-contained) ----------
 
 function pageOutline(mode, maxChars, query) {
-  let counter = window.__t3Refs || 0;
+  let counter = window.__harborRefs || 0;
   const INTERACTIVE =
     'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=switch],[role=combobox],[role=textbox],[role=option],[contenteditable=""],[contenteditable=true]';
   const TEXT = "h1,h2,h3,h4,h5,h6,p,li,td,th,blockquote,pre,figcaption,dt,dd";
@@ -265,6 +266,7 @@ function pageOutline(mode, maxChars, query) {
     el.getAttribute("role") ||
     { A: "link", BUTTON: "button", SELECT: "select", TEXTAREA: "textarea", SUMMARY: "summary" }[el.tagName] ||
     (el.tagName === "INPUT" ? `input:${el.type}` : el.isContentEditable ? "editable" : el.tagName.toLowerCase());
+  const secret = (el) => el.type === "password" || /password|one-time-code|cc-/.test(el.autocomplete || "");
   const label = (el) =>
     clean(
       el.getAttribute("aria-label") ||
@@ -273,13 +275,13 @@ function pageOutline(mode, maxChars, query) {
         el.getAttribute("title") ||
         el.getAttribute("alt") ||
         el.innerText ||
-        (el.type !== "password" ? el.value : ""),
+        (secret(el) ? "" : el.value),
     );
   const describe = (el) => {
     let line = `[${ref(el)}] ${role(el)} "${label(el)}"`;
     if (el.tagName === "A") line += ` -> ${clean(el.getAttribute("href"), 80)}`;
     if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") {
-      if (el.type === "password") line += el.value ? " value=[hidden]" : "";
+      if (secret(el)) line += el.value ? " value=[hidden]" : "";
       else if (el.type === "checkbox" || el.type === "radio") line += el.checked ? " checked" : " unchecked";
       else if (el.value) line += ` value="${clean(el.value, 60)}"`;
     }
@@ -323,7 +325,7 @@ function pageOutline(mode, maxChars, query) {
       }
     }
   }
-  window.__t3Refs = counter;
+  window.__harborRefs = counter;
   let out = `${document.title}\n${location.href}\nviewport ${innerWidth}x${innerHeight}, scrolled ${Math.round(scrollY)}/${Math.max(0, document.documentElement.scrollHeight - innerHeight)}\n\n${lines.join("\n")}`;
   if (out.length > maxChars) out = out.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
   return out;
@@ -367,10 +369,8 @@ function pageScroll(direction, amount, ref) {
   return `scrolled to ${Math.round(scrollY)} of ${Math.max(0, document.documentElement.scrollHeight - innerHeight)}`;
 }
 
-function pageContext(includeText) {
-  const selection = String(getSelection() || "").trim().slice(0, 10_000);
-  const text = includeText ? (document.body?.innerText ?? "").slice(0, 12_000) : "";
-  return { title: document.title, url: location.href, selection, text };
+function pageContext() {
+  return { title: document.title, url: location.href, selection: String(getSelection() || "").trim().slice(0, 10_000) };
 }
 
 async function inPage(tabId, func, ...args) {
@@ -483,6 +483,8 @@ async function runTool(name, a) {
         await sleep(300);
       }
       const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 });
+      // Chrome captures whichever tab is in front, so drop the image if the user switched meanwhile.
+      if (!(await chrome.tabs.get(tab.id)).active) throw new Error("The user switched tabs during the screenshot. Try again.");
       return {
         content: [
           { type: "image", mimeType: "image/jpeg", data: dataUrl.split(",")[1] },
@@ -517,12 +519,10 @@ async function runTool(name, a) {
 
 // ---------- side panel messages ----------
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return; // only Harbor's own pages
   (async () => {
     switch (msg.type) {
-      case "reconnect":
-        reconnectHost();
-        return { ok: true };
       case "host-rpc":
         return await hostRpc(msg.harness, msg.method, msg.config, msg.params);
       case "sync-rules":
@@ -534,17 +534,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         await setCurrent(tab.id);
         return { ok: true };
       }
-      case "unshare-tab": {
-        await chrome.tabs.ungroup(msg.tabId);
-        if (attached.has(msg.tabId)) await chrome.debugger.detach({ tabId: msg.tabId }).catch(() => {});
-        return { ok: true };
-      }
-      case "is-shared": {
-        const tab = await chrome.tabs.get(msg.tabId);
-        return { shared: (await t3GroupIds()).has(tab.groupId) };
-      }
       case "page-context":
-        return await inPage(msg.tabId, pageContext, !!msg.includeText);
+        return await inPage(msg.tabId, pageContext);
       default:
         return { error: "unknown message" };
     }
