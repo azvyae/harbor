@@ -82,6 +82,7 @@ describe("pages", () => {
             const page = read(HOME[lang]);
             for (const id of [
                 "demo",
+                "remote",
                 "how",
                 "reach",
                 "profiles",
@@ -95,7 +96,8 @@ describe("pages", () => {
             expect(page).toContain(
                 "git clone https://github.com/azvyae/harbor\ncd harbor\n./host/install.sh",
             );
-            for (const scene of ["ask", "open", "take"] as const) expect(page).toContain(`value="${scene}"`);
+            for (const scene of ["order", "ask", "open", "take"] as const)
+                expect(page).toContain(`value="${scene}"`);
         }
     });
 

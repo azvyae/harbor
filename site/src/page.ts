@@ -65,6 +65,37 @@ ${panel(lang, assets, `panel-chat-${lang}`, "shot.chat", true)}
 </section>`;
 }
 
+/** Google's own page about the sign-ins it stops. */
+const GOOGLE_SIGN_IN: Record<Lang, string> = {
+    id: "https://support.google.com/accounts/answer/7675428?hl=id",
+    en: "https://support.google.com/accounts/answer/7675428?hl=en",
+};
+
+/** The reason to install it: the harness gives the orders, the browser you use every day carries them out. */
+function remote(lang: Lang): string {
+    const ways = ([1, 2, 3, 4] as const)
+        .map(
+            (n) => `<div><h3>${html(lang, `remote.${n}.title`)}</h3>
+<p>${html(lang, `remote.${n}.text`)}</p></div>`,
+        )
+        .join("\n");
+    return `<section class="leg deep" id="remote">
+<div class="water">
+<div class="lead"><h2>${html(lang, "remote.title")}</h2>
+<p>${html(lang, "remote.text")}</p></div>
+<div class="ways">
+${ways}
+</div>
+<h3>${html(lang, "remote.try")}</h3>
+${code(lang, raw(lang, "remote.prompt"))}
+<p class="watch-keys">${html(lang, "remote.watch")}</p>
+</div>
+<div class="quay"><div class="notice"><h3>${html(lang, "remote.why.title")}</h3>
+<p>${html(lang, "remote.why.text")}</p>
+<a href="${GOOGLE_SIGN_IN[lang]}">${html(lang, "remote.why.link")}</a></div></div>
+</section>`;
+}
+
 function how(lang: Lang, assets: Assets): string {
     const steps = ([1, 2, 3, 4] as const)
         .map(
@@ -182,7 +213,7 @@ ${berth("profiles.home", ["demo.tab3"])}
 }
 
 const faq = (lang: Lang) =>
-    ([1, 2, 3, 4, 5, 6] as const).map((n) => ({ q: raw(lang, `faq.${n}.q`), a: raw(lang, `faq.${n}.a`) }));
+    ([7, 1, 2, 3, 4, 5, 6] as const).map((n) => ({ q: raw(lang, `faq.${n}.q`), a: raw(lang, `faq.${n}.a`) }));
 
 function ashore(lang: Lang): string {
     const papers = LEGAL_KEYS.map(
@@ -246,6 +277,7 @@ export function homePage(lang: Lang, assets: Assets): string {
         main: [
             hero(lang, assets),
             demo(lang),
+            remote(lang),
             how(lang, assets),
             reach(lang, assets),
             profiles(lang),

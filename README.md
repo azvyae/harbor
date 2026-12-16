@@ -1,6 +1,6 @@
 # Harbor
 
-A Chrome extension that connects Chrome to the coding-agent harness you already run.
+A Chrome extension that connects Chrome to the coding-agent harness you already run. Give the order in T3 Code, a terminal or the side panel, and the agent works in your real Chrome, with the sites you are already signed in to: turn on an API in Google Cloud, add a webhook, check a dashboard. It only reaches tabs in the "Agent" tab group.
 
 - **Side panel chat.** Click the toolbar button (or **Ctrl+Shift+Y**) and the panel opens beside the page. Pick an agent and a project, then start a conversation or continue one. Attach files with the clip, paste or drag and drop. Each message includes the page you are on: its address, title and your selection.
 - **Browser tools for agents.** Agents in any MCP-capable harness get tools to see and use your real Chrome: `tabs_list`, `tab_open`, `tab_close`, `navigate`, `screenshot`, `read_page`, `get_text`, `find`, `click`, `type`, `press_key`, `scroll`, `wait`, `profile`, and `javascript` (off by default).

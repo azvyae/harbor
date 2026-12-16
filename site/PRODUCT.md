@@ -18,9 +18,11 @@ Developers who already run a coding agent on their own macOS or Linux computer (
 
 ## Product Purpose
 
-Harbor is an open-source Chrome extension by Azvya Erstevan. It puts the coding agent you already use in Chrome's side panel, and gives agents tools to open, read and click browser tabs through a native host on your machine. The site succeeds when a visitor understands what an agent can and cannot reach, then installs Harbor from source.
+Harbor is an open-source Chrome extension by Azvya Erstevan. It lets the coding agent you already use work in your real Chrome: you give the order in T3 Code, a terminal or Chrome's side panel, and the agent opens, reads and clicks browser tabs through a native host on your machine. The site succeeds when a visitor understands what an agent can and cannot reach, then installs Harbor from source.
 
 ## Positioning
+
+The selling point, in the owner's words: the harness can order the real browser around, for example to set up an API in Google Cloud, with the logins already in it. The side panel is one way in, not the product. Claims about other products' built-in browsers need a source; the site cites Google's help page on the sign-ins it stops.
 
 The boundary is a Chrome tab group. Agents see and control only tabs in the "Agent" group: the ones they opened and the ones you sent a message from. Ungrouping a tab takes it back.
 

@@ -12,7 +12,7 @@ In both languages: the home page, privacy policy, data processing agreement and 
 | `src/guides/`, `src/legal.ts` | The guides and the legal pages as data |
 | `src/shell.ts` | What pages share: head, menu, footer, structured data |
 | `src/page.ts`, `src/article.ts` | The home and 404 pages; the guide and legal pages |
-| `src/demo.ts`, `src/main.js` | The drawn demo, three scenes: markup of the last frame, and the GSAP timelines that play up to it. `main.js` also has the rest of the movement |
+| `src/demo.ts`, `src/main.js` | The drawn demo, four scenes: markup of the last frame, and the GSAP timelines that play up to it. `main.js` also has the rest of the movement |
 | `src/install.ts` | Commands and harness list, as Harbor's README gives them |
 | `src/site.ts` | Addresses, languages, copy helpers. The version comes from the extension's manifest |
 | `src/assets/` | Fonts and images, hashed at build time. The panel images are made with `design/render-panels.mjs` |

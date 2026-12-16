@@ -825,6 +825,7 @@ tbody th {
     display: none;
 }
 
+.demo:has([value="order"]:checked) [data-scene="order"],
 .demo:has([value="ask"]:checked) [data-scene="ask"],
 .demo:has([value="open"]:checked) [data-scene="open"],
 .demo:has([value="take"]:checked) [data-scene="take"] {
@@ -1080,6 +1081,113 @@ figcaption {
     font-weight: 500;
 }
 
+/* The "order" scene is two windows on a desk: a terminal, and Chrome without the side panel. */
+[data-scene="order"] .browser {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 22px;
+    height: 482px;
+    padding: 26px;
+    background: var(--shallow);
+}
+
+.window,
+.term {
+    overflow: hidden;
+    border-radius: 14px;
+    box-shadow: 0 16px 34px -16px rgb(60 20 130 / 0.5);
+}
+
+.window {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--foam);
+}
+
+.term {
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    color: var(--foam-soft);
+    font-family: var(--mono);
+    font-size: 0.875rem;
+}
+
+.term-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 14px 16px;
+}
+
+.term-bar i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+}
+
+.term-bar span {
+    margin-left: 8px;
+}
+
+.typed {
+    position: relative;
+    padding-left: 18px;
+    color: var(--foam);
+}
+
+.typed::before {
+    content: ">";
+    position: absolute;
+    left: 0;
+    color: var(--buoy);
+}
+
+.term > .typed {
+    min-height: 62px;
+    margin: 8px 16px 16px;
+    transform-origin: 0 0;
+}
+
+.typed > i {
+    display: inline-block;
+    width: 8px;
+    height: 1.1em;
+    margin-left: 2px;
+    background: var(--buoy);
+    vertical-align: -0.2em;
+}
+
+.calls {
+    display: grid;
+    gap: 4px;
+    color: var(--shoal);
+}
+
+.calls span::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--shoal);
+    vertical-align: 0.1em;
+}
+
+.crumb {
+    color: var(--grey);
+    font-size: 0.875rem;
+}
+
+.api .pay {
+    justify-self: start;
+    min-width: 150px;
+    margin-bottom: 12px;
+    padding-inline: 26px;
+}
+
 .side-panel {
     display: flex;
     flex-direction: column;
@@ -1197,6 +1305,36 @@ figcaption {
     background: var(--brand);
     color: #fff;
     font-size: 0.75rem;
+}
+
+/* ---------- from the terminal ---------- */
+
+#remote .water {
+    padding-right: clamp(32px, 4.5vw, 80px);
+}
+
+#remote .code {
+    color: var(--ink);
+}
+
+/* Sentences, so they wrap. */
+#remote pre {
+    white-space: pre-wrap;
+}
+
+.watch-keys {
+    margin-top: 28px;
+    max-width: 62ch;
+}
+
+.notice h3 {
+    margin-bottom: 8px;
+}
+
+.notice a {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 4px 0;
 }
 
 /* ---------- profiles ---------- */
@@ -1788,6 +1926,10 @@ footer li a {
         padding-right: 0;
     }
 
+    #remote .water {
+        padding-right: var(--edge);
+    }
+
     .split {
         grid-template-columns: minmax(0, 1fr);
         gap: 44px;
@@ -1877,6 +2019,14 @@ footer li a {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: 310px 300px;
         height: auto;
+    }
+
+    [data-scene="order"] .browser {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 340px 320px;
+        gap: 14px;
+        height: auto;
+        padding: 14px;
     }
 
     .side-panel {

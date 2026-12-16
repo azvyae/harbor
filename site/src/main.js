@@ -100,6 +100,34 @@ const answer = (tl, part, at) =>
     tl.from(part("theirs").children, { opacity: 0, y: 6, duration: 0.25, stagger: 0.045 }, at);
 
 const SCENES = {
+    order(tl, stage, part) {
+        const [hand, tab, page, pay] = [part("agent"), part("tab"), part("page"), part("pay")];
+        const calls = part("calls").children;
+        tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
+        ask(tl, part);
+        tl.from(calls[0], { opacity: 0, duration: 0.2 }, ">0.2");
+        join(tl, stage, "<");
+        tl.from(
+            tab,
+            { width: 0, minWidth: 0, paddingInline: 0, opacity: 0, duration: 0.5, ease: "power3.out" },
+            "<0.1",
+        )
+            .from(page, { opacity: 0, y: 14, duration: 0.45, ease: "power2.out" }, "<0.15")
+            .from(calls[1], { opacity: 0, duration: 0.2 }, ">0.2")
+            .fromTo(
+                hand,
+                { opacity: 0, x: () => stage.clientWidth * 0.5, y: () => stage.clientHeight * 0.8 },
+                { opacity: 1, duration: 0.3 },
+                "<",
+            );
+        go(tl, stage, hand, pay, ">", 0.5);
+        tl.from(calls[2], { opacity: 0, duration: 0.2 }, ">");
+        click(tl, hand);
+        tl.set(pay, { textContent: pay.dataset.after })
+            .to(pay, { backgroundColor: "#0f7a46", duration: 0.25 }, "<")
+            .from(pay, { scale: 0.96, duration: 0.4, ease: "back.out(3)" }, "<");
+        answer(tl, part, ">0.1");
+    },
     ask(tl, stage, part) {
         const [hand, cookie, pay] = [part("agent"), part("cookie"), part("pay")];
         tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
