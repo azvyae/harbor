@@ -1,6 +1,6 @@
 // T3 Code provider: an MCP client for T3 Code's own server (/mcp on its origin),
 // signed in with the standard MCP OAuth flow (dynamic registration + PKCE via chrome.identity).
-import { AuthRequired, NO_PROJECT, getUrl } from "./common.js";
+import { AuthRequired, NO_PROJECT, ThreadGone, getUrl } from "./common.js";
 
 export const DEFAULT_T3_URL = "http://127.0.0.1:3773";
 const SCOPES = "orchestration:read orchestration:operate";
@@ -41,7 +41,7 @@ export async function signIn() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        client_name: "Harness Bridge",
+        client_name: "Harbor",
         redirect_uris: [redirectUri],
         grant_types: ["authorization_code"],
         response_types: ["code"],
@@ -141,14 +141,20 @@ async function post(s, body) {
   };
   if (s.id) headers["mcp-session-id"] = s.id;
   const res = await fetch(`${s.base}/mcp`, { method: "POST", headers, body: JSON.stringify(body) });
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     await signOut();
     throw new AuthRequired("Your T3 Code sign-in expired. Sign in again.");
+  }
+  if (res.status === 403) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`T3 Code refused the request (403)${detail ? `: ${detail.slice(0, 200)}` : ""}. Reload the extension and try again.`);
   }
   return res;
 }
 
 async function openSession() {
+  // Make sure the service worker's Origin-stripping rule is in place first.
+  await chrome.runtime.sendMessage({ type: "sync-rules" }).catch(() => {});
   const base = await getT3Url();
   const auth = await loadAuth(base);
   if (!auth?.accessToken) throw new AuthRequired("Sign in to T3 Code.");
@@ -158,7 +164,7 @@ async function openSession() {
     jsonrpc: "2.0",
     id,
     method: "initialize",
-    params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "harness-bridge", version: chrome.runtime.getManifest().version } },
+    params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "harbor", version: chrome.runtime.getManifest().version } },
   });
   if (!res.ok) throw new Error(`T3 Code MCP initialize failed (${res.status})`);
   s.id = res.headers.get("mcp-session-id");
@@ -192,10 +198,16 @@ export async function callT3(name, args = {}, retried = false) {
   }
   if (!res.ok) throw new Error(`T3 Code returned ${res.status}`);
   const reply = await readReply(res, id);
-  if (reply.error) throw new Error(reply.error.message);
+  if (reply.error) {
+    if (/thread_not_found/.test(reply.error.message ?? "")) throw new ThreadGone(reply.error.message);
+    throw new Error(reply.error.message);
+  }
   const result = reply.result ?? {};
   const textPart = (result.content ?? []).find((c) => c.type === "text")?.text ?? "";
-  if (result.isError) throw new Error(textPart || `${name} failed`);
+  if (result.isError) {
+    if (/thread_not_found/.test(textPart)) throw new ThreadGone(textPart);
+    throw new Error(textPart || `${name} failed`);
+  }
   if (result.structuredContent) return result.structuredContent;
   try {
     return JSON.parse(textPart);
@@ -207,6 +219,22 @@ export async function callT3(name, args = {}, retried = false) {
 // ---------- provider interface (see common.js) ----------
 
 const BUSY = new Set(["preparing", "queued", "starting", "running"]);
+const IMAGE_MIME = /^image\/(gif|jpeg|png|webp)$/;
+
+/** Upload files through T3 Code's signed upload URLs; returns attachment refs for a message. */
+async function uploadFiles(files) {
+  const out = [];
+  for (const file of files) {
+    const type = IMAGE_MIME.test(file.type) ? "image" : "file";
+    const mimeType = file.type || "application/octet-stream";
+    const up = await callT3("t3_attachment_prepare_upload", { upload: { type, name: file.name, mimeType, sizeBytes: file.size } });
+    const url = up.uploadUrl ?? (await getT3Url()) + up.relativeUrl;
+    const res = await fetch(url, { method: "POST", headers: { "content-type": mimeType }, body: file });
+    if (!res.ok) throw new Error(`Uploading ${file.name} failed (${res.status}).`);
+    out.push({ type, id: up.attachmentId, name: file.name, mimeType, sizeBytes: file.size });
+  }
+  return out;
+}
 const isScratch = (p) => p.title === "No project" || /\/\.t3\/scratch\/?$/.test(p.workspaceRoot ?? "");
 let scratchProjectId = null;
 
@@ -215,7 +243,7 @@ export const t3Provider = {
   label: "T3 Code",
   defaultUrl: DEFAULT_T3_URL,
   signInLabel: "Sign in to T3 Code",
-  signInHelp: "T3 Code opens its approval page. Approve it, or enter a code from <code>t3 pair</code>.",
+  signInHelp: "On T3 Code's page, paste a sign-in code and click Approve. Get a code by running <code>t3 auth pairing create</code> in a terminal. Each code works once.",
   isSignedIn,
   signIn,
   signOut,
@@ -250,18 +278,49 @@ export const t3Provider = {
       messages: (data.items ?? [])
         .filter((i) => i.type === "user_message" || i.type === "assistant_message")
         .sort((a, b) => a.position - b.position)
-        .map((i) => ({ id: i.itemId, role: i.type === "user_message" ? "user" : "assistant", text: i.text ?? "" })),
+        .map((i) => ({
+          id: i.itemId,
+          role: i.type === "user_message" ? "user" : "assistant",
+          text: i.text ?? "",
+          files: (i.attachments ?? []).map((a) => a.name).filter(Boolean),
+        })),
     };
   },
 
-  async startThread(projectId, message) {
-    const title = message.split("\n")[0].slice(0, 60);
+  maxFiles: 8,
+  maxFileBytes: (file) => (IMAGE_MIME.test(file.type) ? 10 * 1024 * 1024 : 50 * 1024 * 1024),
+
+  /** Models from enabled T3 providers, favorites first. ids are "instance::model". */
+  async listModels() {
+    const caps = await callT3("orchestrator_capabilities", {});
+    const out = [];
+    for (const p of caps.providers ?? []) {
+      if ((p.constraints ?? []).some((c) => /disabled/i.test(c))) continue;
+      for (const m of p.models ?? [])
+        out.push({ id: `${p.providerInstanceId}::${m.id}`, label: m.label || m.id, group: p.displayName, favorite: !!m.favorite });
+    }
+    return out.sort((a, b) => Number(b.favorite) - Number(a.favorite));
+  },
+
+  async startThread(projectId, message, files = [], modelId) {
+    const title = (message || files[0]?.name || "New conversation").split("\n")[0].slice(0, 60);
     const target = projectId === NO_PROJECT ? { scratch: true } : { projectId };
-    const res = await callT3("t3_thread_launch", { title, message, generateTitle: true, ...target, clientRequestId: crypto.randomUUID() });
+    const attachments = await uploadFiles(files);
+    const res = await callT3("t3_thread_launch", {
+      title,
+      ...(message ? { message } : {}),
+      ...(attachments.length ? { attachments } : {}),
+      generateTitle: true,
+      ...target,
+      ...(modelId ? { modelSelection: { instanceId: modelId.split("::")[0], model: modelId.split("::").slice(1).join("::") } } : {}),
+      clientRequestId: crypto.randomUUID(),
+    });
     return res?.threadId ?? res?.thread?.threadId;
   },
 
-  async send(threadId, message) {
-    await callT3("t3_thread_send", { threadId, message, mode: "auto" });
+  async send(threadId, message, _projectId, files = []) {
+    if (!files.length) return void (await callT3("t3_thread_send", { threadId, message, mode: "auto" }));
+    const attachments = await uploadFiles(files);
+    await callT3("t3_thread_send_attachments", { threadId, attachments, ...(message ? { message } : {}) });
   },
 };

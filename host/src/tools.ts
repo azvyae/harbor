@@ -12,7 +12,7 @@ export const TOOLS: Tool[] = [
   {
     name: "tabs_list",
     description:
-      "List the Chrome tabs you may control: the tabs in the user's \"Agent\" tab group (ones you opened, or the user shared from the Harness Bridge side panel). Call this first.",
+      "List the Chrome tabs you may control: the tabs in the user's \"Agent\" tab group (ones you opened, or the user shared from the Harbor side panel). Call this first.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -125,7 +125,7 @@ export const TOOLS: Tool[] = [
 
 export const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 
-export const SERVER_INFO = { name: "harness-bridge", version: "0.3.0" };
+export const SERVER_INFO = { name: "harbor", version: "0.5.0" };
 
 export const INSTRUCTIONS =
-  "Controls the user's real Chrome through the Harness Bridge extension. You only see tabs in the user's \"Agent\" tab group: call tabs_list first, open new pages with tab_open, then read_page / find to get refs for click and type. Never enter passwords or payment details, and ask the user before submitting forms that buy, send or delete things.";
+  "Controls the user's real Chrome through the Harbor extension. You only see tabs in the user's \"Agent\" tab group: call tabs_list first, open new pages with tab_open, then read_page / find to get refs for click and type. Never enter passwords or payment details, and ask the user before submitting forms that buy, send or delete things.";

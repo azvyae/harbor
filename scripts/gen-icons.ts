@@ -1,4 +1,4 @@
-// Draws the extension icons (purple rounded square with a white bridge) as PNGs. Run: bun scripts/gen-icons.ts
+// Draws the extension icons (purple rounded square with a white anchor) as PNGs. Run: bun scripts/gen-icons.ts
 import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,14 +28,25 @@ function icon(size: number): Buffer {
     const cx = Math.min(Math.max(x, r), size - r), cy = Math.min(Math.max(y, r), size - r);
     return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
   };
-  // A small bridge: an arch over a deck.
+  // An anchor, the harbor symbol: ring, shank, stock, curved arms with flukes.
+  const inTri = (px: number, py: number, [ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => {
+    const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+    const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
+    const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
   const white = (x: number, y: number) => {
     const u = x / size, v = y / size;
-    const deck = v > 0.6 && v < 0.7 && u > 0.16 && u < 0.84;
-    const d = Math.hypot(u - 0.5, (v - 0.66) * 1.15);
-    const arch = v < 0.62 && d > 0.2 && d < 0.3;
-    const posts = v >= 0.6 && v < 0.8 && ((u > 0.2 && u < 0.29) || (u > 0.71 && u < 0.8));
-    return deck || arch || posts;
+    const ringD = Math.hypot(u - 0.5, v - 0.215);
+    const ring = ringD > 0.052 && ringD < 0.1;
+    const shank = Math.abs(u - 0.5) < 0.045 && v > 0.3 && v < 0.8;
+    const stock = Math.abs(v - 0.385) < 0.035 && Math.abs(u - 0.5) < 0.17;
+    const stockCaps = Math.hypot(Math.abs(u - 0.5) - 0.17, v - 0.385) < 0.035;
+    const armD = Math.hypot(u - 0.5, v - 0.5);
+    const arms = armD > 0.255 && armD < 0.315 && v > 0.56;
+    const flukes =
+      inTri(u, v, [0.12, 0.5], [0.3, 0.6], [0.165, 0.665]) || inTri(u, v, [0.88, 0.5], [0.7, 0.6], [0.835, 0.665]);
+    return ring || shank || stock || stockCaps || arms || flukes;
   };
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0;

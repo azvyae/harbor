@@ -33,7 +33,7 @@ globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
 }) as typeof fetch;
 
 const { opencodeProvider: oc } = await import("../extension/providers/opencode.js");
-const { AuthRequired, NO_PROJECT } = await import("../extension/providers/common.js");
+const { AuthRequired, NO_PROJECT, ThreadGone } = await import("../extension/providers/common.js");
 
 beforeEach(() => {
   calls = [];
@@ -83,8 +83,18 @@ test("readThread keeps only visible text parts", async () => {
   expect(t.busy).toBe(false);
   expect(t.model).toBe("big-pickle");
   expect(t.messages).toEqual([
-    { id: "m1", role: "user", text: "hi" },
-    { id: "m2", role: "assistant", text: "hello" },
+    { id: "m1", role: "user", text: "hi", files: [] },
+    { id: "m2", role: "assistant", text: "hello", files: [] },
+  ]);
+});
+
+test("files become data-URL file parts", async () => {
+  routes["POST /session/ses_f/prompt_async"] = () => null;
+  const file = new File(["hi"], "a.txt", { type: "text/plain" });
+  await oc.send("ses_f", "see file", NO_PROJECT, [file]);
+  expect(calls[0].body.parts).toEqual([
+    { type: "text", text: "see file" },
+    { type: "file", mime: "text/plain", filename: "a.txt", url: "data:text/plain;base64,aGk=" },
   ]);
 });
 
@@ -105,4 +115,10 @@ test("password becomes basic auth, and 401 asks for it", async () => {
   expect(calls[0].auth).toBe("Basic " + btoa("opencode:s3cret"));
   routes["GET /project"] = () => new Response("no", { status: 401 });
   await expect(oc.listProjects()).rejects.toBeInstanceOf(AuthRequired);
+});
+
+test("a deleted session raises ThreadGone so the panel clears it", async () => {
+  routes["GET /session/ses_gone/message"] = () => new Response("not found", { status: 404 });
+  routes["GET /session/status"] = () => ({});
+  await expect(oc.readThread("ses_gone", NO_PROJECT)).rejects.toBeInstanceOf(ThreadGone);
 });

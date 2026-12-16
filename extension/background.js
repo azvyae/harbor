@@ -1,6 +1,7 @@
-// Harness Bridge service worker: holds the native-messaging port that lets
+// Harbor service worker: holds the native-messaging port that lets
 // coding agents (T3 Code, OpenCode, Claude Code, Codex…) use this browser, and
-// runs their tool calls. Chrome starts the native host when we connect and stops
+// runs their tool calls. The same port carries side-panel requests for local
+// harnesses without an HTTP API (herdr, Amp, Claude Code). Chrome starts the native host when we connect and stops
 // it when we disconnect: no background service.
 // Agents can only touch tabs in the "Agent" tab group.
 import { GROUP_TITLE, NATIVE_HOST, getSettings, hasSiteAccess } from "./shared.js";
@@ -10,8 +11,37 @@ const MAX_TEXT = 100_000;
 // ---------- native host connection ----------
 
 let port = null;
+let hostReady = false;
 let retryMs = 2000;
 let retryTimer = null;
+const readyWaiters = [];
+const rpcWaiters = new Map();
+let nextRpc = 1;
+const HOST_MISSING = "Harbor's native host isn't installed. Run host/install.sh once (see the README).";
+
+/** Ask the native host to run a local-harness method (herdr, Amp, Claude Code). */
+async function hostRpc(harness, method, config, params) {
+  if (!hostReady) {
+    connectHost();
+    const ok = await new Promise((resolve) => {
+      const t = setTimeout(() => resolve(false), 4000);
+      readyWaiters.push(() => (clearTimeout(t), resolve(true)));
+    });
+    if (!ok || !port) {
+      const { browserError } = await chrome.storage.session.get("browserError");
+      return { ok: false, error: browserError || HOST_MISSING, code: "host" };
+    }
+  }
+  const id = String(nextRpc++);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      rpcWaiters.delete(id);
+      resolve({ ok: false, error: `${harness} took too long to answer.`, code: "timeout" });
+    }, 120_000);
+    rpcWaiters.set(id, { resolve, timer });
+    port.postMessage({ type: "rpc", id, harness, method, config, params });
+  });
+}
 
 async function setBrowserLink(browserLink, browserError = "") {
   await chrome.storage.session.set({ browserLink, browserError });
@@ -31,13 +61,30 @@ function connectHost() {
   p.onMessage.addListener((msg) => {
     if (msg.type === "ready") {
       retryMs = 2000;
+      hostReady = true;
       setBrowserLink("connected");
+      for (const fn of readyWaiters.splice(0)) fn();
     } else if (msg.type === "tool") onToolCall(p, msg);
+    else if (msg.type === "rpc-result") {
+      const w = rpcWaiters.get(msg.id);
+      if (!w) return;
+      rpcWaiters.delete(msg.id);
+      clearTimeout(w.timer);
+      w.resolve(msg.ok ? { ok: true, result: msg.result } : { ok: false, error: msg.error, code: msg.code });
+    }
   });
   p.onDisconnect.addListener(() => {
     const err = chrome.runtime.lastError?.message || "Native host stopped";
-    if (port === p) port = null;
-    scheduleRetry(/not found/i.test(err) ? "Native host not installed. Run host/install.sh once." : err);
+    if (port === p) {
+      port = null;
+      hostReady = false;
+    }
+    for (const [id, w] of rpcWaiters) {
+      clearTimeout(w.timer);
+      w.resolve({ ok: false, error: /not found/i.test(err) ? HOST_MISSING : err, code: "host" });
+      rpcWaiters.delete(id);
+    }
+    scheduleRetry(/not found/i.test(err) ? HOST_MISSING : err);
   });
 }
 
@@ -50,6 +97,7 @@ function scheduleRetry(reason) {
 
 function reconnectHost() {
   retryMs = 2000;
+  hostReady = false;
   if (port) {
     port.disconnect();
     port = null;
@@ -111,7 +159,7 @@ async function resolveTab(tabId) {
   if (tabId === undefined || tabId === null) {
     const { currentTabId } = await chrome.storage.session.get("currentTabId");
     tabId = tabs.some((t) => t.id === currentTabId) ? currentTabId : tabs[0]?.id;
-    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to share a tab from the Harness Bridge side panel.");
+    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to share a tab from the Harbor side panel.");
   }
   const tab = tabs.find((t) => t.id === Number(tabId));
   if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group. Call tabs_list to see the tabs you may use.`);
@@ -209,8 +257,8 @@ function pageOutline(mode, maxChars, query) {
     return s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0";
   };
   const ref = (el) => {
-    let r = el.getAttribute("data-t3-ref");
-    if (!r) el.setAttribute("data-t3-ref", (r = "r" + ++counter));
+    let r = el.getAttribute("data-harbor-ref");
+    if (!r) el.setAttribute("data-harbor-ref", (r = "r" + ++counter));
     return r;
   };
   const role = (el) =>
@@ -288,7 +336,7 @@ function pageText(maxChars) {
 }
 
 function pagePrepareRef(ref, action, clear) {
-  const el = document.querySelector(`[data-t3-ref="${ref}"]`);
+  const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
   if (!el) return { error: `No element ${ref} on this page. Call read_page or find again.` };
   el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
   if (action === "focus") {
@@ -310,7 +358,7 @@ function pagePrepareRef(ref, action, clear) {
 
 function pageScroll(direction, amount, ref) {
   if (ref) {
-    const el = document.querySelector(`[data-t3-ref="${ref}"]`);
+    const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
     if (!el) return `No element ${ref}.`;
     el.scrollIntoView({ block: "center", behavior: "instant" });
   } else if (direction === "top") scrollTo(0, 0);
@@ -340,14 +388,14 @@ const checkRef = (ref) => {
 
 async function runTool(name, a) {
   const { controlEnabled, allowJs } = await getSettings();
-  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use the browser\" in the Harness Bridge side panel.");
-  if (!(await hasSiteAccess())) throw new Error("Harness Bridge doesn't have site access. Ask the user to turn browser control off and on again in the side panel to grant it.");
-  if (name === "javascript" && !allowJs) throw new Error("Running JavaScript is off. The user can allow it in the Harness Bridge side panel settings; use read_page, find or get_text instead.");
+  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use the browser\" in the Harbor side panel.");
+  if (!(await hasSiteAccess())) throw new Error("Harbor doesn't have site access. Ask the user to turn browser control off and on again in the side panel to grant it.");
+  if (name === "javascript" && !allowJs) throw new Error("Running JavaScript is off. The user can allow it in the Harbor side panel settings; use read_page, find or get_text instead.");
 
   switch (name) {
     case "tabs_list": {
       const tabs = await scopedTabs();
-      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to share a tab from the Harness Bridge side panel.");
+      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to share a tab from the Harbor side panel.");
       const { currentTabId } = await chrome.storage.session.get("currentTabId");
       return text(tabs.map((t) => `${t.id}${t.id === currentTabId ? " (current)" : ""}  ${t.title}\n    ${t.url}`).join("\n"));
     }
@@ -475,6 +523,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case "reconnect":
         reconnectHost();
         return { ok: true };
+      case "host-rpc":
+        return await hostRpc(msg.harness, msg.method, msg.config, msg.params);
+      case "sync-rules":
+        await syncOriginRule();
+        return { ok: true };
       case "share-tab": {
         const tab = await chrome.tabs.get(msg.tabId);
         await addToGroup(tab);
@@ -498,6 +551,33 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   })().then(sendResponse, (e) => sendResponse({ error: e?.message || String(e) }));
   return true;
 });
+
+// T3 Code's /mcp refuses requests that carry an Origin header (it only expects
+// non-browser MCP clients), and Chrome adds one to every extension request.
+// Remove it for our own requests to the configured T3 Code server.
+const ORIGIN_RULE_ID = 1;
+async function syncOriginRule() {
+  const stored = (await chrome.storage.local.get("url:t3"))["url:t3"];
+  const origin = new URL(stored || "http://127.0.0.1:3773").origin;
+  const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [ORIGIN_RULE_ID],
+    addRules: [
+      {
+        id: ORIGIN_RULE_ID,
+        priority: 1,
+        action: { type: "modifyHeaders", requestHeaders: [{ header: "origin", operation: "remove" }] },
+        condition: {
+          regexFilter: `^${escaped}/mcp([?#].*)?$`,
+          initiatorDomains: [chrome.runtime.id],
+          resourceTypes: ["xmlhttprequest", "other"],
+        },
+      },
+    ],
+  });
+}
+chrome.storage.onChanged.addListener((changes, area) => area === "local" && changes["url:t3"] && syncOriginRule());
+syncOriginRule().catch((e) => console.warn("origin rule", e));
 
 // Clicking the toolbar button opens the side panel next to the page.
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
