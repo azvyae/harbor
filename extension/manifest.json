@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3jUJM2tR1yXFGmiaEOc7uZWUlPD3VlY1U56jCIVo9YwCPBrobDr0mqj7hI1wueaSjkpNWQBTPosOmH4SuntaAYYq2v/1SZNOrM99IunP1+eKViXTM5DWuDhD5ROuZq/ukTx2iq0o3FgA0ZnUfV8w27AJRx+DE+nkzBkz5PvU3u+DuO+8Ap5dV1AL3QJAvtByJTAnIn81TJJ96qd5uysmOm0qDc13E1OAACuFuULTVaLPUYi6nwyfydy4YrXHMFMHNRtwkkdorPOJ4Kuq9QdZseZdsCVHPoPZ6lU29BKdn+j8iXrKEBeJPYkUxzPxbVkeK/f+Q9ugx1Bm3uOtuQlZPwIDAQAB",
   "name": "Harbor: side panel for coding agents",
   "short_name": "Harbor",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Chat with T3 Code, OpenCode, herdr, Amp and Claude Code beside any page, and let your agents use the browser. Unofficial.",
   "homepage_url": "https://github.com/azvyae/harbor",
   "minimum_chrome_version": "116",

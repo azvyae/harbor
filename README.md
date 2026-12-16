@@ -44,7 +44,7 @@ Needs Chrome 116+ and [Bun](https://bun.sh). macOS and Linux for now; Windows ne
    ```
 2. **Load the extension.** Install it from the Chrome Web Store, or open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick `extension/`. The unpacked id is fixed by the manifest key: `jakhaiahmgnoakgcloldbnheighfnkga`.
 3. **Pick an agent** in the side panel.
-   - **T3 Code:** run `t3 auth pairing create`, click **Sign in to T3 Code**, paste the code and click **Approve**. Each code works once.
+   - **T3 Code:** run `t3 auth pairing create`, click **Sign in to T3 Code**, paste the code, pick the access and click **Approve**. Each code works once. Harbor can only write to conversations at or below the access you pick, so pick Full access if yours use it.
    - **OpenCode:** run `opencode serve --port 4096`. If you set `OPENCODE_SERVER_PASSWORD`, enter it in Settings.
    - **herdr:** start `herdr`. Workspaces become projects and panes become conversations. A new conversation opens a tab and starts the agent you pick (or a plain shell). The key row sends Enter, Esc, Ctrl+C and arrows when an agent asks something. Pages and files only go to a pane with an agent, never to a shell.
    - **Amp:** run `amp login` once. Add project folders in Settings. Execute mode can't answer approval prompts, so set `amp.dangerouslyAllowAll` in Amp's settings if your agent needs commands.
@@ -83,7 +83,7 @@ Load Harbor in each profile agents should use. There is nothing to name or confi
 ## Safety model
 
 - Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, plus tabs you share (send with **Include page** while browser control is on). Ungroup a tab to take it back; Harbor lets go of it at once.
-- Browser tools are **off until you turn them on**. Site access (`<all_urls>`) is an optional permission requested at that moment. **Include page** asks for that one site only. **Agent activity** in Settings lists every action.
+- Browser tools are **off until you turn them on**. Site access (`<all_urls>`) is an optional permission requested at that moment. **Include page** asks for the same permission the first time. Chrome asks once. **Agent activity** in Settings lists every action.
 - `javascript` stays off unless you allow it in Settings.
 - Agents can open web pages only, not files on your disk. Passwords, one-time codes and card numbers are hidden in what `read_page` and `find` return (a screenshot still shows what is on screen).
 - A web page can try to give your agent orders. Harbor marks page text as data, but no marking stops every attempt, so keep approvals on in your harness.

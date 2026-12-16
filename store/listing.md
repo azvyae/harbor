@@ -58,7 +58,7 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 | `nativeMessaging` | Talks to the open-source native host, which relays tool calls from the user's local agents and reaches local harnesses that have no HTTP API (herdr's socket, the `amp` and `claude` CLIs). |
 | `identity` | Signs in to T3 Code with its standard OAuth flow (`launchWebAuthFlow`). |
 | Host `http://127.0.0.1/*`, `http://localhost/*` | Reaches the harness server running on the user's computer. |
-| Optional host `<all_urls>` | `<all_urls>` is requested only when the user turns on browser tools, so agents can act on the pages they share. Including one page in a message asks for that site only. |
+| Optional host `<all_urls>` | Requested once, when the user first includes a page in a message or turns on browser tools. Harbor then reads only the pages the user includes and the tabs in the "Agent" group. |
 
 **Remote code:** No. All code is in the package. (The optional "run JavaScript" agent tool is off by default. It evaluates expressions in a shared page through the debugger, like DevTools, and never loads code into the extension.)
 
