@@ -622,5 +622,25 @@
     "footer.love.word": {
         "id": "cinta",
         "en": "love"
+    },
+    "feedback.title": {
+        "id": "Ada yang kurang? Bilang aja",
+        "en": "Something missing? Tell me"
+    },
+    "feedback.text": {
+        "id": "Kasih nilai dan cerita soal pengalaman lu pakai Harbor. Jawabannya gw baca sendiri.",
+        "en": "Rate Harbor and say how it went for you. I read the answers myself."
+    },
+    "feedback.link": {
+        "id": "Buka formulir di tab baru",
+        "en": "Open the form in a new tab"
+    },
+    "feedback.frame": {
+        "id": "Formulir masukan Harbor",
+        "en": "Harbor feedback form"
+    },
+    "footer.feedback": {
+        "id": "Kirim masukan",
+        "en": "Send feedback"
     }
 }

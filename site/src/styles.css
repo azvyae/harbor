@@ -1433,8 +1433,24 @@ summary:hover span:first-child {
 }
 
 .land + .land {
+    scroll-margin-top: 48px;
     padding-top: 0;
     border-top: 0;
+}
+
+.feedback > div {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+}
+
+/* The form brings its own ground, in the quay's colour. */
+pingpolls-container {
+    display: block;
+    height: 620px;
+    overflow: hidden;
+    border: 1.5px solid var(--coping);
+    border-radius: 18px;
 }
 
 .coffee {

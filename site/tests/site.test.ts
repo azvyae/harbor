@@ -80,13 +80,27 @@ describe("pages", () => {
     test("the home page shows every section, the commands and each demo scene without JavaScript", () => {
         for (const lang of LANGS) {
             const page = read(HOME[lang]);
-            for (const id of ["demo", "how", "reach", "profiles", "install", "faq", "privacy", "guides"])
+            for (const id of [
+                "demo",
+                "how",
+                "reach",
+                "profiles",
+                "install",
+                "faq",
+                "privacy",
+                "feedback",
+                "guides",
+            ])
                 expect(page).toContain(`id="${id}"`);
             expect(page).toContain(
                 "git clone https://github.com/azvyae/harbor\ncd harbor\n./host/install.sh",
             );
             for (const scene of ["ask", "open", "take"] as const) expect(page).toContain(`value="${scene}"`);
         }
+    });
+
+    test("no page loads anything from PingPolls by itself", () => {
+        for (const path of html()) expect(read(path)).not.toMatch(/<(script|iframe|link)[^>]*pingpolls/);
     });
 
     test("every page links to Ko-fi, the source and the three legal pages", () => {
@@ -168,13 +182,18 @@ describe("crawlers", () => {
     });
 });
 
-test("headers refuse framing, sniffing and anything from another origin", () => {
+test("headers refuse framing, sniffing and every other origin except the form's", () => {
     const headers = read("/_headers");
     expect(headers).toContain("Strict-Transport-Security: max-age=31536000; includeSubDomains");
     expect(headers).toContain("X-Content-Type-Options: nosniff");
     expect(headers).toContain("X-Frame-Options: DENY");
     expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
-    expect(headers).toMatch(/Content-Security-Policy: (?!.*(unsafe|https?:))/);
+    const [policy] = attr(headers, /Content-Security-Policy: (.+)/g);
+    expect(policy).not.toContain("unsafe");
+    expect(policy.split("; ").filter((rule) => /https?:|\*/.test(rule))).toEqual([
+        "script-src 'self' https://pingpolls.com",
+        "frame-src https://pingpolls.com",
+    ]);
     expect(headers).toMatch(/\/assets\/\*\n {2}Cache-Control: .*immutable/);
 });
 

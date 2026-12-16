@@ -1,6 +1,6 @@
 # harbor-web · AGENTS.md
 
-The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no forms, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
+The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
 
 In both languages: the home page, privacy policy, data processing agreement and terms. In one language each: five Indonesian and five English guides.
 
@@ -37,10 +37,10 @@ In both languages: the home page, privacy policy, data processing agreement and 
 
 ## Rules
 
-- The CSP allows only files from this origin: no inline script, no inline style, no CDN.
+- The CSP allows files from this origin, and PingPolls' script and frame: no inline script, no inline style, no CDN.
 - The one thing asked of a visitor is a coffee on Ko-fi (`KOFI` in `src/site.ts`). The code on GitHub is one click away on every page.
 - One guide per search intent. A comparison says what the other one does better.
-- Harbor's form will be a PingPolls form. Until it exists, the legal pages name PingPolls and Resend for the moment somebody fills one in. Adding it means a new rule in the CSP.
+- The feedback form at the bottom of the home page is a PingPolls form (`FORM` in `src/site.ts`). `main.js` loads their script only when a visitor comes near it, as the privacy policy says. Its questions are edited on PingPolls.
 - Lighthouse stays at 100 in every category, on a phone too. Text that arrives may move but not fade, or the contrast check fails.
 - The page must be complete without JavaScript and still with reduced motion.
 - Indonesian has no prefix, English sits under `/en/`. A page that exists in both languages names the other with hreflang; a guide has no alternate.

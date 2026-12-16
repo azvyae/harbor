@@ -15,7 +15,8 @@ const fingerprint = (data: string | Uint8Array) =>
 
 const CSP = [
     "default-src 'none'",
-    "script-src 'self'",
+    "script-src 'self' https://pingpolls.com",
+    "frame-src https://pingpolls.com",
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self'",
@@ -32,7 +33,7 @@ const HEADERS = `/*
   X-Frame-Options: DENY
   Content-Security-Policy: ${CSP}
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=()
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self "https://pingpolls.com"), payment=()
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

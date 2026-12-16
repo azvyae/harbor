@@ -5,6 +5,8 @@ export const ORIGIN = "https://harbor.azvya.dev";
 export const REPO = "https://github.com/azvyae/harbor";
 export const EMAIL = "hi@azvya.dev";
 export const KOFI = "https://ko-fi.com/azvyae";
+/** The feedback form, made with PingPolls. */
+export const FORM = "5JgKZ5";
 export const VERSION = manifest.version;
 
 export const LANGS = ["id", "en"] as const;

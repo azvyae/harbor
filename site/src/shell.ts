@@ -195,6 +195,7 @@ ${column(
     LEGAL_KEYS.map((key) => [escapeHtml(LEGAL[lang][key].label), legalPath(lang, key)] as const),
 )}
 ${column(html(lang, "footer.contact"), [
+    [html(lang, "footer.feedback"), `${at}#feedback`],
     [EMAIL, `mailto:${EMAIL}?subject=Harbor`],
     ["azvya.dev", AZVYA[lang]],
     ["Ko-fi", KOFI],

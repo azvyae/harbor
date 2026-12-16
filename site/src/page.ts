@@ -6,6 +6,7 @@ import { LEGAL, LEGAL_KEYS, legalPath } from "./legal";
 import { type Assets, code, contours, document, kofiButton, questionData, questions } from "./shell";
 import {
     escapeHtml,
+    FORM,
     html,
     KOFI,
     type Lang,
@@ -201,6 +202,14 @@ ${questions(faq(lang))}
 ${papers}
 </ul>
 </div>
+</section>
+<section class="land feedback" id="feedback">
+<div>
+<h2>${html(lang, "feedback.title")}</h2>
+<p>${html(lang, "feedback.text")}</p>
+<p><a href="https://pingpolls.com/p/${FORM}" target="_blank" rel="noopener">${html(lang, "feedback.link")}</a></p>
+</div>
+<pingpolls-container formid="${FORM}" height="620" theme="light" title="${plain(lang, "feedback.frame")}"></pingpolls-container>
 </section>
 <section class="coffee">
 ${contours()}

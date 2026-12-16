@@ -71,13 +71,15 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "Situs harbor.azvya.dev nggak pakai cookie, iklan, atau analytics.",
                         "Halamannya dikirim lewat Cloudflare, yang memproses alamat IP, jenis browser, dan alamat halaman buat nganterin halaman dan nahan serangan.",
+                        "Formulir masukan di bagian bawah halaman depan dijalanin PingPolls. Formulirnya baru dimuat waktu lu scroll sampai dekat situ, dan sejak saat itu PingPolls nerima alamat IP sama jenis browser lu.",
                         "Tombol GitHub dan Ko-fi ngebuka situs mereka, dan di sana kebijakan mereka yang berlaku.",
                     ],
                 },
                 {
                     h2: "Formulir dan email",
                     p: [
-                        "Formulir dari Harbor dibuat pakai PingPolls, yang nampung jawaban lu. Email yang terkirim setelah formulir diisi dikirim lewat Resend. Keduanya cuma kepakai kalau lu ngisi formulir.",
+                        "Formulir dari Harbor dibuat pakai PingPolls, yang nampung jawaban lu dan bisa ngolahnya pakai AI. Kalau ada email yang dikirim setelah formulir diisi, pengirimannya lewat Resend.",
+                        "Mikrofon cuma dipakai kalau lu milih jawab pakai suara dan browser lu ngizinin.",
                         "Jawaban dan email lu dipakai buat ngebalas dan ngeberesin hal yang lu tanyain. Alamat lu nggak dimasukin ke daftar promosi.",
                         "Rincian pemrosesannya ada di halaman perjanjian pemrosesan data.",
                     ],
@@ -188,7 +190,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             ],
                             [
                                 "PingPolls",
-                                "Bikin formulir dan nampung jawabannya",
+                                "Ngejalanin formulir, nampung jawabannya, dan bisa ngolahnya pakai AI",
                                 "Jawaban lu dan data teknis seperti alamat IP",
                             ],
                             [
@@ -335,13 +337,15 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "harbor.azvya.dev uses no cookies, ads or analytics.",
                         "Its pages are delivered by Cloudflare, which processes the IP address, the kind of browser and the page asked for, to deliver the page and hold off attacks.",
+                        "The feedback form near the bottom of the home page is run by PingPolls. It loads only once you scroll close to it, and from then on PingPolls receives your IP address and the kind of browser you use.",
                         "The GitHub and Ko-fi buttons open their own sites, where their policies apply.",
                     ],
                 },
                 {
                     h2: "Forms and email",
                     p: [
-                        "Harbor's forms are made with PingPolls, which collects your answers. The email that follows a form is sent through Resend. Both are used only when you fill in a form.",
+                        "Harbor's forms are made with PingPolls, which collects your answers and may process them with AI. If an email follows a form, it is sent through Resend.",
+                        "The microphone is used only if you choose to answer by voice and your browser allows it.",
                         "Your answers and emails are used to reply and to solve what you asked about. Your address is not added to a marketing list.",
                         "The details are on the data processing agreement page.",
                     ],
@@ -457,7 +461,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             ],
                             [
                                 "PingPolls",
-                                "Runs the form and collects the answers",
+                                "Runs the form, collects the answers and may process them with AI",
                                 "Your answers and technical data such as the IP address",
                             ],
                             [

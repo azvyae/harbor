@@ -303,6 +303,21 @@ if (!still) {
     for (const figure of all(document, ".scene")) play(figure);
 }
 
+// The feedback form is PingPolls'. Nothing is asked of them until a visitor comes near it.
+const form = document.querySelector("pingpolls-container");
+if (form)
+    new IntersectionObserver(
+        ([entry], observer) => {
+            if (!entry.isIntersecting) return;
+            observer.disconnect();
+            const script = document.createElement("script");
+            script.src = "https://pingpolls.com/pingpolls.js";
+            script.async = true;
+            document.head.append(script);
+        },
+        { rootMargin: "600px" },
+    ).observe(form);
+
 // The menu on small screens closes once something in it is chosen, or the page is pressed.
 const menu = document.querySelector(".menu");
 document.addEventListener("click", (event) => {
