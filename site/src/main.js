@@ -345,6 +345,12 @@ opener?.addEventListener("click", (event) => {
     form.tabIndex = -1;
     const script = document.createElement("script");
     script.src = "https://pingpolls.com/pingpolls.js";
+    // A copy of their script from before 17 December 2026 sizes the frame with a <style>, which our CSP refuses.
+    script.onload = () => {
+        const frame = form.shadowRoot?.querySelector("iframe");
+        if (frame)
+            Object.assign(frame.style, { border: "0", display: "block", height: "100%", width: "100%" });
+    };
     script.onerror = () => location.assign(opener.href);
     document.head.append(script);
     const actions = opener.parentElement;
