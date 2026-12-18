@@ -75,4 +75,4 @@ Upload `dist/harbor-<version>-firefox.zip` from `bun run build`. Submitting and 
 - **Data collection:** declared in the manifest as `data_collection_permissions` `{ "required": ["websiteContent", "browsingActivity"] }`. Website content is the text, structure and screenshots of pages in the "Agent" group on allowed sites; browsing activity is their address and title. Both go only to the user's own agent through the native host.
 - **Firefox differences to note for reviewers:** Firefox has no debugger API, so input is sent as script events from inside the page, and the `dialog` command is not available.
 - **Source code:** the package is the plain source of `extension/`, without a bundler or minifier.
-- Until it is signed, Firefox users load it as a temporary add-on from `about:debugging` → This Firefox → Load Temporary Add-on → `extension/manifest.json`.
+- Until it is signed, Firefox users load it as a temporary add-on from `about:debugging` → This Firefox → Load Temporary Add-on → `dist/firefox/manifest.json`, after `bun run firefox`.

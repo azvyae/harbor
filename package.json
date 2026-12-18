@@ -9,6 +9,7 @@
     "test": "bun test ./test",
     "check": "for f in extension/*.js; do node --check \"$f\" || exit 1; done",
     "build": "bun scripts/build.ts",
+    "firefox": "bun scripts/build.ts firefox",
     "e2e": "bun scripts/e2e.ts",
     "icons": "bun scripts/gen-icons.ts",
     "install-host": "sh host/install.sh",

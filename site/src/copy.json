@@ -604,8 +604,8 @@
         "en": "In Chrome or another Chromium browser, open `chrome://extensions`, turn on Developer mode, click Load unpacked, and select the `extension/` folder."
     },
     "install.2.firefox": {
-        "id": "Di Firefox, buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, terus pilih `extension/manifest.json`. Firefox ngelupain add-on sementara waktu ditutup, jadi muat lagi tiap habis restart sampai Harbor ditandatangani di addons.mozilla.org.",
-        "en": "In Firefox, open `about:debugging`, choose This Firefox, click Load Temporary Add-on, and select `extension/manifest.json`. Firefox forgets a temporary add-on when it closes, so load it again after a restart until Harbor is signed on addons.mozilla.org."
+        "id": "Di Firefox, jalanin `bun run firefox` di folder harbor, buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, terus pilih `dist/firefox/manifest.json`. Firefox ngelupain add-on sementara waktu ditutup, jadi muat lagi tiap habis restart sampai Harbor ditandatangani di addons.mozilla.org.",
+        "en": "In Firefox, run `bun run firefox` in the harbor folder, open `about:debugging`, choose This Firefox, click Load Temporary Add-on, and select `dist/firefox/manifest.json`. Firefox forgets a temporary add-on when it closes, so load it again after a restart until Harbor is signed on addons.mozilla.org."
     },
     "install.3.title": {
         "id": "Daftarin server MCP di harness",
