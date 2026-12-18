@@ -1,169 +1,284 @@
-// Harbor service worker: holds the native-messaging port that lets
-// coding agents (T3 Code, OpenCode, Claude Code, Codex…) use this browser, and
-// runs their tool calls. The same port carries side-panel requests for local
-// harnesses without an HTTP API (herdr, Amp, Claude Code). Chrome starts the native
-// host when we connect and stops it when we disconnect: no background service.
-// Agents can only touch tabs in the "Agent" tab group.
-import { GROUP_TITLE, NATIVE_HOST, getSettings, hasSiteAccess, isBlocked } from "./shared.js";
+// Harbor background script (a service worker in Chrome, an event page in
+// Firefox). It holds the native-messaging port that lets coding agents in any
+// MCP harness (T3 Code, Claude Code, Codex, OpenCode…) use this browser, and
+// runs their tool calls. The browser starts the native host when we connect and
+// stops it when we disconnect: no background service.
+// Agents can only touch tabs in the "Agent" tab group, and only on sites the user allowed (docs/PROTOCOL.md).
+import { access, siteOf } from "./policy.js";
+import { PROTOCOL, RUN_STEPS, parseKey, validate } from "./protocol.js";
+import { BROWSER, GROUP_TITLE, NATIVE_HOST, api, getSettings, hasSiteAccess, isBlocked } from "./shared.js";
 
 const MAX_TEXT = 100_000;
-
-// Content scripts can read chrome.storage.local unless told otherwise, and it holds sign-in tokens.
-chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
 // ---------- native host connection ----------
 
 let port = null;
-let hostReady = false;
-const readyWaiters = [];
-const rpcWaiters = new Map();
-let nextRpc = 1;
 const HOST_MISSING = "Harbor's native host isn't installed. Run host/install.sh once (see the README).";
 
-/** Ask the native host to run a local-harness method (herdr, Amp, Claude Code). */
-async function hostRpc(harness, method, config, params) {
-  if (!hostReady) {
-    connectHost();
-    const ok = await new Promise((resolve) => {
-      const t = setTimeout(() => resolve(false), 4000);
-      readyWaiters.push(() => (clearTimeout(t), resolve(true)));
-    });
-    if (!ok || !port) {
-      const { browserError } = await chrome.storage.session.get("browserError");
-      return { ok: false, error: browserError || HOST_MISSING, code: "host" };
-    }
-  }
-  const id = String(nextRpc++);
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      rpcWaiters.delete(id);
-      resolve({ ok: false, error: `${harness} took too long to answer.`, code: "timeout" });
-    }, 120_000);
-    rpcWaiters.set(id, { resolve, timer });
-    port.postMessage({ type: "rpc", id, harness, method, config, params });
-  });
-}
-
 async function setBrowserLink(browserLink, browserError = "", profile = "") {
-  await chrome.storage.session.set({ browserLink, browserError, profile });
+  await api.storage.session.set({ browserLink, browserError, profile });
 }
 
 function connectHost() {
   if (port) return;
   let p;
   try {
-    p = chrome.runtime.connectNative(NATIVE_HOST);
+    p = api.runtime.connectNative(NATIVE_HOST);
   } catch (e) {
     return void setBrowserLink("disconnected", e.message);
   }
   port = p;
   setBrowserLink("connecting");
   p.onMessage.addListener((msg) => {
-    if (msg.type === "ready") {
-      hostReady = true;
-      setBrowserLink("connected", "", msg.profile);
-      for (const fn of readyWaiters.splice(0)) fn();
-    } else if (msg.type === "tool") onToolCall(p, msg);
-    else if (msg.type === "rpc-result") {
-      const w = rpcWaiters.get(msg.id);
-      if (!w) return;
-      rpcWaiters.delete(msg.id);
-      clearTimeout(w.timer);
-      w.resolve(msg.ok ? { ok: true, result: msg.result } : { ok: false, error: msg.error, code: msg.code });
-    }
+    if (msg.type === "ready") setBrowserLink("connected", "", msg.profile);
+    else if (msg.type === "tool") onToolCall(p, msg);
   });
-  p.onDisconnect.addListener(() => {
-    const reason = chrome.runtime.lastError?.message || "Native host stopped";
-    const err = /not found/i.test(reason) ? HOST_MISSING : reason;
+  p.onDisconnect.addListener((gone) => {
+    const reason = gone?.error?.message || api.runtime.lastError?.message || "Native host stopped";
     port = null;
-    hostReady = false;
-    for (const [id, w] of rpcWaiters) {
-      clearTimeout(w.timer);
-      w.resolve({ ok: false, error: err, code: "host" });
-      rpcWaiters.delete(id);
-    }
-    setBrowserLink("disconnected", err);
+    setBrowserLink("disconnected", /not found|no such native application/i.test(reason) ? HOST_MISSING : reason);
   });
-  // The host finds this marker on disk to learn which Chrome profile it serves (host/src/profiles.ts).
+  // In Chrome the host finds this marker on disk to learn which profile it serves (host/src/profiles.ts).
   const marker = crypto.randomUUID();
-  chrome.storage.local.set({ marker }).then(() => p.postMessage({ type: "hello", marker })).catch(() => {});
+  api.storage.local
+    .set({ marker })
+    .then(() => p.postMessage({ type: "hello", marker, browser: BROWSER, version: api.runtime.getManifest().version, protocol: PROTOCOL }))
+    .catch(() => {});
 }
 
-// Chrome stops this worker when the host is gone, so a timer wouldn't survive to reconnect; an alarm does.
-chrome.alarms.create("connect", { periodInMinutes: 0.5 });
-chrome.alarms.onAlarm.addListener(connectHost);
+// The browser stops this script when the host is gone, so a timer wouldn't survive to reconnect; an alarm does.
+api.alarms.create("connect", { periodInMinutes: 0.5 });
+api.alarms.onAlarm.addListener(connectHost);
 
 async function onToolCall(p, msg) {
+  const name = String(msg.name ?? "");
+  const args = msg.args ?? {};
   let reply;
   try {
-    const result = await runTool(msg.name, msg.args || {});
-    await assertNotBlocked();
-    reply = { type: "result", id: msg.id, ok: true, result };
-    logActivity(msg.name, msg.args || {}, true);
+    if (name === "_grant") reply = await grantCall(args);
+    else if (name === "_ask") reply = await askCall(args);
+    else {
+      reply = await callTool(name, args);
+      logTool(name, args, reply);
+    }
   } catch (e) {
-    reply = { type: "result", id: msg.id, ok: false, error: e?.message || String(e) };
-    logActivity(msg.name, msg.args || {}, false, reply.error);
+    reply = { ok: false, error: e?.message || String(e) };
   }
   try {
-    p.postMessage(reply);
+    p.postMessage({ type: "result", id: msg.id, ...reply });
   } catch {}
 }
 
-async function logActivity(name, args, ok, error) {
-  const summary = args.url || args.query || args.key || args.ref || (args.text ? `${String(args.text).length} characters` : "");
-  const { activity = [] } = await chrome.storage.session.get("activity");
-  activity.unshift({ at: Date.now(), name, summary: String(summary).slice(0, 80), ok, error });
-  await chrome.storage.session.set({ activity: activity.slice(0, 40) });
+/** Runs storage read-modify-writes one after another. */
+let queue = Promise.resolve();
+function serial(fn) {
+  const run = queue.then(fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
+function logActivity(entry) {
+  return serial(async () => {
+    const { activity = [] } = await api.storage.session.get("activity");
+    activity.unshift({ at: Date.now(), ...entry });
+    await api.storage.session.set({ activity: activity.slice(0, 40) });
+  });
+}
+
+function logTool(name, a, reply) {
+  const args = a && typeof a === "object" && !Array.isArray(a) ? a : {};
+  const summary =
+    args.url || args.query || args.key || args.ref || args.fromRef || args.label || args.value || (args.steps ? `${args.steps.length} steps` : "") || (args.text ? `${String(args.text).length} characters` : "");
+  logActivity({ name, summary: String(summary).slice(0, 80), ok: !!reply.ok, error: reply.error });
+  if (reply.needs) logActivity({ name: "site", summary: `asked ${reply.needs.site}`, ok: true });
+}
+
+// ---------- the gate ----------
+
+const BLOCKED = "The user blocked this site for agents. Don't look for another way to reach it.";
+const deniedText = (site) => `The user rejected ${site} for this session. Don't ask again and don't look for another way to reach it.`;
+
+/** The agent needs the user's permission for a site; the MCP server asks and calls again. */
+class Needs extends Error {
+  constructor(site, url, done, message = `The user hasn't allowed ${site} yet.`) {
+    super(message);
+    this.needs = { site, url, done };
+  }
+}
+
+async function lists() {
+  const { blocked, allowed } = await getSettings();
+  const { sessionAllowed = [], sessionDenied = [] } = await api.storage.session.get(["sessionAllowed", "sessionDenied"]);
+  return { blocked, allowed, sessionAllowed, sessionDenied };
+}
+
+/** Throws unless the address may be used. done: whether the action already happened. */
+async function gate(url, done) {
+  const decision = access(url, await lists());
+  if (decision === "allowed") return;
+  if (decision === "blocked") throw new Error(BLOCKED);
+  if (decision === "denied") throw new Error(deniedText(siteOf(url)));
+  throw new Needs(siteOf(url), url, done);
+}
+
+/** After a tool: a click, a submit or a redirect can land elsewhere, so the result is withheld. */
+async function gateAfter(tabId) {
+  const tab = await api.tabs.get(tabId).catch(() => null); // closed
+  if (!tab) return;
+  for (const url of [tab.url, tab.pendingUrl]) {
+    if (!url) continue;
+    try {
+      await gate(url, true);
+    } catch (e) {
+      if (e.message === BLOCKED) await api.storage.session.remove("currentTabId");
+      throw e;
+    }
+  }
+}
+
+const DECISIONS = new Set(["session", "always", "reject"]);
+const GRANT_NOTE = { always: (s) => `always allowed ${s}`, session: (s) => `allowed ${s} for this session`, reject: (s) => `rejected ${s}` };
+
+/** Stores a decision. A grant takes the site off the rejected list and the other way round; "forget" takes it off all lists. */
+async function grant(site, decision) {
+  await serial(async () => {
+    const { allowed = [] } = await api.storage.local.get("allowed");
+    const { sessionAllowed = [], sessionDenied = [] } = await api.storage.session.get(["sessionAllowed", "sessionDenied"]);
+    const drop = (list) => list.filter((s) => s !== site);
+    const next = { allowed, sessionAllowed, sessionDenied: drop(sessionDenied) };
+    if (decision === "always") (next.allowed = [...drop(allowed), site]), (next.sessionAllowed = drop(sessionAllowed));
+    else if (decision === "session") next.sessionAllowed = [...drop(sessionAllowed), site];
+    else {
+      next.allowed = drop(allowed);
+      next.sessionAllowed = drop(sessionAllowed);
+      if (decision === "reject") next.sessionDenied.push(site);
+    }
+    await api.storage.local.set({ allowed: next.allowed });
+    await api.storage.session.set({ sessionAllowed: next.sessionAllowed, sessionDenied: next.sessionDenied });
+  });
+  if (GRANT_NOTE[decision]) logActivity({ name: "site", summary: GRANT_NOTE[decision](site), ok: true });
+}
+
+const validSite = (site) => typeof site === "string" && site.length > 0 && site.length <= 253 && siteOf(`http://${site}/`) === site;
+
+async function grantCall(a) {
+  if (!validSite(a?.site)) return { ok: false, error: "_grant needs a site such as example.com." };
+  if (!DECISIONS.has(a.decision)) return { ok: false, error: "decision must be session, always or reject." };
+  await grant(a.site, a.decision);
+  return { ok: true, result: { decision: a.decision } };
+}
+
+// The question window, for harnesses that can't ask (ask.html). Two asks for one site share one window.
+const asking = new Map(); // site -> Promise<decision>
+const answers = new Map(); // ask id -> finish(decision)
+
+async function askCall(a) {
+  if (!validSite(a?.site)) return { ok: false, error: "_ask needs a site such as example.com." };
+  let pending = asking.get(a.site);
+  if (!pending) {
+    pending = askUser(a.site, String(a.url ?? "").slice(0, 2048)).finally(() => asking.delete(a.site));
+    asking.set(a.site, pending);
+  }
+  return { ok: true, result: { decision: await pending } };
+}
+
+async function askUser(site, url) {
+  const id = crypto.randomUUID();
+  const { profile = "" } = await api.storage.session.get("profile");
+  await serial(async () => {
+    const { asks = {} } = await api.storage.session.get("asks");
+    await api.storage.session.set({ asks: { ...asks, [id]: { site, url, profile } } });
+  });
+  let win = null;
+  let finish;
+  const answered = new Promise((resolve) => {
+    let over = false;
+    const onRemoved = (windowId) => windowId === win?.id && finish("none");
+    const timer = setTimeout(() => {
+      if (win) api.windows.remove(win.id).catch(() => {});
+      finish("none");
+    }, 120_000);
+    finish = (decision) => {
+      if (over) return;
+      over = true;
+      clearTimeout(timer);
+      answers.delete(id);
+      api.windows.onRemoved.removeListener(onRemoved);
+      resolve(decision);
+    };
+    answers.set(id, finish);
+    api.windows.onRemoved.addListener(onRemoved);
+  });
+  try {
+    win = await api.windows.create({ url: api.runtime.getURL(`ask.html?id=${id}`), type: "popup", width: 440, height: 300, focused: true });
+  } catch {
+    finish("none");
+  }
+  const decision = await answered;
+  await serial(async () => {
+    const { asks = {} } = await api.storage.session.get("asks");
+    delete asks[id];
+    await api.storage.session.set({ asks });
+  });
+  if (decision !== "none") await grant(site, decision);
+  return decision;
 }
 
 // ---------- tab scope ----------
 
 async function agentGroupIds() {
-  const groups = await chrome.tabGroups.query({ title: GROUP_TITLE });
+  const groups = await api.tabGroups.query({ title: GROUP_TITLE });
   return new Set(groups.map((g) => g.id));
 }
 
-async function scopedTabs() {
+/** Tabs in the Agent group, blocked ones included (callers leave them out). */
+async function groupTabs() {
   const ids = await agentGroupIds();
   if (!ids.size) return [];
-  const { blocked } = await getSettings();
-  const tabs = await chrome.tabs.query({});
-  return tabs.filter((t) => ids.has(t.groupId) && !isBlocked(t.url, blocked));
+  return (await api.tabs.query({})).filter((t) => ids.has(t.groupId));
 }
 
 async function addToGroup(tab) {
-  const groups = await chrome.tabGroups.query({ title: GROUP_TITLE, windowId: tab.windowId });
-  if (groups.length) return chrome.tabs.group({ groupId: groups[0].id, tabIds: [tab.id] });
-  const groupId = await chrome.tabs.group({ tabIds: [tab.id], createProperties: { windowId: tab.windowId } });
-  await chrome.tabGroups.update(groupId, { title: GROUP_TITLE, color: "purple" });
+  const groups = await api.tabGroups.query({ title: GROUP_TITLE, windowId: tab.windowId });
+  if (groups.length) return api.tabs.group({ groupId: groups[0].id, tabIds: [tab.id] });
+  const groupId = await api.tabs.group({ tabIds: [tab.id], createProperties: { windowId: tab.windowId } });
+  await api.tabGroups.update(groupId, { title: GROUP_TITLE, color: "purple" });
   return groupId;
 }
 
-/** A click or redirect can land on a blocked site, or the page can change while a tool reads it. */
-async function assertNotBlocked() {
-  const { currentTabId } = await chrome.storage.session.get("currentTabId");
-  const tab = currentTabId && (await chrome.tabs.get(currentTabId).catch(() => null)); // closed
-  if (!tab || !isBlocked(tab.url, (await getSettings()).blocked)) return;
-  await chrome.storage.session.remove("currentTabId");
-  throw new Error(BLOCKED);
-}
-const BLOCKED = "The user blocked this site for agents. Don't look for another way to reach it.";
-
 async function setCurrent(tabId) {
-  await chrome.storage.session.set({ currentTabId: tabId });
+  await api.storage.session.set({ currentTabId: tabId });
 }
 
-/** Resolve the tab a tool targets; refuses tabs outside the Agent group and blocked sites. */
+/** Resolve the tab a tool targets; refuses tabs outside the Agent group and blocked sites. Unasked sites are the gate's job. */
 async function resolveTab(tabId) {
-  const tabs = await scopedTabs();
+  const tabs = await groupTabs();
+  const { blocked } = await getSettings();
   if (tabId === undefined || tabId === null) {
-    const { currentTabId } = await chrome.storage.session.get("currentTabId");
-    tabId = tabs.some((t) => t.id === currentTabId) ? currentTabId : tabs[0]?.id;
-    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to send a message from the page they mean.");
+    const usable = tabs.filter((t) => !isBlocked(t.url, blocked));
+    const { currentTabId } = await api.storage.session.get("currentTabId");
+    tabId = usable.some((t) => t.id === currentTabId) ? currentTabId : usable[0]?.id;
+    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's toolbar menu.");
   }
   const tab = tabs.find((t) => t.id === Number(tabId));
-  if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group, or the user blocked its site. Call tabs_list to see the tabs you may use.`);
+  if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group. Call tabs_list to see the tabs you may use.`);
+  if (isBlocked(tab.url, blocked)) throw new Error(BLOCKED);
   await setCurrent(tab.id);
+  return tab;
+}
+
+// An agent can always leave a site: these are never refused for the site the tab is on.
+const NO_SITE_CHECK = new Set(["tab_close", "navigate", "wait"]);
+// These still work while a dialog is open.
+const DIALOG_OK = new Set(["dialog", "tab_close", "screenshot", "wait"]);
+
+/** The tab a tool works on, checked against the gate and open dialogs. */
+async function useTab(ctx, tabId) {
+  const tab = await resolveTab(tabId ?? ctx.runTabId);
+  ctx.tabId = tab.id;
+  if (!NO_SITE_CHECK.has(ctx.name)) await gate(tab.url, false);
+  const d = dialogs.get(tab.id);
+  if (d && !DIALOG_OK.has(ctx.name)) throw new Error(`A ${d.type} dialog is open: "${d.message}". Answer it with the dialog tool.`);
   return tab;
 }
 
@@ -171,92 +286,262 @@ function waitForLoad(tabId, timeoutMs = 15_000) {
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
-      chrome.tabs.onUpdated.removeListener(listener);
+      api.tabs.onUpdated.removeListener(listener);
       resolve();
     };
     const listener = (id, info) => id === tabId && info.status === "complete" && done();
     const timer = setTimeout(done, timeoutMs);
-    chrome.tabs.onUpdated.addListener(listener);
-    chrome.tabs.get(tabId).then((t) => t.status === "complete" && done(), done);
+    api.tabs.onUpdated.addListener(listener);
+    api.tabs.get(tabId).then((t) => t.status === "complete" && done(), done);
   });
+}
+
+/** After an action: waits for a load only if one starts within 250 ms. */
+async function settle(tabId) {
+  const started = await new Promise((resolve) => {
+    let over = false;
+    const finish = (v) => {
+      if (over) return;
+      over = true;
+      clearTimeout(timer);
+      api.tabs.onUpdated.removeListener(listener);
+      resolve(v);
+    };
+    const listener = (id, info) => id === tabId && info.status === "loading" && finish(true);
+    const timer = setTimeout(() => finish(false), 250);
+    api.tabs.onUpdated.addListener(listener);
+    api.tabs.get(tabId).then((t) => t.status === "loading" && finish(true), () => finish(false));
+  });
+  if (started) await waitForLoad(tabId, 8000);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function checkUrl(input) {
+function checkUrl(input) {
   let url = String(input).trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+  if (!URL.canParse(url)) throw new Error(`${input} is not a web address.`);
   const scheme = new URL(url).protocol;
   if (!["http:", "https:"].includes(scheme) && url !== "about:blank") throw new Error(`Refusing to open ${scheme} URLs.`);
-  if (isBlocked(url, (await getSettings()).blocked)) throw new Error(BLOCKED);
   return url;
 }
 
-// ---------- debugger (real input) ----------
+// ---------- real input ----------
 
 const attached = new Set();
-chrome.debugger.onDetach.addListener(({ tabId }) => attached.delete(tabId));
-chrome.tabs.onRemoved.addListener((tabId) => attached.delete(tabId));
+const dialogs = new Map(); // tabId -> { type, message } of the open alert, confirm or prompt
+const dialogWaiters = new Map(); // tabId -> Set of callbacks for a dialog that opens during input
+// Chrome only: Firefox has no debugger API, so there the input is sent from inside the page (see the page scripts).
+const hasDebugger = !!api.debugger;
+if (hasDebugger) {
+  api.debugger.onDetach.addListener(({ tabId }) => {
+    attached.delete(tabId);
+    dialogs.delete(tabId);
+  });
+  api.debugger.onEvent.addListener(({ tabId }, method, params) => {
+    if (method === "Page.javascriptDialogOpening") {
+      dialogs.set(tabId, { type: params.type, message: String(params.message ?? "").slice(0, 300) });
+      for (const fn of dialogWaiters.get(tabId) ?? []) fn();
+    } else if (method === "Page.javascriptDialogClosed") dialogs.delete(tabId);
+  });
+}
+api.tabs.onRemoved.addListener((tabId) => {
+  attached.delete(tabId);
+  dialogs.delete(tabId);
+});
 
 async function releaseTab(tabId) {
   attached.delete(tabId);
-  await chrome.debugger.detach({ tabId }).catch(() => {}); // not attached
+  dialogs.delete(tabId);
+  if (hasDebugger) await api.debugger.detach({ tabId }).catch(() => {}); // not attached
 }
 
 // Let go of a tab as soon as it leaves the Agent group, and of every tab when browser control goes off.
-chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+api.tabs.onUpdated.addListener(async (tabId, info) => {
   if (info.groupId !== undefined && !(await agentGroupIds()).has(info.groupId)) releaseTab(tabId);
 });
-chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area === "local" && changes.controlEnabled?.newValue === false) for (const t of await chrome.tabs.query({})) releaseTab(t.id);
+api.storage.onChanged.addListener(async (changes, area) => {
+  if (area === "local" && changes.controlEnabled?.newValue === false) for (const t of await api.tabs.query({})) releaseTab(t.id);
 });
 
 async function cdp(tabId, method, params = {}) {
   if (!attached.has(tabId)) {
     try {
-      await chrome.debugger.attach({ tabId }, "1.3");
+      await api.debugger.attach({ tabId }, "1.3");
     } catch (e) {
       if (!/already attached/i.test(e.message)) throw new Error(`Can't control this tab: ${e.message}`);
     }
     attached.add(tabId);
+    // Page events tell us about dialogs.
+    await Promise.race([api.debugger.sendCommand({ tabId }, "Page.enable").catch(() => {}), sleep(1000)]);
   }
-  return chrome.debugger.sendCommand({ tabId }, method, params);
+  return api.debugger.sendCommand({ tabId }, method, params);
 }
 
-const KEYS = {
-  Enter: { keyCode: 13, code: "Enter", text: "\r" },
-  Tab: { keyCode: 9, code: "Tab" },
-  Escape: { keyCode: 27, code: "Escape" },
-  Backspace: { keyCode: 8, code: "Backspace" },
-  Delete: { keyCode: 46, code: "Delete" },
-  ArrowUp: { keyCode: 38, code: "ArrowUp" },
-  ArrowDown: { keyCode: 40, code: "ArrowDown" },
-  ArrowLeft: { keyCode: 37, code: "ArrowLeft" },
-  ArrowRight: { keyCode: 39, code: "ArrowRight" },
-  PageUp: { keyCode: 33, code: "PageUp" },
-  PageDown: { keyCode: 34, code: "PageDown" },
-  Home: { keyCode: 36, code: "Home" },
-  End: { keyCode: 35, code: "End" },
-  Space: { keyCode: 32, code: "Space", text: " ", key: " " },
-};
-
-async function pressKey(tabId, name) {
-  const k = KEYS[name];
-  if (!k) throw new Error(`Unsupported key ${name}. Use one of: ${Object.keys(KEYS).join(", ")}`);
-  const base = { key: k.key ?? name, code: k.code, windowsVirtualKeyCode: k.keyCode, nativeVirtualKeyCode: k.keyCode };
-  await cdp(tabId, "Input.dispatchKeyEvent", { type: k.text ? "keyDown" : "rawKeyDown", text: k.text, ...base });
-  await cdp(tabId, "Input.dispatchKeyEvent", { type: "keyUp", ...base });
+/** A page dialog opened in the middle of an action; the action stops there and the tool says so. */
+class DialogOpened extends Error {
+  constructor(tabId) {
+    const d = dialogs.get(tabId) ?? { type: "page", message: "" };
+    super(`A ${d.type} dialog opened: "${d.message}". Answer it with the dialog tool.`);
+  }
 }
 
-async function clickAt(tabId, x, y, button = "left", clickCount = 1) {
-  await cdp(tabId, "Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+/** One input command. An open dialog blocks the page, so the command would not return until it is answered. */
+function input(tabId, method, params) {
+  if (dialogs.has(tabId)) return Promise.reject(new DialogOpened(tabId));
+  return new Promise((resolve, reject) => {
+    const waiters = dialogWaiters.get(tabId) ?? new Set();
+    dialogWaiters.set(tabId, waiters);
+    const onDialog = () => (waiters.delete(onDialog), reject(new DialogOpened(tabId)));
+    waiters.add(onDialog);
+    cdp(tabId, method, params).then(
+      (v) => (waiters.delete(onDialog), resolve(v)),
+      (e) => (waiters.delete(onDialog), reject(e)),
+    );
+  });
+}
+const mouse = (tabId, params) => input(tabId, "Input.dispatchMouseEvent", params);
+
+const COMMANDS = { a: "selectAll", c: "copy", x: "cut", v: "paste", z: "undo", y: "redo" };
+
+async function pressKey(tabId, combo, frameId = 0) {
+  const k = parseKey(combo);
+  if (!hasDebugger) return void (await inFrame(tabId, frameId, pageKey, k));
+  const modifiers = (k.alt ? 1 : 0) | (k.ctrl ? 2 : 0) | (k.meta ? 4 : 0) | (k.shift ? 8 : 0);
+  const text = k.ctrl || k.alt || k.meta ? "" : k.text || "";
+  const command = (k.ctrl || k.meta) && !k.alt && k.key.length === 1 ? COMMANDS[k.key.toLowerCase()] : undefined;
+  const base = { modifiers, key: k.key, code: k.code, windowsVirtualKeyCode: k.keyCode, nativeVirtualKeyCode: k.keyCode };
+  await input(tabId, "Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", ...base, ...(text ? { text, unmodifiedText: text } : {}), ...(command ? { commands: [command] } : {}) });
+  await input(tabId, "Input.dispatchKeyEvent", { type: "keyUp", ...base });
+}
+
+/** p: { x, y, frameId }. With the debugger x and y are in the tab's viewport; without it, in frameId's. */
+async function clickAt(tabId, p, button = "left", clickCount = 1) {
+  if (!hasDebugger) return void (await inFrame(tabId, p.frameId, pageClick, p.x, p.y, button, clickCount));
+  await mouse(tabId, { type: "mouseMoved", x: p.x, y: p.y });
   for (let i = 1; i <= clickCount; i++) {
-    await cdp(tabId, "Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, clickCount: i });
-    await cdp(tabId, "Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button, clickCount: i });
+    await mouse(tabId, { type: "mousePressed", x: p.x, y: p.y, button, clickCount: i });
+    await mouse(tabId, { type: "mouseReleased", x: p.x, y: p.y, button, clickCount: i });
   }
 }
 
-// ---------- page scripts (run inside the tab; must be self-contained) ----------
+async function hoverAt(tabId, p) {
+  if (!hasDebugger) return void (await inFrame(tabId, p.frameId, pageHover, p.x, p.y));
+  await mouse(tabId, { type: "mouseMoved", x: p.x, y: p.y });
+}
+
+async function dragFromTo(tabId, from, to) {
+  if (!hasDebugger) {
+    if (from.frameId !== to.frameId) throw new Error("In Firefox a drag has to start and end in the same frame.");
+    return void (await inFrame(tabId, from.frameId, pageDrag, from.x, from.y, to.x, to.y, 12));
+  }
+  await mouse(tabId, { type: "mouseMoved", x: from.x, y: from.y });
+  await mouse(tabId, { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+  for (let i = 1; i <= 12; i++) {
+    await sleep(16);
+    await mouse(tabId, { type: "mouseMoved", x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12, button: "left", buttons: 1 });
+  }
+  await mouse(tabId, { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
+}
+
+// ---------- frames and refs ----------
+
+/** "f12r3" -> { frameId: 12, ref: "r3" }; "r3" -> { frameId: 0, ref: "r3" }. Refuses a frame on a blocked address. */
+async function frameRef(tabId, full) {
+  const m = /^(?:f(\d+))?(r\d+)$/.exec(String(full ?? ""));
+  if (!m) throw new Error("ref must look like r12 or f3r12 (from read_page or find).");
+  const frameId = m[1] ? Number(m[1]) : 0;
+  if (frameId) {
+    const frame = await api.webNavigation.getFrame({ tabId, frameId }).catch(() => null);
+    if (!frame) throw new Error(`Frame f${frameId} is gone. Call read_page again.`);
+    if (isBlocked(frame.url, (await getSettings()).blocked)) throw new Error(BLOCKED);
+  }
+  return { frameId, ref: m[2] };
+}
+
+/** The centre of a ref, as a point clickAt, hoverAt and dragFromTo take. */
+async function refPoint(tabId, full, scroll = "center") {
+  const { frameId, ref } = await frameRef(tabId, full);
+  const r = await inFrame(tabId, frameId, pagePrepareRef, ref, scroll, false, full);
+  if (r?.error) throw new Error(r.error);
+  if (!frameId || !hasDebugger) return { x: r.x, y: r.y, frameId };
+  const off = await frameOffset(tabId, frameId);
+  return { x: r.x + off.x, y: r.y + off.y, frameId: 0 };
+}
+
+/** A point from a ref, or from x and y in the tab's viewport. */
+async function pointOf(tabId, ref, x, y, what = "", scroll = "center") {
+  if (ref) {
+    const p = await refPoint(tabId, ref, scroll);
+    await sleep(100);
+    return p;
+  }
+  if (typeof x === "number" && typeof y === "number") return { x, y, frameId: 0 };
+  throw new Error(what ? `Give ${what}Ref, or ${what}X and ${what}Y.` : "Give ref, or x and y.");
+}
+
+/** Where a frame's viewport sits in the tab's viewport: each parent finds the <iframe> whose window posted a random token. */
+async function frameOffset(tabId, frameId) {
+  const fail = () => new Error(`Can't tell where frame f${frameId} sits on the page. Take a screenshot and use x and y instead of the ref.`);
+  const frames = await api.webNavigation.getAllFrames({ tabId }).catch(() => null);
+  if (!frames) throw fail();
+  let x = 0;
+  let y = 0;
+  for (let id = frameId, hops = 0; id !== 0; hops++) {
+    const frame = frames.find((f) => f.frameId === id);
+    if (!frame || frame.parentFrameId < 0 || hops > 10) throw fail();
+    const rect = await probeFrame(tabId, frame.parentFrameId, id);
+    if (!rect) throw fail();
+    x += rect.x;
+    y += rect.y;
+    id = frame.parentFrameId;
+  }
+  return { x, y };
+}
+
+async function probeFrame(tabId, parentId, childId) {
+  const token = crypto.randomUUID();
+  let over = false;
+  const found = inFrame(tabId, parentId, pageFrameRect, token)
+    .catch(() => null)
+    .finally(() => (over = true));
+  await sleep(30);
+  // The parent gives up after 1 s; the child posts until then in case its first message came too early.
+  while (!over) {
+    await inFrame(tabId, childId, pageProbe, token).catch(() => {});
+    await Promise.race([found, sleep(100)]);
+  }
+  return found;
+}
+
+async function inFrame(tabId, frameId, func, ...args) {
+  const [res] = await api.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, func, args });
+  if (res?.error) throw new Error(String(res.error?.message ?? res.error));
+  return res?.result;
+}
+
+/** Runs a page function in every frame; leaves out small frames and blocked ones. Top frame first. */
+async function inAllFrames(tabId, func, ...args) {
+  const results = await api.scripting.executeScript({ target: { tabId, allFrames: true }, func, args });
+  const { blocked } = await getSettings();
+  return results
+    .filter((r) => r?.result && (r.frameId === 0 || (!r.result.small && !isBlocked(r.result.href, blocked))))
+    .sort((a, b) => a.frameId - b.frameId);
+}
+
+/** Top frame's text first, then each other frame under its own line, with its refs written f<id>r<n>. */
+function composeFrames(results, maxChars) {
+  const parts = [];
+  for (const { frameId, result } of results) {
+    if (frameId === 0) parts.push(result.text);
+    else if (result.text) parts.push(`--- frame f${frameId}: ${result.href} ---\n${result.text.replace(/^\[r(\d+)\]/gm, `[f${frameId}r$1]`)}`);
+  }
+  let out = parts.join("\n\n");
+  if (out.length > maxChars) out = out.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
+  return out;
+}
+
+// ---------- page scripts (run inside a frame; must be self-contained) ----------
 
 function pageOutline(mode, maxChars, query) {
   let counter = window.__harborRefs || 0;
@@ -293,7 +578,8 @@ function pageOutline(mode, maxChars, query) {
   const describe = (el) => {
     let line = `[${ref(el)}] ${role(el)} "${label(el)}"`;
     if (el.tagName === "A") line += ` -> ${clean(el.getAttribute("href"), 80)}`;
-    if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") {
+    if (el.tagName === "SELECT") line += ` selected="${clean(el.selectedOptions?.[0]?.label, 60)}"`;
+    else if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
       if (secret(el)) line += el.value ? " value=[hidden]" : "";
       else if (el.type === "checkbox" || el.type === "radio") line += el.checked ? " checked" : " unchecked";
       else if (el.value) line += ` value="${clean(el.value, 60)}"`;
@@ -321,7 +607,6 @@ function pageOutline(mode, maxChars, query) {
       seen.add(target);
       lines.push(target === el ? `[${ref(el)}] text "${clean(el.innerText, 160)}"` : describe(target));
     }
-    if (!lines.length) lines.push(`No visible element matches "${query}".`);
   } else {
     const selector = mode === "all" ? `${INTERACTIVE},${TEXT}` : INTERACTIVE;
     for (const el of document.querySelectorAll(selector)) {
@@ -339,21 +624,33 @@ function pageOutline(mode, maxChars, query) {
     }
   }
   window.__harborRefs = counter;
-  let out = `${document.title}\n${location.href}\nviewport ${innerWidth}x${innerHeight}, scrolled ${Math.round(scrollY)}/${Math.max(0, document.documentElement.scrollHeight - innerHeight)}\n\n${lines.join("\n")}`;
-  if (out.length > maxChars) out = out.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
-  return out;
+  const top = window === window.top;
+  let text = lines.join("\n");
+  if (top) {
+    const head = `${document.title}\n${location.href}\nviewport ${innerWidth}x${innerHeight}, scrolled ${Math.round(scrollY)}/${Math.max(0, document.documentElement.scrollHeight - innerHeight)}`;
+    text = `${head}\n\n${text}`;
+  }
+  if (text.length > maxChars) text = text.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
+  return { href: location.href, small: innerWidth < 40 || innerHeight < 40, text, count: lines.length };
 }
 
 function pageText(maxChars) {
-  let text = `${document.title}\n${location.href}\n\n${document.body?.innerText ?? ""}`;
+  const body = (document.body?.innerText ?? "").trim();
+  let text = window === window.top ? `${document.title}\n${location.href}\n\n${body}` : body;
   if (text.length > maxChars) text = text.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
-  return text;
+  return { href: location.href, small: innerWidth < 40 || innerHeight < 40, text };
 }
 
-function pagePrepareRef(ref, action, clear) {
+function pageHasText(text, gone) {
+  const body = document.body?.innerText ?? "";
+  return (text === null || body.includes(text)) && (gone === null || !body.includes(gone));
+}
+
+function pagePrepareRef(ref, action, clear, shown) {
   const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
-  if (!el) return { error: `No element ${ref} on this page. Call read_page or find again.` };
-  el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  if (!el) return { error: `No element ${shown} on this page. Call read_page or find again.` };
+  const where = action === "near" ? "nearest" : "center";
+  el.scrollIntoView({ block: where, inline: where, behavior: "instant" });
   if (action === "focus") {
     el.focus();
     if (clear) {
@@ -365,16 +662,42 @@ function pagePrepareRef(ref, action, clear) {
         getSelection().addRange(range);
       }
     }
-    return { ok: true, focused: document.activeElement === el || el.contains(document.activeElement) };
+    const inside = document.activeElement === el || el.contains(document.activeElement);
+    return { ok: true, focused: inside && (window === window.top || document.hasFocus()) };
   }
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-function pageScroll(direction, amount, ref) {
+function pageSelect(ref, shown, value, label) {
+  const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
+  if (!el) return { error: `No element ${shown} on this page. Call read_page or find again.` };
+  if (el.tagName !== "SELECT") return { error: `${shown} is not a <select>. Click it and then click the option instead.` };
+  const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
+  const options = [...el.options];
+  const opt =
+    value !== null
+      ? options.find((o) => o.value === value)
+      : options.find((o) => norm(o.label) === norm(label)) ?? options.find((o) => norm(o.label).toLowerCase() === norm(label).toLowerCase());
+  if (!opt) {
+    const names = options.slice(0, 20).map((o) => `"${norm(o.label)}"`);
+    if (options.length > 20) names.push("…");
+    return { error: `${shown} has no option with ${value !== null ? `value "${value}"` : `label "${label}"`}. Its options: ${names.join(", ") || "none"}.` };
+  }
+  if (opt.disabled) return { error: `The option "${norm(opt.label)}" is disabled.` };
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  el.focus();
+  if (el.multiple) opt.selected = true;
+  else el.selectedIndex = opt.index;
+  el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  return { label: norm(opt.label), value: opt.value };
+}
+
+function pageScroll(direction, amount, ref, shown) {
   if (ref) {
     const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
-    if (!el) return `No element ${ref}.`;
+    if (!el) return `No element ${shown}.`;
     el.scrollIntoView({ block: "center", behavior: "instant" });
   } else if (direction === "top") scrollTo(0, 0);
   else if (direction === "bottom") scrollTo(0, document.documentElement.scrollHeight);
@@ -382,122 +705,340 @@ function pageScroll(direction, amount, ref) {
   return `scrolled to ${Math.round(scrollY)} of ${Math.max(0, document.documentElement.scrollHeight - innerHeight)}`;
 }
 
-function pageContext() {
-  return { title: document.title, url: location.href, selection: String(getSelection() || "").trim().slice(0, 10_000) };
+// The frame probe: the parent waits for a token from one of its frames and reports that <iframe>'s content box.
+function pageFrameRect(token) {
+  return new Promise((resolve) => {
+    const done = (v) => {
+      removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(v);
+    };
+    const onMessage = (event) => {
+      if (event.data?.harborProbe !== token) return;
+      const el = [...document.querySelectorAll("iframe,frame")].find((f) => f.contentWindow === event.source);
+      if (!el) return done(null);
+      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      done({ x: r.left + el.clientLeft + (parseFloat(s.paddingLeft) || 0), y: r.top + el.clientTop + (parseFloat(s.paddingTop) || 0) });
+    };
+    addEventListener("message", onMessage);
+    const timer = setTimeout(() => done(null), 1000);
+  });
 }
 
-async function inPage(tabId, func, ...args) {
-  const [res] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
-  return res?.result;
+function pageProbe(token) {
+  window.parent.postMessage({ harborProbe: token }, "*");
+}
+
+// Firefox has no debugger API: these send the events from inside the page instead.
+// Sites see them as script events (isTrusted is false), which a few sites ignore.
+
+function pageClick(x, y, button, clickCount) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return;
+  const b = { left: 0, middle: 1, right: 2 }[button] ?? 0;
+  const at = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: b, buttons: 1 << b, view: window };
+  for (let i = 1; i <= clickCount; i++) {
+    el.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "mouse", isPrimary: true }));
+    el.dispatchEvent(new MouseEvent("mousedown", { ...at, detail: i }));
+    if (typeof el.focus === "function") el.focus();
+    el.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "mouse", isPrimary: true, buttons: 0 }));
+    el.dispatchEvent(new MouseEvent("mouseup", { ...at, detail: i, buttons: 0 }));
+    if (b === 2) el.dispatchEvent(new MouseEvent("contextmenu", { ...at, detail: i }));
+    else if (b === 0) el.click();
+  }
+  if (b === 0 && clickCount === 2) el.dispatchEvent(new MouseEvent("dblclick", { ...at, detail: 2 }));
+}
+
+function pageHover(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return;
+  const at = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window };
+  const pointer = { ...at, pointerType: "mouse", isPrimary: true };
+  el.dispatchEvent(new PointerEvent("pointerover", pointer));
+  el.dispatchEvent(new PointerEvent("pointerenter", { ...pointer, bubbles: false }));
+  el.dispatchEvent(new MouseEvent("mouseover", at));
+  el.dispatchEvent(new MouseEvent("mouseenter", { ...at, bubbles: false }));
+  el.dispatchEvent(new PointerEvent("pointermove", pointer));
+  el.dispatchEvent(new MouseEvent("mousemove", at));
+}
+
+function pageDrag(fromX, fromY, toX, toY, steps) {
+  const start = document.elementFromPoint(fromX, fromY);
+  if (!start) return;
+  const at = (x, y, buttons) => ({ bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons, view: window, pointerType: "mouse", isPrimary: true });
+  start.dispatchEvent(new PointerEvent("pointerdown", at(fromX, fromY, 1)));
+  start.dispatchEvent(new MouseEvent("mousedown", at(fromX, fromY, 1)));
+  for (let i = 1; i <= steps; i++) {
+    const x = fromX + ((toX - fromX) * i) / steps;
+    const y = fromY + ((toY - fromY) * i) / steps;
+    const el = document.elementFromPoint(x, y) || start;
+    el.dispatchEvent(new PointerEvent("pointermove", at(x, y, 1)));
+    el.dispatchEvent(new MouseEvent("mousemove", at(x, y, 1)));
+  }
+  const end = document.elementFromPoint(toX, toY) || start;
+  end.dispatchEvent(new PointerEvent("pointerup", at(toX, toY, 0)));
+  end.dispatchEvent(new MouseEvent("mouseup", at(toX, toY, 0)));
+}
+
+function pageWheel(x, y, deltaY) {
+  const el = document.elementFromPoint(x, y) || document.documentElement;
+  const go = el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, deltaY, deltaMode: 0, view: window }));
+  if (!go) return;
+  let box = el;
+  while (box && box !== document.documentElement) {
+    const s = getComputedStyle(box);
+    if (/(auto|scroll|overlay)/.test(s.overflowY) && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  (box && box !== document.documentElement ? box : document.scrollingElement || document.documentElement).scrollBy(0, deltaY);
+}
+
+function pageInsertText(text) {
+  const el = document.activeElement;
+  if (document.execCommand("insertText", false, text)) return;
+  if (el && "value" in el) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(el, el.value.slice(0, start) + text + el.value.slice(end));
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+
+/** k comes from parseKey: { key, code, keyCode, text, alt, ctrl, meta, shift }. */
+function pageKey(k) {
+  const el = document.activeElement || document.body;
+  const chord = k.ctrl || k.alt || k.meta;
+  const init = { key: k.key, code: k.code, ctrlKey: k.ctrl, shiftKey: k.shift, altKey: k.alt, metaKey: k.meta, bubbles: true, cancelable: true, composed: true };
+  const printable = k.key.length === 1;
+  const go = el.dispatchEvent(new KeyboardEvent("keydown", init));
+  if (go && printable && !chord) el.dispatchEvent(new KeyboardEvent("keypress", init));
+  if (go) {
+    const field = !!el.matches?.('input,textarea,[contenteditable=""],[contenteditable=true]');
+    const name = k.key;
+    if (chord) {
+      const command = (k.ctrl || k.meta) && !k.alt && { a: "selectAll", z: "undo", y: "redo" }[name.toLowerCase()];
+      if (command) document.execCommand(command);
+    } else if (name === "Enter" && el.tagName === "INPUT" && el.form) el.form.requestSubmit();
+    else if (name === "Enter" && field) document.execCommand("insertParagraph");
+    else if ((name === "Enter" || name === " ") && el.matches?.("button,a[href],summary,[role=button],[role=link],input[type=checkbox],input[type=radio]")) el.click();
+    else if (name === "Backspace" && field) document.execCommand("delete");
+    else if (name === "Delete" && field) document.execCommand("forwardDelete");
+    else if (name === "Tab") {
+      const all = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable=""],[contenteditable=true]')].filter(
+        (e) => !e.disabled && e.getClientRects().length,
+      );
+      all[(all.indexOf(el) + (k.shift ? all.length - 1 : 1)) % all.length]?.focus();
+    } else if (printable && field) {
+      const text = k.text || name;
+      if (!document.execCommand("insertText", false, text) && "value" in el) {
+        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        const start = el.selectionStart ?? el.value.length;
+        const end = el.selectionEnd ?? el.value.length;
+        Object.getOwnPropertyDescriptor(proto, "value").set.call(el, el.value.slice(0, start) + text + el.value.slice(end));
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+      }
+    } else if (!field) {
+      const page = innerHeight * 0.8;
+      const by = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, " ": k.shift ? -page : page }[name];
+      if (by) scrollBy(0, by);
+      if (name === "Home") scrollTo(0, 0);
+      if (name === "End") scrollTo(0, document.documentElement.scrollHeight);
+    }
+  }
+  el.dispatchEvent(new KeyboardEvent("keyup", init));
 }
 
 // ---------- tools ----------
 
 const text = (t) => ({ content: [{ type: "text", text: String(t) }] });
-const checkRef = (ref) => {
-  if (!/^r\d+$/.test(ref ?? "")) throw new Error("ref must look like r12 (from read_page or find).");
-  return ref;
-};
 
-async function runTool(name, a) {
-  const { controlEnabled, allowJs } = await getSettings();
-  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use the browser\" in the Harbor side panel.");
-  if (!(await hasSiteAccess())) throw new Error("Harbor doesn't have site access. Ask the user to turn browser control off and on again in the side panel to grant it.");
-  if (name === "javascript" && !allowJs) throw new Error("Running JavaScript is off. The user can allow it in the Harbor side panel settings; use read_page, find or get_text instead.");
+async function checkControl() {
+  const { controlEnabled } = await getSettings();
+  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use this browser\" in Harbor's toolbar menu.");
+  if (!(await hasSiteAccess())) throw new Error("Harbor doesn't have site access. Ask the user to turn \"Let agents use this browser\" off and on again in Harbor's toolbar menu to grant it.");
+}
 
+/**
+ * One tool call: validation, the gate before, the tool, the gate after.
+ * runTabId: the tab of the `run` this call is a step of. Returns { ok, result?, error?, needs? }.
+ */
+async function callTool(name, a, runTabId) {
+  const bad = validate(name, a);
+  if (bad) return { ok: false, error: bad };
+  const ctx = { name, runTabId, tabId: null };
+  try {
+    await checkControl();
+    let result;
+    try {
+      result = await runTool(name, a, ctx);
+    } catch (e) {
+      if (!(e instanceof DialogOpened)) throw e;
+      result = text(e.message);
+    }
+    if (ctx.tabId !== null && name !== "tab_close") await gateAfter(ctx.tabId);
+    return { ok: true, result };
+  } catch (e) {
+    if (e instanceof Needs) return { ok: false, needs: e.needs, error: e.message };
+    return { ok: false, error: e?.message || String(e) };
+  }
+}
+
+async function runTool(name, a, ctx) {
   switch (name) {
     case "tabs_list": {
-      const tabs = await scopedTabs();
-      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to send a message from the page they mean.");
-      const { currentTabId } = await chrome.storage.session.get("currentTabId");
-      return text(tabs.map((t) => `${t.id}${t.id === currentTabId ? " (current)" : ""}  ${t.title}\n    ${t.url}`).join("\n"));
+      const L = await lists();
+      const tabs = (await groupTabs()).filter((t) => !isBlocked(t.url, L.blocked));
+      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's toolbar menu.");
+      const { currentTabId } = await api.storage.session.get("currentTabId");
+      return text(
+        tabs
+          .map((t) => {
+            const decision = access(t.url, L);
+            if (decision === "ask" || decision === "denied") return `${t.id}  (not allowed yet) ${siteOf(t.url)}`;
+            return `${t.id}${t.id === currentTabId ? " (current)" : ""}  ${t.title}\n    ${t.url}`;
+          })
+          .join("\n"),
+      );
     }
     case "tab_open": {
-      const url = await checkUrl(a.url);
-      const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
-      const tab = await chrome.tabs.create({ url, active: true, ...(win ? { windowId: win.id } : {}) });
+      const url = checkUrl(a.url);
+      await gate(url, false);
+      const win = await api.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
+      const tab = await api.tabs.create({ url, active: true, ...(win ? { windowId: win.id } : {}) });
+      ctx.tabId = tab.id;
       await addToGroup(tab);
       await setCurrent(tab.id);
       await waitForLoad(tab.id);
-      const t = await chrome.tabs.get(tab.id);
+      const t = await api.tabs.get(tab.id);
       return text(`Opened tab ${t.id}: ${t.title}\n${t.url}`);
     }
     case "tab_close": {
-      const tab = await resolveTab(a.tabId);
-      await chrome.tabs.remove(tab.id);
+      const tab = await useTab(ctx, a.tabId);
+      await api.tabs.remove(tab.id);
       return text(`Closed tab ${tab.id}.`);
     }
     case "navigate": {
-      const tab = await resolveTab(a.tabId);
-      if (a.url === "back") await chrome.tabs.goBack(tab.id);
-      else if (a.url === "forward") await chrome.tabs.goForward(tab.id);
-      else await chrome.tabs.update(tab.id, { url: await checkUrl(a.url) });
+      const tab = await useTab(ctx, a.tabId);
+      if (a.url === "back") await api.tabs.goBack(tab.id);
+      else if (a.url === "forward") await api.tabs.goForward(tab.id);
+      else {
+        const url = checkUrl(a.url);
+        await gate(url, false);
+        await api.tabs.update(tab.id, { url });
+      }
       await sleep(300);
       await waitForLoad(tab.id);
-      const t = await chrome.tabs.get(tab.id);
+      const t = await api.tabs.get(tab.id);
       return text(`${t.title}\n${t.url}`);
     }
     case "read_page": {
-      const tab = await resolveTab(a.tabId);
-      return text(await inPage(tab.id, pageOutline, a.filter === "all" ? "all" : "interactive", a.maxChars || 20_000));
+      const tab = await useTab(ctx, a.tabId);
+      const maxChars = Math.min(a.maxChars || 20_000, MAX_TEXT);
+      return text(composeFrames(await inAllFrames(tab.id, pageOutline, a.filter === "all" ? "all" : "interactive", maxChars), maxChars));
     }
     case "find": {
-      const tab = await resolveTab(a.tabId);
-      return text(await inPage(tab.id, pageOutline, "find", 20_000, String(a.query)));
+      const tab = await useTab(ctx, a.tabId);
+      const results = await inAllFrames(tab.id, pageOutline, "find", 20_000, String(a.query));
+      const out = composeFrames(results, 20_000);
+      return text(results.some((r) => r.result.count) ? out : `${out}\nNo visible element matches "${a.query}".`);
     }
     case "get_text": {
-      const tab = await resolveTab(a.tabId);
-      return text(await inPage(tab.id, pageText, Math.min(a.maxChars || 30_000, MAX_TEXT)));
+      const tab = await useTab(ctx, a.tabId);
+      const maxChars = Math.min(a.maxChars || 30_000, MAX_TEXT);
+      return text(composeFrames(await inAllFrames(tab.id, pageText, maxChars), maxChars));
     }
     case "click": {
-      const tab = await resolveTab(a.tabId);
-      let { x, y } = a;
-      if (a.ref) {
-        const r = await inPage(tab.id, pagePrepareRef, checkRef(a.ref), "point");
-        if (r?.error) throw new Error(r.error);
-        await sleep(100);
-        ({ x, y } = r);
-      }
-      if (typeof x !== "number" || typeof y !== "number") throw new Error("Give ref, or x and y.");
-      await clickAt(tab.id, x, y, a.button || "left", Math.min(a.clickCount || 1, 3));
-      await sleep(400);
-      await waitForLoad(tab.id, 8000);
-      const t = await chrome.tabs.get(tab.id);
-      return text(`Clicked ${a.ref ?? `(${Math.round(x)}, ${Math.round(y)})`}. Page: ${t.title}\n${t.url}`);
+      const tab = await useTab(ctx, a.tabId);
+      const p = await pointOf(tab.id, a.ref, a.x, a.y);
+      await clickAt(tab.id, p, a.button || "left", Math.min(a.clickCount || 1, 3));
+      await settle(tab.id);
+      const t = await api.tabs.get(tab.id);
+      return text(`Clicked ${a.ref ?? `(${Math.round(p.x)}, ${Math.round(p.y)})`}. Page: ${t.title}\n${t.url}`);
+    }
+    case "hover": {
+      const tab = await useTab(ctx, a.tabId);
+      const p = await pointOf(tab.id, a.ref, a.x, a.y);
+      await hoverAt(tab.id, p);
+      await sleep(100);
+      return text(`Moved the mouse to ${a.ref ?? `(${Math.round(p.x)}, ${Math.round(p.y)})`}.`);
+    }
+    case "drag": {
+      const tab = await useTab(ctx, a.tabId);
+      // Scroll only as far as needed, and measure the start again in case bringing the end into view moved it.
+      let from = await pointOf(tab.id, a.fromRef, a.fromX, a.fromY, "from", "near");
+      const to = await pointOf(tab.id, a.toRef, a.toX, a.toY, "to", "near");
+      if (a.fromRef) from = await pointOf(tab.id, a.fromRef, undefined, undefined, "from", "near");
+      await dragFromTo(tab.id, from, to);
+      await settle(tab.id);
+      const at = (ref, p) => ref ?? `(${Math.round(p.x)}, ${Math.round(p.y)})`;
+      return text(`Dragged from ${at(a.fromRef, from)} to ${at(a.toRef, to)}.`);
     }
     case "type": {
-      const tab = await resolveTab(a.tabId);
+      const tab = await useTab(ctx, a.tabId);
+      let frameId = 0;
       if (a.ref) {
-        const r = await inPage(tab.id, pagePrepareRef, checkRef(a.ref), "focus", !!a.clear);
-        if (r?.error) throw new Error(r.error);
+        const r = await frameRef(tab.id, a.ref);
+        frameId = r.frameId;
+        const res = await inFrame(tab.id, frameId, pagePrepareRef, r.ref, "focus", !!a.clear, a.ref);
+        if (res?.error) throw new Error(res.error);
+        // A frame may not take focus from a script; a real click gives it.
+        if (!res.focused && hasDebugger) {
+          await clickAt(tab.id, await refPoint(tab.id, a.ref));
+          if (a.clear) await pressKey(tab.id, "Ctrl+A");
+        }
       }
       if (a.clear && !a.ref) await pressKey(tab.id, "Backspace");
-      await cdp(tab.id, "Input.insertText", { text: String(a.text) });
+      if (hasDebugger) await input(tab.id, "Input.insertText", { text: String(a.text) });
+      else await inFrame(tab.id, frameId, pageInsertText, String(a.text));
       if (a.submit) {
-        await pressKey(tab.id, "Enter");
-        await sleep(400);
-        await waitForLoad(tab.id, 8000);
+        await pressKey(tab.id, "Enter", frameId);
+        await settle(tab.id);
       }
       return text(`Typed ${String(a.text).length} characters${a.submit ? " and pressed Enter" : ""}.`);
     }
     case "press_key": {
-      const tab = await resolveTab(a.tabId);
+      const tab = await useTab(ctx, a.tabId);
       await pressKey(tab.id, String(a.key));
+      await settle(tab.id);
       return text(`Pressed ${a.key}.`);
     }
+    case "select": {
+      const tab = await useTab(ctx, a.tabId);
+      if (a.value === undefined && a.label === undefined) throw new Error("Give value or label.");
+      const { frameId, ref } = await frameRef(tab.id, a.ref);
+      const r = await inFrame(tab.id, frameId, pageSelect, ref, a.ref, a.value === undefined ? null : String(a.value), a.label === undefined ? null : String(a.label));
+      if (r?.error) throw new Error(r.error);
+      await settle(tab.id);
+      return text(`Selected "${r.label}" (value "${r.value}") in ${a.ref}.`);
+    }
     case "scroll": {
-      const tab = await resolveTab(a.tabId);
-      return text(await inPage(tab.id, pageScroll, a.direction || "down", a.amount || 0, a.ref ? checkRef(a.ref) : null));
+      const tab = await useTab(ctx, a.tabId);
+      if (a.ref) {
+        const { frameId, ref } = await frameRef(tab.id, a.ref);
+        return text(await inFrame(tab.id, frameId, pageScroll, a.direction || "down", a.amount || 0, ref, a.ref));
+      }
+      if (typeof a.x === "number" && typeof a.y === "number") {
+        const deltaY = (a.direction === "up" ? -1 : 1) * (a.amount || 400);
+        if (hasDebugger) await mouse(tab.id, { type: "mouseWheel", x: a.x, y: a.y, deltaX: 0, deltaY });
+        else await inFrame(tab.id, 0, pageWheel, a.x, a.y, deltaY);
+        await sleep(150);
+        return text(`Turned the wheel by ${deltaY} at (${Math.round(a.x)}, ${Math.round(a.y)}).`);
+      }
+      return text(await inFrame(tab.id, 0, pageScroll, a.direction || "down", a.amount || 0, null, null));
     }
     case "screenshot": {
-      const tab = await resolveTab(a.tabId);
+      const tab = await useTab(ctx, a.tabId);
       if (!tab.active) {
-        await chrome.tabs.update(tab.id, { active: true });
+        await api.tabs.update(tab.id, { active: true });
         await sleep(300);
       }
-      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 });
+      const dataUrl = await api.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 });
       // Chrome captures whichever tab is in front, so drop the image if the user switched meanwhile.
-      if (!(await chrome.tabs.get(tab.id)).active) throw new Error("The user switched tabs during the screenshot. Try again.");
+      if (!(await api.tabs.get(tab.id)).active) throw new Error("The user switched tabs during the screenshot. Try again.");
       return {
         content: [
           { type: "image", mimeType: "image/jpeg", data: dataUrl.split(",")[1] },
@@ -505,51 +1046,111 @@ async function runTool(name, a) {
         ],
       };
     }
-    case "javascript": {
-      const tab = await resolveTab(a.tabId);
-      const res = await cdp(tab.id, "Runtime.evaluate", {
-        expression: String(a.code),
-        returnByValue: true,
-        awaitPromise: true,
-        userGesture: true,
-        timeout: 20_000,
-      });
-      if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
-      const v = res.result?.value;
-      let out = v === undefined ? String(res.result?.description ?? "undefined") : JSON.stringify(v, null, 2);
-      if (out.length > MAX_TEXT) out = out.slice(0, MAX_TEXT) + "\n… truncated";
-      return text(out);
-    }
     case "wait": {
       const ms = Math.min(Math.max(Number(a.ms) || 0, 0), 10_000);
       await sleep(ms);
       return text(`Waited ${ms} ms.`);
+    }
+    case "wait_for": {
+      const tab = await useTab(ctx, a.tabId);
+      if (a.text === undefined && a.gone === undefined && a.url === undefined) throw new Error("Give text, gone or url.");
+      const limit = Math.min(Math.max(Number(a.timeoutMs) || 5000, 0), 15_000);
+      const wanted = [
+        a.text !== undefined && `"${a.text}" to show`,
+        a.gone !== undefined && `"${a.gone}" to go away`,
+        a.url !== undefined && `the address to contain "${a.url}"`,
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      const start = Date.now();
+      for (;;) {
+        const t = await api.tabs.get(tab.id).catch(() => null);
+        if (!t) throw new Error("The tab was closed while waiting.");
+        let met = a.url === undefined || (t.url ?? "").includes(a.url);
+        if (met && (a.text !== undefined || a.gone !== undefined)) {
+          const check = inFrame(tab.id, 0, pageHasText, a.text ?? null, a.gone ?? null).catch(() => false); // loading
+          met = (await Promise.race([check, sleep(1000).then(() => false)])) === true;
+        }
+        const took = Date.now() - start;
+        if (met) return text(`Waited ${took} ms for ${wanted}.`);
+        if (took >= limit) throw new Error(`Waited ${limit} ms for ${wanted}, and it didn't happen.`);
+        await sleep(Math.min(200, limit - took));
+      }
+    }
+    case "dialog": {
+      const tab = await useTab(ctx, a.tabId);
+      if (!hasDebugger) throw new Error("The dialog tool isn't available in Firefox.");
+      const d = dialogs.get(tab.id);
+      try {
+        await cdp(tab.id, "Page.handleJavaScriptDialog", { accept: !!a.accept, ...(a.text !== undefined ? { promptText: String(a.text) } : {}) });
+      } catch {
+        throw new Error("No dialog is open in this tab.");
+      }
+      dialogs.delete(tab.id);
+      await settle(tab.id);
+      return text(`${a.accept ? "Accepted" : "Dismissed"} the ${d ? `${d.type} dialog "${d.message}"` : "dialog"}.`);
+    }
+    case "run": {
+      const tab = await useTab(ctx, a.tabId);
+      const n = a.steps.length;
+      const lines = [];
+      for (let i = 0; i < n; i++) {
+        const { do: step, ...args } = a.steps[i];
+        const res = RUN_STEPS.has(step) ? await callTool(step, args, tab.id) : { ok: false, error: `${step} can't be a step of run.` };
+        if (res.needs) {
+          const done = res.needs.done ? i + 1 : i;
+          throw new Needs(res.needs.site, res.needs.url, true, `${res.error} Step ${i + 1} needs it; ${done} of ${n} steps were done.`);
+        }
+        const out = res.ok ? res.result.content.filter((c) => c.type === "text").map((c) => c.text).join("\n") : res.error;
+        lines.push(`${i + 1}. ${step}${res.ok ? "" : " failed"}: ${out}`);
+        if (!res.ok) {
+          const rest = n - i - 1;
+          const skipped = rest === 0 ? "" : rest === 1 ? `; step ${n} did not run` : `; steps ${i + 2} to ${n} did not run`;
+          throw new Error(`${lines.join("\n")}\nStopped at step ${i + 1}${skipped}.`);
+        }
+      }
+      return text(lines.join("\n"));
     }
     default:
       throw new Error(`Unknown tool ${name}`);
   }
 }
 
-// ---------- side panel messages ----------
+// ---------- toolbar menu and question window ----------
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return; // only Harbor's own pages
+api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!sender.url?.startsWith(api.runtime.getURL(""))) return; // only Harbor's own pages
   (async () => {
     switch (msg.type) {
-      case "host-rpc":
-        return await hostRpc(msg.harness, msg.method, msg.config, msg.params);
-      case "sync-rules":
-        await syncOriginRule();
+      case "connect":
+        connectHost();
         return { ok: true };
-      case "share-page": {
-        // The page a message is about: what the agent gets to know, and its tab joins the Agent group.
-        const tab = await chrome.tabs.get(msg.tabId);
-        if (isBlocked(tab.url, (await getSettings()).blocked)) return { error: BLOCKED };
-        const page = await inPage(tab.id, pageContext);
+      case "share-tab": {
+        // The user hands a tab to agents: it joins the Agent group, becomes their current tab, and its site is allowed for the session.
+        const tab = await api.tabs.get(msg.tabId);
+        if (!/^https?:/.test(tab.url ?? "")) return { error: "Agents can only use web pages." };
+        const L = await lists();
+        if (isBlocked(tab.url, L.blocked)) return { error: "You blocked this site for agents." };
         await addToGroup(tab);
         await setCurrent(tab.id);
-        return page;
+        if (access(tab.url, L) !== "allowed") await grant(siteOf(tab.url), "session");
+        return { ok: true };
       }
+      case "release-tab":
+        await api.tabs.ungroup([msg.tabId]);
+        await releaseTab(msg.tabId);
+        return { ok: true };
+      case "answer": {
+        const finish = answers.get(msg.id);
+        if (!finish) return { error: "This question has expired." };
+        if (!DECISIONS.has(msg.decision)) return { error: "Unknown answer." };
+        finish(msg.decision);
+        return { ok: true };
+      }
+      case "forget-site":
+        if (typeof msg.site !== "string" || !msg.site) return { error: "No site given." };
+        await grant(msg.site, "forget");
+        return { ok: true };
       default:
         return { error: "unknown message" };
     }
@@ -557,36 +1158,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
-// T3 Code's /mcp refuses requests that carry an Origin header (it only expects
-// non-browser MCP clients), and Chrome adds one to every extension request.
-// Remove it for our own requests to the configured T3 Code server.
-const ORIGIN_RULE_ID = 1;
-async function syncOriginRule() {
-  const stored = (await chrome.storage.local.get("url:t3"))["url:t3"];
-  const origin = new URL(stored || "http://127.0.0.1:3773").origin;
-  const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  await chrome.declarativeNetRequest.updateSessionRules({
-    removeRuleIds: [ORIGIN_RULE_ID],
-    addRules: [
-      {
-        id: ORIGIN_RULE_ID,
-        priority: 1,
-        action: { type: "modifyHeaders", requestHeaders: [{ header: "origin", operation: "remove" }] },
-        condition: {
-          regexFilter: `^${escaped}/mcp([?#].*)?$`,
-          initiatorDomains: [chrome.runtime.id],
-          resourceTypes: ["xmlhttprequest", "other"],
-        },
-      },
-    ],
-  });
-}
-chrome.storage.onChanged.addListener((changes, area) => area === "local" && changes["url:t3"] && syncOriginRule());
-syncOriginRule().catch((e) => console.warn("origin rule", e));
+// Firefox closes the menu while it asks for site access, so the answer is handled here too.
+api.permissions.onAdded.addListener(async () => {
+  if ((await api.storage.local.get("wantControl")).wantControl && (await hasSiteAccess())) api.storage.local.set({ controlEnabled: true, wantControl: false });
+});
+api.permissions.onRemoved.addListener(async () => {
+  if (!(await hasSiteAccess())) api.storage.local.set({ controlEnabled: false });
+});
 
-// Clicking the toolbar button opens the side panel next to the page.
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
-chrome.runtime.onStartup.addListener(connectHost);
-chrome.runtime.onInstalled.addListener(connectHost);
+api.runtime.onStartup.addListener(connectHost);
+api.runtime.onInstalled.addListener(connectHost);
 
 connectHost();

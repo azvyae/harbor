@@ -12,12 +12,6 @@ const LINES = {
     app: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
     bank: '<path d="M4 10 12 4l8 6zM6 10v8M10 10v8M14 10v8M18 10v8M4 20h16"/>',
-    // The side panel's own icons (Lucide, ISC license).
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
-    clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
-    up: '<path d="m5 12 7-7 7 7M12 19V5"/>',
-    down: '<path d="m6 9 6 6 6-6"/>',
 };
 
 export const icon = (name: keyof typeof LINES): string =>

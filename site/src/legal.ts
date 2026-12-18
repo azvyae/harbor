@@ -16,7 +16,7 @@ export interface Legal {
 }
 
 /** The day the present text took effect. */
-export const LEGAL_DATE: Record<Lang, string> = { id: "16 Desember 2026", en: "16 December 2026" };
+export const LEGAL_DATE: Record<Lang, string> = { id: "18 Desember 2026", en: "18 December 2026" };
 
 export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
     id: {
@@ -38,32 +38,32 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                 {
                     h2: "Yang dibaca ekstensi",
                     p: [
-                        "Pesan, file, dan percakapan yang lu buka di side panel. Semuanya dikirim ke harness yang lu pilih dan dibaca balik dari sana.",
-                        'Halaman tempat lu ngirim pesan. Selama "Let agents use the browser" nyala, Harbor ngambil alamat, judul, dan teks yang lagi lu pilih, lalu masukin tabnya ke group "Agent". Halaman yang cuma lu kunjungi nggak dibaca.',
-                        'Tab di group "Agent". Agent bisa baca isinya, ngambil screenshot, ngeklik, dan ngetik di sana. Situs yang lu blokir nggak ikut.',
-                        "Nama profil Chrome yang dipasangi Harbor, supaya agent bisa milih profil. Isi lain dari profil lu nggak dibaca.",
+                        'Tab di group "Agent", di situs yang udah lu izinin. Agent bisa baca teks dan strukturnya, ngambil screenshot, ngeklik, dan ngetik di sana. Harbor juga baca alamat dan judul tab itu. Group ini isinya tab yang dibuka agent dan tab yang lu serahin lewat "Hand this tab to agents".',
+                        "Halaman di luar group itu nggak dibaca. Situs yang lu blokir nggak pernah dibaca.",
+                        'Sebelum agent make situs yang baru di profil browser itu, Harbor nanya lu dulu di harness, atau di jendela kecil di browser kalau harness lu nggak bisa nanya. Pilihannya "Allow until the browser closes", "Always allow", atau "Reject".',
+                        "Nama dan folder tiap profil browser yang dipasangi Harbor, di Chrome atau Firefox, supaya agent bisa milih profil. Isi lain dari profil lu nggak dibaca.",
                     ],
                 },
                 {
                     h2: "Ke mana data itu pergi",
                     p: [
-                        "Data di atas cuma pergi ke harness yang lu jalanin sendiri, biasanya di komputer yang sama. Server harness di komputer lain harus pakai https.",
-                        "Harness itu bisa nerusin pesan dan isi halaman ke penyedia model AI yang lu atur di sana. Sejak titik itu yang berlaku kebijakan harness dan penyedianya.",
-                        "Harbor nggak pakai analytics, pelacak, iklan, atau kode jarak jauh, dan nggak ngejual data lu.",
+                        "Hasil tiap perintah cuma pergi ke agent lu, lewat native host di komputer lu sendiri. Harbor nggak punya server.",
+                        "Harness lu bisa nerusin isi halaman itu ke penyedia model AI yang lu atur di sana. Sejak titik itu yang berlaku kebijakan harness dan penyedianya.",
+                        "Harbor nggak pakai analytics, pelacak, iklan, atau kode jarak jauh, dan nggak ngejual data lu. Nggak ada perintah yang ngejalanin kode tulisan agent.",
                     ],
                 },
                 {
                     h2: "Yang disimpan di komputer lu",
                     p: [
-                        "Penyimpanan ekstensi Chrome nyimpen pengaturan, daftar situs yang diblokir, token login T3 Code, dan password OpenCode kalau lu isi. Token dan password cuma dikirim ke server pemiliknya.",
-                        "Native host nyimpen nama dan folder profil Chrome di folder data Harbor. Empat puluh aksi terakhir agent ada di memori sampai Chrome ditutup.",
+                        "Penyimpanan ekstensi di tiap profil browser nyimpen situs yang selalu lu izinin dan daftar situs yang diblokir. Jawaban yang cuma berlaku sampai browser ditutup disimpan di penyimpanan sesi dan hilang waktu browser ditutup.",
+                        "Native host nyimpen nama dan folder profil browser di folder data Harbor. Empat puluh aksi terakhir agent ada di memori sampai browser ditutup.",
                         "Hapus ekstensinya dan penyimpanannya ikut kehapus. Perintah `./host/install.sh --uninstall` ngehapus native host beserta nama profil yang tersimpan.",
                     ],
                 },
                 {
                     h2: "Penggunaan terbatas sesuai aturan Chrome Web Store",
                     p: [
-                        "Penggunaan informasi yang diterima dari Google API akan mematuhi Chrome Web Store User Data Policy, termasuk persyaratan Limited Use. Data lu cuma dipakai buat ngobrol sama agent lu sendiri dan buat ngasih agent itu akses ke tab yang lu bagiin.",
+                        "Penggunaan informasi yang diterima dari Google API akan mematuhi Chrome Web Store User Data Policy, termasuk persyaratan Limited Use. Data lu cuma dipakai buat ngasih agent lu sendiri akses ke tab dan situs yang udah lu izinin.",
                     ],
                 },
                 {
@@ -121,33 +121,32 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     table: {
                         head: ["", "Diproses di", "Buat apa", "Disimpan"],
                         rows: [
-                            ["Pesan dan file", "Harness lu", "Ngerjain permintaan lu", "Ngikutin harness"],
                             [
-                                "Alamat, judul, dan teks terpilih",
-                                "Harness lu",
-                                "Ngasih tahu agent halaman mana yang dimaksud",
-                                "Di percakapan harness",
-                            ],
-                            [
-                                'Isi dan screenshot tab di group "Agent"',
+                                'Isi, struktur, dan screenshot tab di group "Agent"',
                                 "Harness lu",
                                 "Baca dan ngerjain sesuatu di halaman",
                                 "Nggak disimpan Harbor",
                             ],
                             [
+                                "Alamat dan judul tab itu",
+                                "Harness lu",
+                                "Ngasih tahu agent dia lagi di halaman mana",
+                                "Nggak disimpan Harbor",
+                            ],
+                            [
+                                "Situs yang diizinin, ditolak, dan diblokir",
+                                "Browser lu",
+                                "Nentuin situs mana yang boleh dipakai agent",
+                                "Izin selamanya dan blokir sampai lu hapus, sisanya sampai browser ditutup",
+                            ],
+                            [
                                 "Daftar aksi agent",
-                                "Chrome lu",
-                                "Agent activity di Settings",
-                                "Sampai Chrome ditutup",
+                                "Browser lu",
+                                "Aksi terakhir di menu toolbar",
+                                "Sampai browser ditutup",
                             ],
                             [
-                                "Token dan password harness",
-                                "Chrome lu",
-                                "Nyambung ke harness",
-                                "Sampai lu keluar atau hapus",
-                            ],
-                            [
-                                "Nama profil Chrome",
+                                "Nama profil browser",
                                 "Komputer lu",
                                 "Milih profil",
                                 "Sampai native host dihapus",
@@ -246,7 +245,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     h2: "Tanggung jawab lu",
                     p: [
                         "Agent ngeklik dan ngetik di browser lu dengan akun yang lagi login. AI bisa salah baca dan salah langkah, jadi perhatiin tabnya dan biarin approval di harness tetap nyala.",
-                        "Masukin situs penting seperti bank dan email ke Blocked sites sebelum mulai. Jangan minta agent ngisi password atau data pembayaran.",
+                        "Masukin situs penting seperti bank dan email ke daftar situs yang diblokir sebelum mulai, dan pilih Reject buat situs yang nggak perlu dipakai agent. Jangan minta agent ngisi password atau data pembayaran.",
                         "Pakai Harbor cuma di akun dan situs yang memang boleh lu pakai. Ikuti aturan situs itu soal otomatisasi, dan jangan pakai Harbor buat nipu, ngirim spam, ngakalin batasan layanan, atau masuk ke akun orang lain.",
                     ],
                 },
@@ -254,7 +253,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     h2: "Agent lu punya aturan sendiri",
                     p: [
                         "Harbor nggak nyediain model atau akun AI. Lu masang, login, dan bayar langsung ke penyedianya, dan pemakaian lu tunduk ke ketentuan mereka, termasuk soal kuota.",
-                        "Harbor ngejalanin program itu apa adanya di komputer lu. Jangan pakai Harbor buat bagi-bagi akun, ngejual akses, atau ngelewatin batas paket.",
+                        "Harbor cuma ngasih agent itu akses ke browser lu dan nggak ngubah programnya. Jangan pakai Harbor buat bagi-bagi akun, ngejual akses, atau ngelewatin batas paket.",
                     ],
                 },
                 {
@@ -304,32 +303,32 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                 {
                     h2: "What the extension reads",
                     p: [
-                        "The messages, files and conversations you open in the side panel. They are sent to the harness you chose and read back from it.",
-                        'The page you send a message from. While "Let agents use the browser" is on, Harbor takes its address, title and the text you selected, and puts its tab in the "Agent" group. Pages you only visit are not read.',
-                        'Tabs in the "Agent" group. Agents can read them, take screenshots, click and type there. Sites you block are left out.',
-                        "The names of the Chrome profiles that run Harbor, so agents can pick one. Nothing else in your profiles is read.",
+                        'Tabs in the "Agent" group, on sites you allowed. Agents can read their text and structure, take screenshots, click and type there. Harbor also reads the address and title of those tabs. The group holds the tabs agents opened and the tabs you handed over with "Hand this tab to agents".',
+                        "Pages outside that group are not read. Sites you block are never read.",
+                        'Before an agent uses a site that is new in that browser profile, Harbor asks you in your harness, or in a small window in the browser when your harness cannot ask. The choices are "Allow until the browser closes", "Always allow" and "Reject".',
+                        "The name and folder of each browser profile that runs Harbor, in Chrome or Firefox, so agents can pick one. Nothing else in your profiles is read.",
                     ],
                 },
                 {
                     h2: "Where that data goes",
                     p: [
-                        "Only to the harness you run yourself, usually on the same computer. A harness server on another computer has to use https.",
-                        "That harness may pass messages and page content to the AI model provider you set up in it. From there on, the policies of the harness and that provider apply.",
-                        "Harbor has no analytics, tracking, ads or remote code, and does not sell your data.",
+                        "The result of each command goes only to your agent, through the native host on your own computer. Harbor has no servers.",
+                        "Your harness may pass that page content to the AI model provider you set up in it. From there on, the policies of the harness and that provider apply.",
+                        "Harbor has no analytics, tracking, ads or remote code, and does not sell your data. No command runs code written by an agent.",
                     ],
                 },
                 {
                     h2: "What is kept on your computer",
                     p: [
-                        "Chrome's extension storage holds your settings, the list of blocked sites, the T3 Code sign-in token, and the OpenCode password if you enter one. The token and password are sent only to the server they belong to.",
-                        "The native host keeps the names and folders of your Chrome profiles in Harbor's data folder. The last forty agent actions stay in memory until Chrome closes.",
+                        "The extension's storage in each browser profile holds the sites you always allow and the list of blocked sites. Answers that last until the browser closes are kept in session storage and are gone when the browser closes.",
+                        "The native host keeps the names and folders of your browser profiles in Harbor's data folder. The last forty agent actions stay in memory until the browser closes.",
                         "Removing the extension deletes its storage. `./host/install.sh --uninstall` removes the native host and the saved profile names.",
                     ],
                 },
                 {
                     h2: "Limited Use",
                     p: [
-                        "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements. Your data is used only to let you chat with your own agent and to let that agent use the tabs you share.",
+                        "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements. Your data is used only to let your own agent use the tabs and sites you allowed.",
                     ],
                 },
                 {
@@ -388,37 +387,31 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                         head: ["", "Processed in", "What for", "Kept"],
                         rows: [
                             [
-                                "Messages and files",
-                                "Your harness",
-                                "Carrying out your request",
-                                "As the harness does",
-                            ],
-                            [
-                                "Address, title and selected text",
-                                "Your harness",
-                                "Telling the agent which page you mean",
-                                "In the harness conversation",
-                            ],
-                            [
-                                'Contents and screenshots of tabs in the "Agent" group',
+                                'Contents, structure and screenshots of tabs in the "Agent" group',
                                 "Your harness",
                                 "Reading and acting on a page",
                                 "Not kept by Harbor",
                             ],
                             [
+                                "Address and title of those tabs",
+                                "Your harness",
+                                "Telling the agent which page it is on",
+                                "Not kept by Harbor",
+                            ],
+                            [
+                                "Allowed, rejected and blocked sites",
+                                "Your browser",
+                                "Deciding which sites an agent may use",
+                                "Always allowed and blocked until you remove them, the rest until the browser closes",
+                            ],
+                            [
                                 "List of agent actions",
-                                "Your Chrome",
-                                "Agent activity in Settings",
-                                "Until Chrome closes",
+                                "Your browser",
+                                "Last actions in the toolbar menu",
+                                "Until the browser closes",
                             ],
                             [
-                                "Harness token and password",
-                                "Your Chrome",
-                                "Reaching the harness",
-                                "Until you sign out or delete it",
-                            ],
-                            [
-                                "Names of Chrome profiles",
+                                "Names of browser profiles",
                                 "Your computer",
                                 "Picking a profile",
                                 "Until the native host is removed",
@@ -517,7 +510,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     h2: "Your part",
                     p: [
                         "Agents click and type in your browser with the accounts you are signed in to. An AI can misread a page and take a wrong step, so watch the tab and keep approvals on in your harness.",
-                        "Put important sites such as your bank and mail under Blocked sites before you start. Don't ask an agent to enter passwords or payment details.",
+                        "Put important sites such as your bank and mail on the list of blocked sites before you start, and choose Reject for sites an agent doesn't need. Don't ask an agent to enter passwords or payment details.",
                         "Use Harbor only with accounts and sites you are allowed to use. Follow each site's rules on automation, and don't use Harbor to deceive, send spam, get around the limits of a service or enter other people's accounts.",
                     ],
                 },
@@ -525,7 +518,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     h2: "Your agent has its own terms",
                     p: [
                         "Harbor does not supply an AI model or account. You install it, sign in and pay the provider directly, and your use follows their terms, limits included.",
-                        "Harbor runs that program unchanged on your computer. Don't use Harbor to share accounts, sell access or get past the limits of a plan.",
+                        "Harbor only gives that agent access to your browser and does not change the program. Don't use Harbor to share accounts, sell access or get past the limits of a plan.",
                     ],
                 },
                 {

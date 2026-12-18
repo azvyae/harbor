@@ -1,16 +1,16 @@
 import { ID_MORE } from "./id-more";
-import { type Guide, INSTALL, SOURCES } from "./types";
+import { type Guide, INSTALL, SERVER, SOURCES } from "./types";
 
 export const ID: readonly Guide[] = [
     {
         slug: "claude-code-di-chrome",
         label: "Claude Code di Chrome",
-        title: "Cara pakai Claude Code di Chrome lewat side panel",
+        title: "Cara pakai Claude Code di Chrome, resmi atau lewat Harbor",
         description:
-            "Dua cara pakai Claude Code di Chrome, lewat ekstensi resminya atau lewat Harbor di side panel. Syarat, langkah pasang, dan kapan pilih yang mana.",
+            "Dua cara pakai Claude Code di Chrome, lewat ekstensi resminya atau lewat Harbor sebagai server MCP. Syarat, langkah pasang, soal izin, dan kapan pilih yang mana.",
         h1: "Cara pakai Claude Code di Chrome",
-        lead: "Ada dua jalan. Ekstensi resmi dari Anthropic nyambungin terminal lu ke Chrome, sedangkan Harbor naruh chat Claude Code langsung di side panel, di sebelah halaman yang lagi lu buka.",
-        scene: "ask",
+        lead: "Ada dua jalan, dan di dua-duanya lu tetap ngobrol di terminal. Ekstensi resmi dari Anthropic nyambungin Claude Code ke Chrome, sedangkan Harbor ngasih Claude Code satu set perintah tetap buat kerja di tab Chrome yang lu pakai tiap hari.",
+        scene: "order",
         sections: [
             {
                 h2: "Cara resmi, jalanin `claude --chrome`",
@@ -20,36 +20,40 @@ export const ID: readonly Guide[] = [
                 ],
             },
             {
-                h2: "Lewat Harbor, chatnya pindah ke side panel",
+                h2: "Lewat Harbor, perintahnya tetap dari terminal",
                 p: [
-                    "Harbor ngejalanin program `claude` yang udah lu pasang, dengan login lu sendiri. Percakapan lama dari terminal muncul di panel dan bisa dilanjutin. Tiap pesan otomatis bawa alamat, judul, dan teks yang lu pilih dari halaman yang lagi dibuka.",
+                    "Sampai versi 0.7, Harbor naruh chat Claude Code di side panel Chrome. Di versi 0.8 (18 Desember 2026) side panel itu dihapus. Sekarang Harbor adalah protokol buat agent kerja di browser asli lu, berupa 20 perintah tetap lewat MCP. Lu ngetik perintah di Claude Code seperti biasa, dan dia buka, baca, dan ngeklik tab di Chrome lu.",
                     "Harbor proyek independen dan nggak berafiliasi dengan Anthropic.",
                 ],
                 steps: [
                     "Pasang Claude Code, jalanin `claude` sekali, lalu login.",
                     "Clone Harbor dan jalanin `./host/install.sh`.",
                     "Buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, pilih folder `extension/`.",
-                    "Buka side panel dengan Ctrl+Shift+Y, pilih Claude Code, lalu pilih project.",
-                    "Daftarin tool browsernya sekali lewat perintah di bawah, supaya Claude Code bisa baca dan ngeklik tab.",
+                    "Daftarin server MCP Harbor ke Claude Code lewat perintah di bawah.",
+                    'Buka menu Harbor di toolbar, nyalain "Let agents use this browser", lalu izinin akses situs yang diminta Chrome sekali itu.',
                 ],
-                code: "claude mcp add browser -- bun /path/to/harbor/host/src/mcp-server.ts",
+                code: `claude mcp add browser -- bun ${SERVER}`,
             },
             {
                 h2: "Pilih yang mana",
                 p: [
-                    "Dua-duanya jalan di browser yang udah login. Bedanya ada di tempat ngobrol dan syaratnya.",
+                    "Dua-duanya jalan di browser yang udah login, dan dua-duanya lu kendaliin dari terminal. Bedanya ada di syarat dan agent yang bisa makai.",
                 ],
                 table: {
                     head: ["", "Claude in Chrome", "Harbor"],
                     rows: [
-                        ["Tempat ngobrol", "Terminal atau VS Code", "Side panel Chrome"],
+                        [
+                            "Tempat ngobrol",
+                            "Terminal atau VS Code",
+                            "Terminal, T3 Code, atau harness MCP lain",
+                        ],
                         ["Pasang dari", "Chrome Web Store", "Source di GitHub"],
                         [
                             "Agent lain",
                             "Khusus Claude",
-                            "T3 Code, OpenCode, herdr, Amp, Claude Code, dan klien MCP lain",
+                            "Claude Code, Codex, OpenCode, T3 Code, dan klien MCP lain",
                         ],
-                        ["Izin", "Per situs", 'Satu kali, dengan batas group "Agent" dan daftar blokir'],
+                        ["Izin", "Per situs", 'Per situs, plus batas group "Agent" dan daftar blokir'],
                         ["Rekam GIF", "Ada", "Nggak ada"],
                         ["Windows", "Bisa, selain di WSL", "Belum bisa"],
                     ],
@@ -58,14 +62,19 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Soal izin di Harbor",
                 p: [
-                    "Balasan Claude Code di side panel ngelewatin langkah yang butuh persetujuan, karena panel nggak bisa nampilin pertanyaan itu. Kalau mau agent boleh ngubah file, nyalain pilihannya di Settings. Buat kerjaan yang butuh banyak perintah terminal, terminal tetap tempat yang lebih pas.",
+                    "Sebelum agent pakai situs yang belum pernah dikasih di profil Chrome itu, Harbor nanya lu di harness dengan tiga pilihan, yaitu izinin sampai browser ditutup, selalu izinin, atau tolak. Kalau harness-nya nggak bisa nampilin pertanyaan itu, jendela kecil Harbor di browser yang nanya.",
+                    'Klik dan ketikan dikirim sebagai mouse dan keyboard asli lewat debugger Chrome, jadi Chrome nampilin bar "started debugging this browser" selama agent kerja. Approval perintah terminal tetap diurus Claude Code sendiri.',
                 ],
             },
         ],
         faq: [
             {
+                q: "Side panel Harbor ke mana?",
+                a: "Dihapus di versi 0.8. Harbor sekarang nggak punya chat di browser. Yang tersisa cuma menu di toolbar buat status, saklar, serah terima tab, jawaban per situs, daftar blokir, dan aksi terakhir.",
+            },
+            {
                 q: "Apa Harbor bisa lihat akun Claude gw?",
-                a: "Nggak. Harbor cuma ngejalanin program `claude` di komputer lu. Loginnya diurus program itu sendiri.",
+                a: "Nggak. Harbor nggak ngejalanin Claude Code dan nggak nyimpen login apa pun. Claude Code yang manggil perintah Harbor lewat MCP.",
             },
             {
                 q: "Bisa dua-duanya dipasang?",
@@ -73,7 +82,7 @@ export const ID: readonly Guide[] = [
             },
             {
                 q: "Kuotanya kepakai dari mana?",
-                a: "Dari akun Claude Code lu sendiri, sama kayak waktu dipakai di terminal.",
+                a: "Dari akun Claude Code lu sendiri, karena yang mikir tetap Claude Code di terminal lu.",
             },
         ],
         sources: [SOURCES.claude, SOURCES.readme],
@@ -84,10 +93,10 @@ export const ID: readonly Guide[] = [
         label: "Apa itu MCP server",
         title: "Apa itu MCP server? Penjelasan dengan contoh browser",
         description:
-            "MCP server itu program yang ngasih tool ke AI lewat standar yang sama. Contoh nyatanya di sini, AI yang bisa buka dan ngeklik tab Chrome.",
+            "MCP server itu program yang ngasih tool ke AI lewat standar yang sama. Contoh nyatanya di sini, AI yang bisa buka dan ngeklik tab di browser lu.",
         h1: "Apa itu MCP server",
         lead: "MCP server adalah program yang nyediain tool atau data buat aplikasi AI lewat standar terbuka bernama Model Context Protocol. Berkat standar itu, satu server bisa dipakai banyak aplikasi AI.",
-        scene: "open",
+        scene: "order",
         sections: [
             {
                 h2: "Kenapa MCP dibuat",
@@ -106,13 +115,14 @@ export const ID: readonly Guide[] = [
                 ],
             },
             {
-                h2: "Contoh nyata, MCP server buat Chrome",
+                h2: "Contoh nyata, MCP server buat browser",
                 p: [
-                    "Harbor punya server MCP bernama `browser`. Waktu lu minta agent ngecek sebuah halaman, urutannya kayak gini.",
+                    "Harbor punya server MCP bernama `browser` dengan 20 perintah tetap, dari `tab_open` dan `read_page` sampai `click`, `type`, dan `run` yang bisa ngejalanin sampai 20 langkah dalam satu panggilan. Waktu lu minta agent ngecek sebuah halaman, urutannya kayak gini.",
                 ],
                 steps: [
                     "Agent milih tool `tab_open` dan nulis alamatnya.",
-                    "Server MCP nerusin permintaan itu ke Chrome lewat native host di komputer lu.",
+                    "Server MCP ngecek isiannya, lalu nerusin ke browser lewat native host di komputer lu. Ekstensinya ngecek sekali lagi waktu permintaan itu sampai.",
+                    "Kalau situsnya belum pernah lu izinin di profil browser itu, Harbor nanya lu dulu di harness.",
                     'Tabnya kebuka di group "Agent", lalu agent manggil `read_page` buat baca isinya.',
                     "Hasilnya balik ke agent sebagai teks, dan dia lanjut kerja dari situ.",
                 ],
@@ -127,7 +137,7 @@ export const ID: readonly Guide[] = [
     "servers": {
       "browser": {
         "type": "local",
-        "command": ["bun", "/path/to/harbor/host/src/mcp-server.ts"]
+        "command": ["bun", "${SERVER}"]
       }
     }
   }
@@ -137,6 +147,7 @@ export const ID: readonly Guide[] = [
                 h2: "Yang perlu dicek sebelum masang",
                 p: [
                     "Server MCP lokal jalan dengan hak akses akun lu, jadi perlakuin kayak program lain. Pasang dari sumber yang bisa lu percaya, baca tool apa aja yang dia kasih, dan biarin aplikasi AI lu nanya dulu sebelum ngejalanin hal yang penting.",
+                    "Daftar tool yang tetap bikin pengecekan ini gampang. Di Harbor nggak ada tool yang ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent di browser cuma 20 perintah yang tertulis di daftarnya.",
                 ],
             },
         ],
@@ -162,10 +173,10 @@ export const ID: readonly Guide[] = [
         label: "Ekstensi AI buat Chrome",
         title: "Ekstensi AI buat Chrome, cara milih dan yang open source",
         description:
-            "Jenis ekstensi AI buat Chrome, yang perlu dicek sebelum dipasang, dan pilihan open source yang pakai coding agent di komputer lu sendiri.",
+            "Jenis ekstensi AI buat Chrome, yang perlu dicek sebelum dipasang, dan pilihan open source yang ngasih coding agent di komputer lu akses ke browser.",
         h1: "Cara milih ekstensi AI buat Chrome",
         lead: "Ekstensi AI beda-beda di tiga hal, yaitu siapa yang ngejalanin modelnya, halaman mana yang bisa dibaca, dan apa dia bisa ngeklik. Cek tiga itu dulu sebelum mencet pasang.",
-        scene: "ask",
+        scene: "allow",
         sections: [
             {
                 h2: "Tiga jenis yang sering ketemu",
@@ -201,14 +212,14 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Posisi Harbor",
                 p: [
-                    "Harbor masuk kelompok agent. Dia nggak bawa model sendiri, tapi nyambung ke coding agent yang udah jalan di komputer lu, yaitu T3 Code, OpenCode, herdr, Amp, atau Claude Code.",
-                    'Agent cuma bisa lihat tab di group "Agent", dan situs yang lu blokir nggak pernah kebaca. Kodenya berlisensi MIT.',
+                    "Harbor masuk kelompok agent, dengan bentuk yang beda dari kebanyakan ekstensi AI. Sampai versi 0.7 dia punya side panel buat ngobrol, dan di versi 0.8 (18 Desember 2026) panel itu dihapus. Sekarang lu ngobrol di harness yang udah lu pakai, misalnya T3 Code, Claude Code di terminal, Codex, atau OpenCode, dan agentnya kerja di browser asli lu lewat 20 perintah tetap. Di browser cuma ada menu kecil di toolbar.",
+                    'Agent cuma bisa lihat tab di group "Agent". Sebelum dia pakai situs baru, Harbor nanya lu dulu, dan situs yang lu blokir nggak pernah kebaca. Harbor nggak bawa model sendiri, nggak punya server, dan kodenya berlisensi MIT.',
                 ],
             },
             {
                 h2: "Kapan Harbor kurang cocok",
                 p: [
-                    "Kalau lu cuma butuh ringkasan artikel dan belum pernah pakai coding agent, ekstensi chat biasa lebih gampang. Harbor dipasang dari source lewat terminal, butuh Bun, dan belum jalan di Windows.",
+                    "Kalau lu cuma butuh ringkasan artikel, atau pengin ngobrol langsung di dalam browser, ekstensi chat biasa lebih gampang. Harbor butuh coding agent yang udah jalan, dipasang dari source lewat terminal, butuh Bun, dan belum jalan di Windows.",
                 ],
             },
         ],
@@ -219,11 +230,11 @@ export const ID: readonly Guide[] = [
             },
             {
                 q: "Apa ekstensi AI bisa baca password gw?",
-                a: "Ekstensi yang punya akses ke semua situs secara teknis bisa baca halaman yang dibuka. Harbor nyembunyiin isian password, kode OTP, dan nomor kartu dari agent waktu baca halaman. Situs bank tetap sebaiknya dimasukin ke Blocked sites.",
+                a: "Ekstensi yang punya akses ke semua situs secara teknis bisa baca halaman yang dibuka. Harbor nyembunyiin isian password, kode OTP, dan nomor kartu dari agent waktu baca halaman, tapi screenshot tetap nampilin layar. Situs bank tetap sebaiknya dimasukin ke daftar blokir di menu Harbor.",
             },
             {
-                q: "Apa bisa dipakai di Edge atau Brave?",
-                a: "Harbor dibuat dan dicoba di Chrome. Browser lain berbasis Chromium belum dites.",
+                q: "Apa bisa dipakai di Edge, Brave, atau Firefox?",
+                a: "Bisa. Harbor jalan di Chrome 121 ke atas dan browser Chromium lain kayak Brave, Edge, Vivaldi, dan Chromium. Sejak versi 0.8 dia juga jalan di Firefox 140 ke atas sebagai add-on sementara.",
             },
         ],
         sources: [SOURCES.readme],
@@ -236,8 +247,8 @@ export const ID: readonly Guide[] = [
         description:
             "Risiko waktu AI bisa ngeklik di browser lu, dari prompt injection sampai salah klik, dan pengaman yang bisa dipasang sebelum mulai.",
         h1: "Aman nggak ngasih AI kontrol browser?",
-        lead: "Aman atau nggaknya tergantung apa yang bisa dia jangkau. Agent di browser lu kerja dengan akun yang lagi login, jadi batasi tabnya, blokir situs penting, dan perhatiin langkahnya.",
-        scene: "take",
+        lead: "Aman atau nggaknya tergantung apa yang bisa dia jangkau. Agent di browser lu kerja dengan akun yang lagi login, jadi batasi tab dan situsnya, blokir situs penting, dan perhatiin langkahnya.",
+        scene: "allow",
         sections: [
             {
                 h2: "Risiko yang nyata",
@@ -253,24 +264,26 @@ export const ID: readonly Guide[] = [
                 p: ["Harbor dibangun dari pertanyaan soal apa yang nggak boleh kejangkau."],
                 list: [
                     'Agent cuma bisa lihat tab di group "Agent". Geser tabnya keluar dan akses ke sana langsung putus.',
-                    "Situs di daftar Blocked sites nggak bisa dilihat, dibuka, atau dikirim bareng pesan.",
+                    "Sebelum agent pakai situs yang belum pernah dikasih di profil browser itu, Harbor nanya lu di harness. Pilihannya izinin sampai browser ditutup, selalu izinin, atau tolak, dan penolakan berlaku sampai browser ditutup. Misalnya agent mau ngisi pendaftaran di `oss.go.id`, dia nggak bisa buka situs itu sampai lu bilang iya.",
+                    "Situs di daftar blokir nggak pernah ditanyain dan nggak bisa dilihat atau dibuka agent.",
+                    "Agent cuma bisa ngirim 20 perintah tetap. Nggak ada perintah buat ngejalanin kode yang ditulis agent, dan tiap perintah dicek dua kali, di server MCP dan di ekstensi.",
                     "Isi kolom password, kode OTP, dan nomor kartu disembunyiin waktu agent baca halaman.",
-                    "Semua aksi tercatat di Agent activity, dan satu saklar matiin semuanya.",
+                    "Aksi terakhir kelihatan di menu Harbor di toolbar, dan satu saklar matiin semuanya.",
                 ],
             },
             {
                 h2: "Yang nggak bisa dijamin",
                 p: [
-                    "Harbor nandain teks halaman sebagai data, tapi nggak ada penanda yang bisa nahan semua percobaan prompt injection. Screenshot tetap nampilin apa pun yang ada di layar. Situs terblokir yang ditempel di dalam halaman lain juga belum ikut keblokir.",
+                    "Harbor nandain teks halaman sebagai data, tapi nggak ada penanda yang bisa nahan semua percobaan prompt injection. Situs yang udah lu izinin tetap bisa berisi tulisan jahil. Screenshot nampilin apa pun yang ada di layar, termasuk isian yang disembunyiin dari teks halaman.",
                 ],
             },
             {
                 h2: "Yang perlu dilakuin sebelum mulai",
                 p: ["Lakuin lima hal ini sebelum tugas pertama."],
                 steps: [
-                    "Masukin bank, email, dan panel admin ke Blocked sites.",
-                    "Bikin profil Chrome khusus buat kerjaan agent, dengan akun seperlunya.",
-                    "Biarin approval di harness lu tetap nyala.",
+                    "Masukin bank, email, dan panel admin ke daftar blokir di menu Harbor.",
+                    "Bikin profil browser khusus buat kerjaan agent, dengan akun seperlunya.",
+                    "Pilih Always allow cuma buat situs yang memang sering dipakai agent, dan tolak situs yang nggak ada hubungannya sama tugas.",
                     "Jangan minta agent ngetik password atau data pembayaran.",
                     "Lihat tabnya waktu agent kerja di situs yang belum lu kenal.",
                 ],
@@ -283,22 +296,26 @@ export const ID: readonly Guide[] = [
             },
             {
                 q: "Lebih aman pakai browser terpisah?",
-                a: "Iya, buat kerjaan yang nggak butuh login. Browser kosong nggak punya akun yang bisa disalahgunain. Kalau butuh login, profil Chrome khusus adalah jalan tengahnya.",
+                a: "Iya, buat kerjaan yang nggak butuh login. Browser kosong nggak punya akun yang bisa disalahgunain. Kalau butuh login, profil browser khusus adalah jalan tengahnya.",
             },
             {
                 q: "Gimana cara ngehentiin agent di tengah jalan?",
-                a: 'Geser tabnya keluar dari group "Agent", atau matiin "Let agents use the browser" di Settings. Harbor langsung ngelepas tab itu.',
+                a: 'Geser tabnya keluar dari group "Agent", atau matiin "Let agents use this browser" di menu Harbor di toolbar. Harbor langsung ngelepas tab itu.',
+            },
+            {
+                q: "Kalau gw salah jawab Always allow?",
+                a: "Buka menu Harbor di toolbar. Situs dan jawabannya ada di sana dan bisa diubah.",
             },
         ],
         sources: [SOURCES.owasp, SOURCES.readme],
-        next: ["claude-code-di-chrome", "ekstensi-ai-chrome"],
+        next: ["contoh-prompt-injection", "claude-code-di-chrome", "ekstensi-ai-chrome"],
     },
     {
         slug: "cara-pasang-ekstensi-chrome-manual",
         label: "Pasang ekstensi Chrome manual",
         title: "Cara pasang ekstensi Chrome manual lewat Load unpacked",
         description:
-            "Langkah pasang ekstensi Chrome dari folder atau GitHub tanpa Chrome Web Store, cara memperbaruinya, dan solusi kalau Chrome nolak.",
+            "Langkah pasang ekstensi Chrome dari folder atau GitHub tanpa Chrome Web Store, cara memperbaruinya, versi Firefox-nya, dan solusi kalau Chrome nolak.",
         h1: "Cara pasang ekstensi Chrome secara manual",
         lead: "Buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, lalu pilih folder yang berisi file `manifest.json`. Ekstensinya langsung aktif.",
         scene: "open",
@@ -317,9 +334,16 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Contoh dengan Harbor",
                 p: [
-                    "Harbor dipasang dengan cara yang sama. Ambil kodenya, daftarin native host-nya, lalu pilih folder `extension/` di langkah Load unpacked. Bagian native host baru jalan di macOS dan Linux.",
+                    "Harbor belum ada di Chrome Web Store, jadi dipasang dengan cara yang sama. Ambil kodenya, daftarin native host-nya, lalu pilih folder `extension/` di langkah Load unpacked. Bagian native host baru jalan di macOS dan Linux. Brave, Edge, Vivaldi, dan Chromium pakai langkah yang sama di halaman ekstensinya masing-masing.",
                 ],
                 code: INSTALL,
+            },
+            {
+                h2: "Kalau pakai Firefox",
+                p: [
+                    "Harbor juga jalan di Firefox 140 ke atas sejak versi 0.8, dan dia belum ada di addons.mozilla.org. Buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, lalu pilih file `extension/manifest.json`.",
+                    "Add-on sementara hilang tiap Firefox ditutup, jadi langkah ini perlu diulang setelah restart sampai Harbor ditandatangani di addons.mozilla.org.",
+                ],
             },
             {
                 h2: "Cara memperbarui",

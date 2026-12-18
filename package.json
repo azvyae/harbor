@@ -2,13 +2,14 @@
   "name": "harbor",
   "private": true,
   "type": "module",
-  "description": "Chrome side panel for coding-agent harnesses (T3 Code, OpenCode) and browser tools for their agents",
+  "description": "Lets coding agents in any MCP harness work in your real browser",
   "license": "MIT",
   "repository": "github:azvyae/harbor",
   "scripts": {
     "test": "bun test ./test",
-    "check": "for f in extension/*.js extension/providers/*.js; do node --check \"$f\" || exit 1; done",
+    "check": "for f in extension/*.js; do node --check \"$f\" || exit 1; done",
     "build": "bun scripts/build.ts",
+    "e2e": "bun scripts/e2e.ts",
     "icons": "bun scripts/gen-icons.ts",
     "install-host": "sh host/install.sh",
     "mcp": "bun host/src/mcp-server.ts"

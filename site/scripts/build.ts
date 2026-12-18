@@ -52,7 +52,9 @@ const LLMS = `# Harbor
 
 > ${raw("en", "meta.description")}
 
-${raw("en", "hero.text")} ${raw("en", "install.needs")} ${raw("en", "install.text")}
+${raw("en", "hero.text")} ${raw("en", "allow.text")} ${raw("en", "commands.text")}
+
+${raw("en", "install.needs")} ${raw("en", "install.text")}
 
 - [Home](${ORIGIN}/en/): what it does, how it works and how to install it
 - [Source code and README](${REPO}): MIT license

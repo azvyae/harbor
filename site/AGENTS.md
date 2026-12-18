@@ -1,6 +1,6 @@
 # harbor-web · AGENTS.md
 
-The public site of Harbor, a Chrome extension (source: `azvyae/harbor`). Static pages only: no server code, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
+The public site of Harbor, a protocol and browser extension for Chrome and Firefox that lets an agent in any MCP harness work in the user's real browser (source: `azvyae/harbor`, specification in `docs/PROTOCOL.md`). Static pages only: no server code, no cookies, no analytics. Facts live in `PRODUCT.md`, the look in `DESIGN.md`.
 
 In both languages: the home page, privacy policy, data processing agreement and terms. In one language each: fifteen Indonesian and fifteen English guides.
 
@@ -12,11 +12,11 @@ In both languages: the home page, privacy policy, data processing agreement and 
 | `src/guides/`, `src/legal.ts` | The guides and the legal pages as data |
 | `src/shell.ts` | What pages share: head, menu, footer, structured data |
 | `src/page.ts`, `src/article.ts` | The home and 404 pages; the guide and legal pages |
-| `src/demo.ts`, `src/main.js` | The drawn demo, four scenes: markup of the last frame, and the GSAP timelines that play up to it. `main.js` also has the rest of the movement |
-| `src/install.ts` | Commands and harness list, as Harbor's README gives them |
+| `src/demo.ts`, `src/main.js` | The drawn demo: a terminal beside a drawn browser with the "Agent" group, in four scenes named `order`, `allow`, `open`, `take` (a guide picks one by name). Markup of the last frame, and the GSAP timelines that play up to it. `demo.ts` also draws Harbor's question about a new site, used in the hero. `main.js` has the rest of the movement |
+| `src/install.ts` | Install commands, MCP snippets and the harnesses named, as Harbor's README gives them. The command names come from `extension/protocol.js` itself |
 | `src/site.ts` | Addresses, languages, copy helpers. The version comes from the extension's manifest |
-| `src/assets/` | Fonts and images, hashed at build time. The panel images are made with `design/render-panels.mjs` |
-| `src/og/` | A share image for every page, drawn with `design/render-og.mjs`. Run it when a heading or a page changes |
+| `src/assets/` | Fonts and the icon, hashed at build time |
+| `src/og/` | A share image for every page, drawn with `design/render-og.mjs` from the hero's drawn question. Run it when a heading or a page changes |
 | `scripts/build.ts` | `render()` makes the whole site in memory; run as a script it writes `./build` |
 | `scripts/dev.ts` | Serves `render()` on :4183 with the real headers |
 
@@ -32,7 +32,8 @@ In both languages: the home page, privacy policy, data processing agreement and 
 - No em or en dashes, no colon reveals, no "bukan X, tapi Y", no stacks of short disconnected lines, no persona openings.
 - Never name an AI model or vendor in the site's own sentences. Supported harnesses may be named in a plain list, and in a guide whose search names them, with what is true about them and the source.
 - Every claim must be in Harbor's repository. No invented numbers, quotes or users.
-- Harbor is not on the Chrome Web Store. When it is, change `install.text`, `install.2.*` and the test that guards this.
+- Harbor is on neither the Chrome Web Store nor addons.mozilla.org. When it is, change `install.text`, `install.2.*`, `faq.4.*`, `faq.8.a` and the test that guards this.
+- Harbor's own words in the drawn question (`ask.*`) are English in both languages, because that is what the harness shows.
 - When Harbor's README, PRIVACY.md or version changes, check `src/install.ts`, `src/legal.ts` and the guides. A changed policy gets a new `LEGAL_DATE` in the same commit.
 
 ## Rules

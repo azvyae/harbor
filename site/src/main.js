@@ -77,8 +77,8 @@ const type = (tl, box, text, duration, at) => {
     );
 };
 
-/** The question is typed and sent. */
-const ask = (tl, part) => {
+/** The order is typed in the terminal and sent. */
+const send = (tl, part) => {
     const write = part("write");
     type(tl, write, write.dataset.text, 1.5, 0.5);
     tl.fromTo(part("send"), { scale: 1 }, { scale: 0.8, duration: 0.1, yoyo: true, repeat: 1 }, ">0.2")
@@ -96,78 +96,97 @@ const join = (tl, stage, at) =>
         )
         .from(stage.querySelector(".group"), { "--joined": 0, duration: 0.5, ease: "power2.out" }, "<");
 
+/** A new tab opens in the group, and its page comes up. */
+const arrive = (tl, tab, page, at) =>
+    tl
+        .from(
+            tab,
+            { width: 0, minWidth: 0, paddingInline: 0, opacity: 0, duration: 0.5, ease: "power3.out" },
+            at,
+        )
+        .from(page, { opacity: 0, y: 14, duration: 0.45, ease: "power2.out" }, "<0.15");
+
+/** The agent's call to one of Harbor's commands shows in the terminal. */
+const call = (tl, part, n, at) => tl.from(part("calls").children[n], { opacity: 0, duration: 0.2 }, at);
+
 const answer = (tl, part, at) =>
     tl.from(part("theirs").children, { opacity: 0, y: 6, duration: 0.25, stagger: 0.045 }, at);
 
 const SCENES = {
     order(tl, stage, part) {
         const [hand, tab, page, pay] = [part("agent"), part("tab"), part("page"), part("pay")];
-        const calls = part("calls").children;
         tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
-        ask(tl, part);
-        tl.from(calls[0], { opacity: 0, duration: 0.2 }, ">0.2");
+        send(tl, part);
+        call(tl, part, 0, ">0.2");
         join(tl, stage, "<");
-        tl.from(
-            tab,
-            { width: 0, minWidth: 0, paddingInline: 0, opacity: 0, duration: 0.5, ease: "power3.out" },
-            "<0.1",
-        )
-            .from(page, { opacity: 0, y: 14, duration: 0.45, ease: "power2.out" }, "<0.15")
-            .from(calls[1], { opacity: 0, duration: 0.2 }, ">0.2")
-            .fromTo(
-                hand,
-                { opacity: 0, x: () => stage.clientWidth * 0.5, y: () => stage.clientHeight * 0.8 },
-                { opacity: 1, duration: 0.3 },
-                "<",
-            );
+        arrive(tl, tab, page, "<0.1");
+        call(tl, part, 1, ">0.2");
+        tl.fromTo(
+            hand,
+            { opacity: 0, x: () => stage.clientWidth * 0.7, y: () => stage.clientHeight * 0.8 },
+            { opacity: 1, duration: 0.3 },
+            "<",
+        );
         go(tl, stage, hand, pay, ">", 0.5);
-        tl.from(calls[2], { opacity: 0, duration: 0.2 }, ">");
+        call(tl, part, 2, ">");
         click(tl, hand);
         tl.set(pay, { textContent: pay.dataset.after })
             .to(pay, { backgroundColor: "#0f7a46", duration: 0.25 }, "<")
             .from(pay, { scale: 0.96, duration: 0.4, ease: "back.out(3)" }, "<");
         answer(tl, part, ">0.1");
     },
-    ask(tl, stage, part) {
-        const [hand, cookie, pay] = [part("agent"), part("cookie"), part("pay")];
-        tl.set(pay, { textContent: pay.dataset.before, backgroundColor: "#1f1140" }, 0);
-        tl.set(cookie, { y: () => pay.offsetTop - cookie.offsetTop - 4 }, 0);
-        ask(tl, part);
-        join(tl, stage, ">-0.2");
+    allow(tl, stage, part) {
+        const [hand, tab, page, asked, pick] = [
+            part("user"),
+            part("tab"),
+            part("page"),
+            part("question"),
+            part("session"),
+        ];
+        // The answer is not picked yet: it looks like the other two.
+        tl.set(
+            pick,
+            { backgroundColor: "rgba(201, 178, 255, 0)", borderColor: "#4b3a76", color: "#e6dbff" },
+            0,
+        );
+        send(tl, part);
+        call(tl, part, 0, ">0.2");
+        tl.from(asked, { opacity: 0, y: 14, duration: 0.45, ease: "power3.out" }, ">0.3");
         tl.fromTo(
             hand,
-            { opacity: 0, x: () => stage.clientWidth * 0.3, y: 90 },
+            { opacity: 0, x: () => stage.clientWidth * 0.3, y: () => stage.clientHeight * 0.95 },
             { opacity: 1, duration: 0.3 },
-            ">0.1",
+            ">0.3",
         );
-        go(tl, stage, hand, pay, ">", 0.4);
-        tl.to(cookie, { y: 0, duration: 0.7, ease: "power3.inOut" }, ">0.35");
+        go(tl, stage, hand, pick, ">", 0.3, 0.6);
         click(tl, hand);
-        tl.set(pay, { textContent: pay.dataset.after })
-            .to(pay, { backgroundColor: "#0f7a46", duration: 0.25 }, "<")
-            .from(pay, { scale: 0.96, duration: 0.4, ease: "back.out(3)" }, "<");
+        tl.to(
+            pick,
+            { backgroundColor: "#c9b2ff", borderColor: "#c9b2ff", color: "#1f1140", duration: 0.2 },
+            "<",
+        ).to(hand, { opacity: 0, duration: 0.3 }, ">0.3");
+        join(tl, stage, "<");
+        arrive(tl, tab, page, "<0.1");
+        call(tl, part, 1, ">0.2");
         answer(tl, part, ">0.1");
     },
     open(tl, stage, part) {
         const [hand, tab, page, found] = [part("agent"), part("tab"), part("page"), part("found")];
         const first = tab.previousElementSibling;
         tl.set(first, { backgroundColor: "#fff" }, 0);
-        ask(tl, part);
+        send(tl, part);
         join(tl, stage, ">-0.2");
-        tl.set(first, { backgroundColor: "#fff0" }, ">0.3");
-        tl.from(
-            tab,
-            { width: 0, minWidth: 0, paddingInline: 0, opacity: 0, duration: 0.5, ease: "power3.out" },
-            ">",
-        )
-            .from(page, { opacity: 0, y: 14, duration: 0.45, ease: "power2.out" }, "<0.15")
-            .fromTo(
-                hand,
-                { opacity: 0, x: () => stage.clientWidth * 0.1, y: 80 },
-                { opacity: 1, duration: 0.3 },
-                "<",
-            );
-        go(tl, stage, hand, found, ">", 0.7, 0.8);
+        call(tl, part, 0, ">0.1");
+        tl.set(first, { backgroundColor: "#fff0" }, ">0.2");
+        arrive(tl, tab, page, ">");
+        tl.fromTo(
+            hand,
+            { opacity: 0, x: () => stage.clientWidth * 0.6, y: 80 },
+            { opacity: 1, duration: 0.3 },
+            "<",
+        );
+        call(tl, part, 1, ">0.1");
+        go(tl, stage, hand, found, "<", 0.7, 0.8);
         tl.from(found, { backgroundSize: "0% 100%", duration: 0.7, ease: "power1.inOut" }, ">-0.1");
         answer(tl, part, ">0.1");
     },
@@ -178,12 +197,14 @@ const SCENES = {
         for (const field of fields) tl.set(field, { textContent: "" }, 0);
         // The tab starts inside the group: next to its neighbour, under the same line.
         tl.set(tab, { "--in": 1, x: -8 }, 0);
-        ask(tl, part);
+        send(tl, part);
+        call(tl, part, 0, ">0.2");
+        call(tl, part, 1, ">0.3");
         tl.fromTo(
             agent,
-            { opacity: 0, x: () => stage.clientWidth * 0.3, y: 90 },
+            { opacity: 0, x: () => stage.clientWidth * 0.6, y: 90 },
             { opacity: 1, duration: 0.3 },
-            ">0.1",
+            "<",
         );
         for (const field of fields) {
             go(tl, stage, agent, field.parentElement, ">", 0.75, 0.75);
@@ -192,7 +213,7 @@ const SCENES = {
         go(tl, stage, agent, all(stage, ".field")[2], ">", 0.75, 0.75);
         tl.fromTo(
             user,
-            { opacity: 0, x: () => stage.clientWidth * 0.5, y: () => stage.clientHeight * 0.6 },
+            { opacity: 0, x: () => stage.clientWidth * 0.8, y: () => stage.clientHeight * 0.6 },
             { opacity: 1, duration: 0.2 },
             "<",
         );
@@ -312,14 +333,6 @@ function scroll() {
             ease: "power3.out",
             stagger: 0.16,
             scrollTrigger: when(harbour),
-        });
-    for (const panel of all(document, ".leg:not(.hero) .panel"))
-        gsap.from(panel, {
-            y: 50,
-            opacity: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: when(panel, "top 90%"),
         });
 }
 

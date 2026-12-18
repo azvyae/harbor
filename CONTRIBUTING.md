@@ -1,10 +1,10 @@
 # Contributing
 
-Thanks for helping! Issues and pull requests are welcome.
+Thanks for helping! Issues and pull requests are welcome. Read [docs/PROTOCOL.md](docs/PROTOCOL.md) first.
 
-- **Setup:** install [Bun](https://bun.sh), run `./host/install.sh`, and load `extension/` unpacked in Chrome.
-- **Before a PR:** run `bun test` and `bun run check`. Keep the extension dependency-free plain JavaScript (no bundler), so the store package is the reviewed source.
-- **New harness:** add a provider in `extension/providers/` (see `common.js` for the interface) and a test like `test/opencode.test.ts`.
-- **New browser tool:** declare it in `host/src/tools.ts` and implement it in `extension/background.js`. It must respect the "Agent" tab group scope and the browser-control switch.
+- **Setup:** install [Bun](https://bun.sh), run `./host/install.sh`, and load `extension/` unpacked in a Chrome-family browser, or as a temporary add-on in Firefox (`about:debugging` → This Firefox → Load Temporary Add-on → `extension/manifest.json`).
+- **Before a PR:** run `bun test` and `bun run check`, and `bun run e2e` if you touched the extension and have a Chromium. Keep the extension dependency-free plain JavaScript (no bundler), so the store package is the reviewed source.
+- **New command:** declare it in `extension/protocol.js` with its schema and its checks in `validate`, and implement it in `extension/background.js`. It must stay inside the "Agent" tab group, stop when "Let agents use this browser" is off, and pass the site gate before and after it acts. Add a test for its validation and its behaviour.
+- **Both browsers:** Firefox 140+ must keep working. Chrome-only APIs such as `chrome.debugger` need a Firefox path, or a clear error when there is none.
 - **Permissions:** don't add a manifest permission without a store justification in `store/listing.md`. Prefer optional permissions requested at the moment of use.
-- **No remote code:** don't load or `eval` code fetched at runtime in the extension.
+- **No remote code, no eval:** don't load code fetched at runtime, and never add a command that runs code an agent wrote. Page scripts ship in the extension and run in its isolated world.

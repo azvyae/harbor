@@ -1,4 +1,4 @@
-/* Harbor: a harbour basin seen from above. Water on the left, the quay (the side panel's side) on the right. */
+/* Harbor: a harbour basin seen from above. Water on the left, the quay on the right, where the agent's side ties up. */
 
 @font-face {
     font-family: "REM";
@@ -217,23 +217,65 @@ code {
     background: linear-gradient(90deg, var(--coping) var(--coping-w), var(--quay) var(--coping-w));
 }
 
-.quay > .panel,
+.quay > .asked,
 .quay > .notice,
+.quay > .commands,
 .quay > .harbour {
     position: sticky;
     top: 104px;
 }
 
-.panel {
-    display: block;
-    width: 100%;
+/* Harbor's question about a new site, drawn as a harness shows it. */
+.asked {
     max-width: 360px;
-    height: auto;
+    margin: 0;
+}
+
+.asked figcaption {
+    margin-top: 14px;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.question {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
     border-radius: 18px;
-    background: #fff;
+    background: var(--foam);
     box-shadow:
         0 2px 4px rgb(60 20 130 / 0.08),
         0 18px 40px -12px rgb(60 20 130 / 0.28);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+}
+
+.ask-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+}
+
+.ask-head img {
+    border-radius: 6px;
+}
+
+.choices {
+    display: grid;
+    gap: 8px;
+}
+
+.choices span {
+    padding: 9px 14px;
+    border: 1.5px solid var(--coping);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.choices span:first-child {
+    border-color: var(--brand);
+    color: var(--deep);
 }
 
 .lead {
@@ -675,9 +717,48 @@ footer .brand img {
 }
 
 .harness {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.harness li {
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: var(--foam);
+    font-weight: 700;
+}
+
+.harness li:last-child {
+    background: none;
+    font-weight: 600;
+}
+
+/* ---------- commands and editors ---------- */
+
+.commands h3 {
+    margin-bottom: 14px;
+}
+
+.commands ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 360px;
+}
+
+.commands code {
+    display: block;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--foam);
+    color: var(--deep);
+    font-size: 0.875rem;
+}
+
+.prose {
     display: grid;
-    gap: 14px;
-    margin-top: 96px;
+    gap: 18px;
 }
 
 table {
@@ -826,7 +907,7 @@ tbody th {
 }
 
 .demo:has([value="order"]:checked) [data-scene="order"],
-.demo:has([value="ask"]:checked) [data-scene="ask"],
+.demo:has([value="allow"]:checked) [data-scene="allow"],
 .demo:has([value="open"]:checked) [data-scene="open"],
 .demo:has([value="take"]:checked) [data-scene="take"] {
     display: block;
@@ -859,14 +940,19 @@ figcaption {
     cursor: pointer;
 }
 
+/* Two windows on a desk: the harness where the order is given, and the browser with the "Agent" group. */
 .browser {
     --line: #e4e4e7;
-    --soft: #f4f4f5;
     --grey: #5f5f69;
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 22px;
+    height: 540px;
     overflow: hidden;
+    padding: 26px;
     border-radius: 18px;
-    background: var(--foam);
+    background: var(--shallow);
     color: #18181b;
     box-shadow:
         0 0 0 1.5px var(--coping),
@@ -943,8 +1029,7 @@ figcaption {
     background: var(--foam);
 }
 
-.tab .icon,
-.side-panel .icon {
+.tab .icon {
     width: 16px;
     height: 16px;
 }
@@ -963,12 +1048,6 @@ figcaption {
     left: -10px;
     opacity: var(--in);
     transform: none;
-}
-
-.view {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    height: 430px;
 }
 
 .web {
@@ -990,43 +1069,6 @@ figcaption {
     font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.02em;
-}
-
-.shop {
-    padding-top: 82px;
-}
-
-.cookie {
-    position: absolute;
-    z-index: 1;
-    top: 14px;
-    right: 14px;
-    left: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 56px;
-    padding: 8px 10px 8px 18px;
-    border-radius: 12px;
-    background: #26262b;
-    color: #fff;
-    font-size: 0.875rem;
-}
-
-.cookie b {
-    padding: 6px 14px;
-    border-radius: 8px;
-    background: #fff;
-    color: #18181b;
-}
-
-.line {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--line);
 }
 
 .pay {
@@ -1079,16 +1121,6 @@ figcaption {
     color: #18181b;
     font-size: 0.9375rem;
     font-weight: 500;
-}
-
-/* The "order" scene is two windows on a desk: a terminal, and Chrome without the side panel. */
-[data-scene="order"] .browser {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-    gap: 22px;
-    height: 482px;
-    padding: 26px;
-    background: var(--shallow);
 }
 
 .window,
@@ -1188,30 +1220,6 @@ figcaption {
     padding-inline: 26px;
 }
 
-.side-panel {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border-left: 1px solid var(--line);
-    font-size: 0.875rem;
-}
-
-.panel-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 14px 16px 10px;
-}
-
-.panel-bar span {
-    flex: 1;
-}
-
-.panel-bar .icon:not(:nth-child(2)) {
-    margin-left: 10px;
-    color: var(--grey);
-}
-
 .talk {
     flex: 1;
     display: grid;
@@ -1221,57 +1229,47 @@ figcaption {
     padding: 8px 16px;
 }
 
-.mine {
-    justify-self: end;
-    max-width: 88%;
-    padding: 8px 12px;
-    border-radius: 14px;
-    background: var(--soft);
-}
-
 .theirs span {
     display: inline-block;
 }
 
-.theirs code {
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: var(--soft);
+/* The question as the terminal shows it. The answer picked is filled in. */
+.term .question {
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
+    font-size: inherit;
 }
 
-.write {
-    margin: 8px;
-    padding: 8px 8px 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
+.term .question b {
+    color: var(--foam);
 }
 
-.write [data-write] {
-    min-height: 42px;
+.term .ask-head {
+    color: var(--buoy);
 }
 
-.write [data-write]:empty::before {
-    content: "Message";
-    color: var(--grey);
-}
-
-.tools {
+.term .choices {
     display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--grey);
-    font-size: 0.75rem;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-.tools b {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    margin-left: auto;
-    border-radius: 50%;
-    background: #18181b;
-    color: #fff;
+.term .choices span {
+    padding: 3px 10px;
+    border-color: var(--ink-soft);
+    border-radius: 8px;
+    color: var(--foam-soft);
+    font-weight: 500;
+}
+
+.term .picked [data-session] {
+    border-color: var(--shoal);
+    background: var(--shoal);
+    color: var(--ink);
 }
 
 .hand {
@@ -1309,8 +1307,13 @@ figcaption {
 
 /* ---------- from the terminal ---------- */
 
-#remote .water {
+#remote .water,
+#allow .water {
     padding-right: clamp(32px, 4.5vw, 80px);
+}
+
+#allow .watch {
+    padding-right: 0;
 }
 
 #remote .code {
@@ -1869,8 +1872,9 @@ footer li a {
         background: linear-gradient(var(--coping) var(--coping-w), var(--quay) var(--coping-w));
     }
 
-    .quay > .panel,
+    .quay > .asked,
     .quay > .notice,
+    .quay > .commands,
     .quay > .harbour {
         position: static;
         margin-inline: auto;
@@ -1926,7 +1930,8 @@ footer li a {
         padding-right: 0;
     }
 
-    #remote .water {
+    #remote .water,
+    #allow .water {
         padding-right: var(--edge);
     }
 
@@ -1943,9 +1948,16 @@ footer li a {
         border-right: 12px solid var(--coping);
     }
 
-    .harness,
     .connect {
         margin-top: 72px;
+    }
+
+    .browser {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 320px;
+        gap: 14px;
+        height: auto;
+        padding: 14px;
     }
 
     .land {
@@ -2015,32 +2027,9 @@ footer li a {
         padding-block: 72px;
     }
 
-    .view {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 310px 300px;
-        height: auto;
-    }
-
-    [data-scene="order"] .browser {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 340px 320px;
-        gap: 14px;
-        height: auto;
-        padding: 14px;
-    }
-
-    .side-panel {
-        border-top: 1px solid var(--line);
-        border-left: 0;
-    }
-
     .sheet {
         gap: 10px;
         padding: 22px 20px;
-    }
-
-    .shop {
-        padding-top: 78px;
     }
 
     .sheet .h {

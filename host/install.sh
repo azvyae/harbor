@@ -1,7 +1,8 @@
 #!/bin/sh
 # One-time setup: register the native messaging host so the Harbor
-# extension can start it. Nothing runs in the background: Chrome starts the host
-# while the extension is open and stops it with Chrome.
+# extension can start it, in Chrome-family browsers and in Firefox. Nothing runs
+# in the background: the browser starts the host while the extension is open and
+# stops it with the browser.
 #
 #   ./host/install.sh                 allow the Web Store build and a local unpacked build
 #   ./host/install.sh <extension-id>  also allow another extension id
@@ -15,11 +16,16 @@ case "$(uname -s)" in
     support="$HOME/Library/Application Support"
     # "_" stands for a space in folder names.
     browsers="Google/Chrome Google/Chrome_Beta Google/Chrome_Canary Chromium BraveSoftware/Brave-Browser Microsoft_Edge Vivaldi"
-    data_dir="$support/harbor" ;;
+    data_dir="$support/harbor"
+    # Firefox: "folder that must exist|folder for the host manifest".
+    firefox_homes="$HOME/Library/Application Support/Mozilla|$HOME/Library/Application Support/Mozilla/NativeMessagingHosts" ;;
   Linux)
     support="${XDG_CONFIG_HOME:-$HOME/.config}"
     browsers="google-chrome google-chrome-beta google-chrome-unstable chromium BraveSoftware/Brave-Browser microsoft-edge vivaldi"
-    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/harbor" ;;
+    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/harbor"
+    firefox_homes="$HOME/.mozilla|$HOME/.mozilla/native-messaging-hosts
+$HOME/snap/firefox/common/.mozilla|$HOME/snap/firefox/common/.mozilla/native-messaging-hosts
+$HOME/.var/app/org.mozilla.firefox/.mozilla|$HOME/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts" ;;
   *)
     echo "Unsupported OS. On Windows, register host manifest with the registry (see README)." >&2
     exit 1 ;;
@@ -27,6 +33,7 @@ esac
 
 if [ "${1:-}" = "--uninstall" ]; then
   for b in $browsers; do rm -f "$support/$(printf '%s' "$b" | tr _ ' ')/NativeMessagingHosts/$name.json"; done
+  printf '%s\n' "$firefox_homes" | while IFS='|' read -r home hosts; do rm -f "$hosts/$name.json"; done
   rm -rf "$data_dir"
   echo "Removed the Harbor native host."
   exit 0
@@ -48,12 +55,8 @@ origins=$(printf '%s\n' $ids | sed 's#.*#"chrome-extension://&/"#' | paste -sd, 
 launcher="$data_dir/native-host"
 mkdir -p "$data_dir"
 chmod 700 "$data_dir" # holds the sockets agents connect to
-# Chrome starts the host with a bare PATH; keep yours so it finds herdr, amp and claude.
-path_q=$(printf '%s' "$PATH" | sed "s/'/'\\\\''/g")
 cat > "$launcher" <<EOF
 #!/bin/sh
-PATH='$path_q':"\$PATH"
-export PATH
 exec "$bun" "$dir/src/native-host.ts" "\$@"
 EOF
 chmod 755 "$launcher"
@@ -80,6 +83,22 @@ for b in $browsers; do
   installed="$installed $b"
 done
 
-echo "Allowed extension ids: $(printf '%s ' $ids)"
-echo "Native host registered for:${installed:- (no Chromium browsers found)}"
-echo "Reload the extension in chrome://extensions to connect."
+# Firefox names the add-on by its id instead of an origin.
+firefox_manifest="{
+  \"name\": \"$name\",
+  \"description\": \"Harbor native host\",
+  \"path\": \"$launcher\",
+  \"type\": \"stdio\",
+  \"allowed_extensions\": [\"harbor@azvya.dev\"]
+}"
+firefox=$(printf '%s\n' "$firefox_homes" | while IFS='|' read -r home hosts; do
+  [ -d "$home" ] || continue
+  mkdir -p "$hosts"
+  printf '%s\n' "$firefox_manifest" > "$hosts/$name.json"
+  printf ' %s' "$hosts"
+done)
+if [ -n "$firefox" ]; then installed="$installed Firefox"; fi
+
+echo "Allowed extension ids: $(printf '%s ' $ids) harbor@azvya.dev"
+echo "Native host registered for:${installed:- (no Chromium browser or Firefox found)}"
+echo "Reload the Harbor extension (chrome://extensions, or about:debugging in Firefox) to connect."

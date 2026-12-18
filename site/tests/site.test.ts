@@ -84,8 +84,12 @@ describe("pages", () => {
                 "demo",
                 "remote",
                 "how",
+                "allow",
+                "commands",
+                "editors",
                 "reach",
                 "profiles",
+                "harnesses",
                 "install",
                 "faq",
                 "privacy",
@@ -96,8 +100,11 @@ describe("pages", () => {
             expect(page).toContain(
                 "git clone https://github.com/azvyae/harbor\ncd harbor\n./host/install.sh",
             );
-            for (const scene of ["order", "ask", "open", "take"] as const)
+            for (const scene of ["order", "allow", "open", "take"] as const) {
                 expect(page).toContain(`value="${scene}"`);
+                expect(page).toContain(`data-scene="${scene}"`);
+            }
+            expect(page).not.toContain(`class="side-panel"`);
         }
     });
 
@@ -227,6 +234,16 @@ describe("copy", () => {
         for (const line of lines) {
             expect(line).not.toMatch(/[–—]/);
             expect(line).not.toMatch(/:\s/);
+        }
+    });
+
+    test("the home page names every command of the protocol, and no javascript tool", async () => {
+        const { TOOLS } = await import("../../extension/protocol.js");
+        for (const lang of LANGS) {
+            const page = read(HOME[lang]);
+            for (const { name } of TOOLS as { name: string }[])
+                expect(page).toContain(`<code>${name}</code>`);
+            expect(page).not.toContain("<code>javascript</code>");
         }
     });
 

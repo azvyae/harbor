@@ -1,11 +1,11 @@
 {
     "meta.title": {
-        "id": "Harbor, biar coding agent lu pakai Chrome asli lu",
-        "en": "Harbor, let your coding agent use your real Chrome"
+        "id": "Harbor, suruh agent lu kerja di browser asli lu",
+        "en": "Harbor, put your agent to work in your real browser"
     },
     "meta.description": {
-        "id": "Suruh Chrome asli lu dari T3 Code, terminal, atau side panel. Ekstensi open source, dan agent cuma bisa lihat tab di group \"Agent\".",
-        "en": "Order your real Chrome around from T3 Code, a terminal or the side panel. An open-source extension where agents only see tabs in the \"Agent\" group."
+        "id": "Protokol dan ekstensi open source buat Chrome dan Firefox. Kasih perintah dari harness MCP mana pun, agent kerja di browser asli lu setelah lu izinin situsnya.",
+        "en": "An open-source protocol and extension for Chrome and Firefox. Order your agent from any MCP harness, and it works in your real browser on the sites you allow."
     },
     "skip": {
         "id": "Langsung ke isi",
@@ -24,16 +24,40 @@
         "en": "Install"
     },
     "hero.title": {
-        "id": "Suruh coding agent lu kerja di Chrome asli lu.",
-        "en": "Put your coding agent to work in your real Chrome."
+        "id": "Suruh agent lu kerja di browser asli lu, langsung dari harness yang udah lu pakai.",
+        "en": "Put your agent to work in your real browser, from the harness you already use."
     },
     "hero.text": {
-        "id": "Kasih perintah dari T3 Code, terminal, atau side panel Chrome. Lewat Harbor, agent lu bisa buka tab, baca, ngeklik, dan ngetik di browser yang akunnya udah lu login-in. Yang kelihatan cuma tab di group \"Agent\".",
-        "en": "Give the order from T3 Code, a terminal or Chrome's side panel. Harbor lets your agent open tabs, read, click and type in the browser you are already signed in to. All it can see are the tabs in the \"Agent\" group."
+        "id": "Kasih perintah dari T3 Code, terminal, atau klien MCP lain. Agent lu bisa buka tab, baca, ngeklik, dan ngetik di browser yang akunnya udah lu login-in. Harbor nanya dulu ke lu tiap ada situs baru, dan agent cuma bisa lihat tab di group \"Agent\".",
+        "en": "Give the order in T3 Code, a terminal or any other MCP client. Your agent opens tabs, reads, clicks and types in the browser you are already signed in to. Harbor asks you before it uses a new site, and the agent only sees tabs in the \"Agent\" group."
     },
     "hero.primary": {
         "id": "Cara pasang",
         "en": "Install from source"
+    },
+    "hero.free": {
+        "id": "Gratis dan open source buat macOS dan Linux, di Chrome dan Firefox.",
+        "en": "Free and open source, for macOS and Linux, in Chrome and Firefox."
+    },
+    "ask.question": {
+        "id": "The agent wants to use {site} in the Chrome profile \"Work\".",
+        "en": "The agent wants to use {site} in the Chrome profile \"Work\"."
+    },
+    "ask.session": {
+        "id": "Allow until the browser closes",
+        "en": "Allow until the browser closes"
+    },
+    "ask.always": {
+        "id": "Always allow",
+        "en": "Always allow"
+    },
+    "ask.reject": {
+        "id": "Reject",
+        "en": "Reject"
+    },
+    "ask.caption": {
+        "id": "Ilustrasi. Pertanyaan yang muncul di harness lu sebelum agent pakai situs baru.",
+        "en": "Illustration. The question your harness shows before an agent uses a new site."
     },
     "demo.hint": {
         "id": "Klik tab di bawah buat masukin atau keluarin dari group \"Agent\".",
@@ -67,257 +91,9 @@
         "id": "Group \"Agent\" lagi kosong. Agent nggak bisa lihat tab mana pun.",
         "en": "The \"Agent\" group is empty. The agent can't see any tabs."
     },
-    "how.title": {
-        "id": "Cara kerja",
-        "en": "How it works"
-    },
-    "how.text": {
-        "id": "Nggak ada server Harbor di tengah. Native host-nya dinyalain Chrome dan ikut mati waktu Chrome ditutup.",
-        "en": "There is no Harbor server in between. Chrome starts the native host and stops it when Chrome closes."
-    },
-    "how.1.title": {
-        "id": "Panel di sebelah tab",
-        "en": "A panel beside your tab"
-    },
-    "how.1.text": {
-        "id": "Buka panel dari tombol toolbar atau Ctrl+Shift+Y. Pilih agent dan project, lalu mulai chat baru atau lanjutin yang lama. File bisa ditempel, di-drag, atau dipilih lewat klip.",
-        "en": "Open the panel from the toolbar button or Ctrl+Shift+Y. Pick an agent and a project, then start a chat or continue an old one. Files can be pasted, dropped or picked with the clip."
-    },
-    "how.2.title": {
-        "id": "Halamannya ikut terkirim",
-        "en": "The page comes along"
-    },
-    "how.2.text": {
-        "id": "Tiap pesan bawa alamat, judul, dan teks yang lagi lu pilih di halaman itu. Tabnya masuk group \"Agent\". Chrome minta izin sekali aja di awal.",
-        "en": "Each message carries the address, title and selected text of the page you are on, and its tab joins the \"Agent\" group. Chrome asks for access once, at the start."
-    },
-    "how.3.title": {
-        "id": "Agent jalan di komputer lu",
-        "en": "The agent runs on your computer"
-    },
-    "how.3.text": {
-        "id": "Panel ngobrol sama harness yang lu pasang sendiri. Waktu agent butuh browser, dia manggil tool lewat MCP, dan native host kecil nerusin perintahnya ke ekstensi.",
-        "en": "The panel talks to the harness you installed yourself. When the agent needs the browser it calls a tool over MCP, and a small native host passes the call to the extension."
-    },
-    "how.4.title": {
-        "id": "Semua aksi tercatat",
-        "en": "Every action is listed"
-    },
-    "how.4.text": {
-        "id": "Selama agent ngeklik dan ngetik, Chrome nampilin bar \"started debugging this browser\". Daftar aksinya ada di Settings, bagian Agent activity.",
-        "en": "While an agent clicks and types, Chrome shows its \"started debugging this browser\" bar. The list of actions is in Settings, under Agent activity."
-    },
-    "harness.title": {
-        "id": "Harness yang didukung",
-        "en": "Supported harnesses"
-    },
-    "harness.text": {
-        "id": "Pilih harness yang udah lu pakai buat chat di side panel, tool browser lewat MCP, atau dua-duanya.",
-        "en": "Use the harness you already run for side panel chat, MCP browser tools, or both."
-    },
-    "harness.col.name": {
-        "id": "Harness",
-        "en": "Harness"
-    },
-    "harness.col.chat": {
-        "id": "Chat di side panel",
-        "en": "Side panel chat"
-    },
-    "harness.col.tools": {
-        "id": "Tool browser",
-        "en": "Browser tools"
-    },
-    "harness.yes": {
-        "id": "Ya",
-        "en": "Yes"
-    },
-    "harness.other": {
-        "id": "Codex dan klien MCP lain",
-        "en": "Codex and other MCP clients"
-    },
-    "harness.viaherdr": {
-        "id": "Lewat herdr",
-        "en": "Via herdr"
-    },
-    "harness.note": {
-        "id": "Harbor adalah proyek independen, nggak berafiliasi atau didukung oleh pembuat harness mana pun.",
-        "en": "Harbor is an independent project and is not affiliated with or endorsed by any harness maker."
-    },
-    "reach.title": {
-        "id": "Batas akses agent",
-        "en": "What the agent can reach"
-    },
-    "reach.text": {
-        "id": "Batasnya satu tab group Chrome bernama \"Agent\". Isinya tab yang dibuka agent sendiri dan tab tempat lu ngirim pesan.",
-        "en": "The boundary is one Chrome tab group named \"Agent\". It holds the tabs the agent opened and the tabs you sent a message from."
-    },
-    "can.title": {
-        "id": "Yang bisa dilakuin agent di dalam group",
-        "en": "What it can do in the group"
-    },
-    "can.1": {
-        "id": "Buka tab baru, tutup tab, dan pindah ke alamat lain.",
-        "en": "Open tabs, close tabs, and navigate to URLs."
-    },
-    "can.2": {
-        "id": "Baca isi halaman, cari elemen, dan ambil screenshot.",
-        "en": "Read pages, find elements, and take screenshots."
-    },
-    "can.3": {
-        "id": "Klik, ketik, tekan tombol keyboard, scroll, dan tunggu halaman siap.",
-        "en": "Click, type, press keys, scroll, and wait."
-    },
-    "can.4": {
-        "id": "Pindah profil Chrome kalau lu pasang Harbor di beberapa profil.",
-        "en": "Switch Chrome profiles, if you use Harbor in several."
-    },
-    "cannot.title": {
-        "id": "Yang nggak bisa disentuh",
-        "en": "What stays out of reach"
-    },
-    "cannot.1": {
-        "id": "Tab di luar group \"Agent\".",
-        "en": "Tabs outside the \"Agent\" group."
-    },
-    "cannot.2": {
-        "id": "Situs yang lu tulis di Blocked sites, misalnya bank dan email. Situs yang ditempel di dalam halaman lain belum ikut keblokir.",
-        "en": "Sites you list under Blocked sites, such as your bank and mail. A blocked site embedded in another page isn't covered yet."
-    },
-    "cannot.3": {
-        "id": "File di disk lu. Agent cuma bisa buka halaman web.",
-        "en": "Files on your disk. The browser tools open web pages only."
-    },
-    "cannot.4": {
-        "id": "Password, kode OTP, dan nomor kartu disembunyiin waktu agent baca halaman. Screenshot tetap nampilin apa yang kelihatan di layar.",
-        "en": "Passwords, one-time codes and card numbers are hidden when it reads a page. A screenshot still shows what is on screen."
-    },
-    "reach.watch": {
-        "id": "Mau berhenti? Geser tabnya keluar dari group, atau matiin \"Let agents use the browser\" di Settings. Tool `javascript` tetap mati sampai lu nyalain sendiri. Halaman web bisa nyoba ngasih perintah ke agent lu, jadi biarin approval di harness tetap nyala.",
-        "en": "To stop it, drag the tab out of the group or turn off \"Let agents use the browser\" in Settings. The `javascript` tool stays off until you turn it on. A web page can try to give your agent orders, so keep approvals on in your harness."
-    },
-    "install.title": {
-        "id": "Pasang dari source",
-        "en": "Install from source"
-    },
-    "install.text": {
-        "id": "Harbor belum ada di Chrome Web Store, jadi pasang langsung dari source code.",
-        "en": "Harbor isn't on the Chrome Web Store yet, so you install it directly from source."
-    },
-    "install.1.title": {
-        "id": "Clone repo dan daftarkan native host",
-        "en": "Clone and register the native host"
-    },
-    "install.1.text": {
-        "id": "Clone repo Harbor lalu jalankan `./host/install.sh` sekali aja. Script ini nulis file JSON kecil supaya Chrome kenal sama native host-nya.",
-        "en": "Clone the Harbor repo and run `./host/install.sh` once. It writes a small JSON file so Chrome recognizes the native host."
-    },
-    "install.2.title": {
-        "id": "Muat ekstensi di Chrome",
-        "en": "Load the extension in Chrome"
-    },
-    "install.2.text": {
-        "id": "Buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, terus pilih folder `extension/`.",
-        "en": "Open `chrome://extensions`, turn on Developer mode, click Load unpacked, and select the `extension/` folder."
-    },
-    "install.3.title": {
-        "id": "Pilih agent di side panel",
-        "en": "Pick your agent in the side panel"
-    },
-    "install.3.text": {
-        "id": "Buka side panel dan pilih agent yang mau lu pakai. T3 Code minta kode dari `t3 auth pairing create`, OpenCode versi 1 perlu `opencode serve --port 4096`.",
-        "en": "Open the side panel and choose an agent. T3 Code asks for a code from `t3 auth pairing create`, and OpenCode 1 needs `opencode serve --port 4096`."
-    },
-    "install.4.title": {
-        "id": "Setujui sekali di layar pertama",
-        "en": "Agree once on the first screen"
-    },
-    "install.4.text": {
-        "id": "Harbor jelasin apa yang dikirim, lalu Chrome minta izin akses situs satu kali. Tanpa izin itu, agent cuma nerima pesan lu.",
-        "en": "Harbor explains what is sent, then Chrome asks for site access one time. Without it, agents get your messages only."
-    },
-    "connect.title": {
-        "id": "Daftarkan tool browser ke harness",
-        "en": "Connect browser tools to your harness"
-    },
-    "connect.text": {
-        "id": "Tool browser didaftarkan di harness sebagai server MCP. Ganti `/path/to/harbor` dengan path absolut ke folder Harbor di komputer lu.",
-        "en": "Browser tools register with your harness as an MCP server. Replace `/path/to/harbor` with the absolute path to your Harbor folder."
-    },
-    "copy": {
-        "id": "Salin",
-        "en": "Copy"
-    },
-    "copied": {
-        "id": "Tersalin",
-        "en": "Copied"
-    },
-    "privacy.title": {
-        "id": "Data lu tetap urusan lu",
-        "en": "Your data stays yours"
-    },
-    "privacy.text": {
-        "id": "Harbor nggak punya server dan nggak pakai analytics, pelacak, atau iklan. Pesan lu cuma lewat antara panel dan harness yang lu pilih. Harness itu bisa nerusin pesan dan isi halaman ke penyedia AI yang lu atur, sesuai aturan mereka.",
-        "en": "Harbor has no servers, analytics, tracking or ads. Your messages pass between the panel and the harness you chose. That harness may send messages and page content to the AI provider you set up, under that provider's rules."
-    },
-    "shot.new": {
-        "id": "Side panel Harbor waktu mulai percakapan baru, dengan pilihan agent dan project",
-        "en": "Harbor's side panel at the start of a conversation, with the agent and project pickers"
-    },
-    "shot.settings": {
-        "id": "Pengaturan Harbor dengan saklar browser dan daftar situs yang diblokir",
-        "en": "Harbor's settings with the browser switch and the list of blocked sites"
-    },
-    "notfound.title": {
-        "id": "Halamannya nggak ketemu",
-        "en": "Page not found"
-    },
-    "notfound.text": {
-        "id": "Alamat ini nggak ada di harbor.azvya.dev, mungkin salah ketik atau udah pindah.",
-        "en": "This address doesn't exist on harbor.azvya.dev. It may have moved or has a typo."
-    },
-    "notfound.link": {
-        "id": "Balik ke halaman depan",
-        "en": "Back to home"
-    },
-    "nav.menu": {
-        "id": "Menu",
-        "en": "Menu"
-    },
-    "nav.demo": {
-        "id": "Demo",
-        "en": "Demo"
-    },
-    "nav.guides": {
-        "id": "Panduan",
-        "en": "Guides"
-    },
-    "nav.lang": {
-        "id": "Read this site in English",
-        "en": "Baca situs ini dalam bahasa Indonesia"
-    },
-    "kofi.short": {
-        "id": "Traktir kopi",
-        "en": "Buy me a coffee"
-    },
-    "kofi.long": {
-        "id": "Traktir kopi di Ko-fi",
-        "en": "Buy me a coffee on Ko-fi"
-    },
-    "hero.free": {
-        "id": "Gratis dan open source buat macOS dan Linux.",
-        "en": "Free and open source, for macOS and Linux."
-    },
-    "github": {
-        "id": "Lihat kodenya di GitHub",
-        "en": "See the code on GitHub"
-    },
-    "shot.chat": {
-        "id": "Side panel Harbor waktu agent lagi jawab pertanyaan soal halaman yang dibuka",
-        "en": "Harbor's side panel with an agent answering a question about the open page"
-    },
     "demo.title": {
-        "id": "Lihat agent kerja di tab lu",
-        "en": "Watch an agent work in your tab"
+        "id": "Lihat agent kerja di browser lu",
+        "en": "Watch an agent work in your browser"
     },
     "demo.text": {
         "id": "Empat adegan dari pemakaian sehari-hari. Pilih salah satu, animasinya jalan sendiri.",
@@ -339,29 +115,45 @@
         "id": "Ilustrasi.",
         "en": "Illustration."
     },
-    "ask.name": {
-        "id": "Tanya soal halaman",
-        "en": "Ask about a page"
+    "order.name": {
+        "id": "Suruh dari terminal",
+        "en": "Order it from a terminal"
     },
-    "ask.caption": {
-        "id": "Lu kirim pesan dari halaman checkout. Tabnya masuk group \"Agent\", lalu agent mindahin banner dan nyoba tombolnya.",
-        "en": "You send a message from the checkout page. Its tab joins the \"Agent\" group, then the agent moves the banner and tries the button."
+    "order.caption": {
+        "id": "Lu ngetik di terminal. Agent buka Google Cloud di group \"Agent\" dan nyalain API yang lu minta.",
+        "en": "You type in a terminal. The agent opens Google Cloud in the \"Agent\" group and turns on the API you asked for."
     },
-    "ask.q": {
-        "id": "Kenapa tombol bayar nggak bisa diklik?",
-        "en": "Why can't I click the pay button?"
+    "order.q": {
+        "id": "Nyalain Gmail API di project test gw.",
+        "en": "Turn on the Gmail API in my test project."
     },
-    "ask.a": {
-        "id": "Banner cookie nutupin tombolnya. Udah dipindah ke atas di `checkout.css` dan tombolnya jalan lagi.",
-        "en": "The cookie banner covered it. It now sits at the top in `checkout.css`, and the button works again."
+    "order.a": {
+        "id": "Gmail API udah nyala. Habis ini bikin OAuth client. Nama aplikasinya mau apa?",
+        "en": "The Gmail API is on. Next is the OAuth client. What should the app be called?"
+    },
+    "allow.name": {
+        "id": "Izinin situs baru",
+        "en": "Allow a new site"
+    },
+    "allow.caption": {
+        "id": "Lu minta usaha lu didaftarin di OSS. Harbor nanya di terminal apakah agent boleh pakai oss.go.id, lu izinin sampai browser ditutup, lalu tabnya kebuka di group \"Agent\".",
+        "en": "You ask for your business to be registered on OSS. Harbor asks in the terminal whether the agent may use oss.go.id, you allow it until the browser closes, and the tab opens in the \"Agent\" group."
+    },
+    "allow.q": {
+        "id": "Daftarin usaha gw di OSS.",
+        "en": "Register my business on OSS."
+    },
+    "allow.a": {
+        "id": "Halaman pendaftaran OSS udah kebuka. Usaha lu perseorangan atau badan usaha?",
+        "en": "The OSS sign-up page is open. Is your business run by an individual or by a company?"
     },
     "open.name": {
         "id": "Agent buka tab sendiri",
         "en": "Let it open a tab"
     },
     "open.caption": {
-        "id": "Agent buka dokumentasi di tab baru. Tab itu langsung masuk group yang sama, jadi lu bisa lihat apa yang dia baca.",
-        "en": "The agent opens the docs in a new tab. It joins the same group, so you can see what it reads."
+        "id": "Lu nanya di harness kenapa webhook lu ditolak. Agent buka dokumentasinya di tab baru, dan tab itu langsung masuk group \"Agent\", jadi lu bisa lihat apa yang dia baca.",
+        "en": "You ask in your harness why a webhook is refused. The agent opens the docs in a new tab, which joins the \"Agent\" group, so you can see what it reads."
     },
     "open.q": {
         "id": "Cek dokumentasinya, kenapa webhook gw ditolak?",
@@ -380,40 +172,12 @@
         "en": "The agent is filling in a form when you drag its tab out of the group. Harbor lets go of it at once."
     },
     "take.q": {
-        "id": "Isi formulir pendaftaran ini.",
-        "en": "Fill in this sign-up form."
+        "id": "Isi formulir pendaftaran di localhost:3000.",
+        "en": "Fill in the sign-up form on localhost:3000."
     },
     "take.a": {
         "id": "Tabnya udah lu keluarin dari group. Yang keisi baru nama dan email.",
         "en": "You took the tab out of the group. Only the name and email are filled in."
-    },
-    "scene.shop": {
-        "id": "Checkout",
-        "en": "Checkout"
-    },
-    "scene.cart": {
-        "id": "Keranjang",
-        "en": "Your cart"
-    },
-    "scene.item1": {
-        "id": "Kopi Gayo 250 g",
-        "en": "Gayo coffee 250 g"
-    },
-    "scene.item2": {
-        "id": "Kertas saring",
-        "en": "Paper filters"
-    },
-    "scene.pay": {
-        "id": "Bayar",
-        "en": "Pay"
-    },
-    "scene.paid": {
-        "id": "Pembayaran terbuka",
-        "en": "Payment opened"
-    },
-    "scene.cookie": {
-        "id": "Situs ini pakai cookie.",
-        "en": "This shop uses cookies."
     },
     "scene.inbox": {
         "id": "Inbox",
@@ -455,13 +219,325 @@
         "id": "Nomor telepon",
         "en": "Phone number"
     },
+    "scene.cloud": {
+        "id": "Google Cloud",
+        "en": "Google Cloud"
+    },
+    "scene.library": {
+        "id": "Library API",
+        "en": "API Library"
+    },
+    "scene.api": {
+        "id": "Gmail API",
+        "en": "Gmail API"
+    },
+    "scene.apitext": {
+        "id": "Baca dan kelola email lewat kode.",
+        "en": "Read and manage mail from your code."
+    },
+    "scene.enable": {
+        "id": "Aktifkan",
+        "en": "Enable"
+    },
+    "scene.enabled": {
+        "id": "Aktif",
+        "en": "Enabled"
+    },
+    "scene.terminal": {
+        "id": "Terminal",
+        "en": "Terminal"
+    },
+    "scene.oss": {
+        "id": "OSS",
+        "en": "OSS"
+    },
+    "scene.oss1": {
+        "id": "Pendaftaran akun",
+        "en": "Account registration"
+    },
+    "scene.oss2": {
+        "id": "Jenis pelaku usaha",
+        "en": "Business type"
+    },
+    "scene.oss3": {
+        "id": "Skala usaha",
+        "en": "Business scale"
+    },
+    "remote.title": {
+        "id": "Nyuruhnya dari harness, kerjanya di browser lu",
+        "en": "Order it in your harness, it happens in your browser"
+    },
+    "remote.text": {
+        "id": "Harbor nyambungin browser lu ke harness apa pun yang bisa MCP, misalnya T3 Code, Claude Code, Codex, atau OpenCode. Lu ngobrol sama agent di tempat lu biasa kerja, dan dia kerja di browser yang lu pakai tiap hari.",
+        "en": "Harbor connects your browser to any harness that speaks MCP, such as T3 Code, Claude Code, Codex or OpenCode. You talk to the agent where you already work, and it works in the browser you use every day."
+    },
+    "remote.1.title": {
+        "id": "Nyiapin API dan OAuth",
+        "en": "Set up APIs and OAuth"
+    },
+    "remote.1.text": {
+        "id": "Agent buka Google Cloud, nyari API-nya, nyalain, terus lanjut ngisi formulir OAuth client.",
+        "en": "The agent opens Google Cloud, finds the API, turns it on, then moves on to the OAuth client form."
+    },
+    "remote.2.title": {
+        "id": "Ngurus formulir dan dashboard",
+        "en": "Work through forms and dashboards"
+    },
+    "remote.2.text": {
+        "id": "Ngisi pendaftaran usaha, masang alamat webhook, nambah DNS record, atau ngecek log deploy, di situs yang cuma bisa diurus lewat browser.",
+        "en": "Fill in a business registration, add a webhook address, create a DNS record or check a deploy log, on sites that only work in a browser."
+    },
+    "remote.3.title": {
+        "id": "Pakai login yang udah ada",
+        "en": "Use the logins you have"
+    },
+    "remote.3.text": {
+        "id": "Ini browser yang lu pakai tiap hari, jadi situs yang udah lu login-in tetap kebuka. Kalau ada yang minta password, lu yang ngetik.",
+        "en": "This is the browser you use every day, so sites you signed in to stay signed in. If one asks for a password, you type it."
+    },
+    "remote.4.title": {
+        "id": "Tetap di satu group",
+        "en": "Stay in one group"
+    },
+    "remote.4.text": {
+        "id": "Tab yang dibuka agent masuk group \"Agent\". Lu bisa nonton, nyela, atau ngeluarin tabnya kapan aja.",
+        "en": "Every tab the agent opens joins the \"Agent\" group. Watch it, step in, or take the tab out at any time."
+    },
+    "remote.try": {
+        "id": "Coba ketik ini di harness lu",
+        "en": "Try this in your harness"
+    },
+    "remote.prompt": {
+        "id": "Pakai tool browser, buka Google Cloud Console.\nNyalain Gmail API di project test gw.\nTanya gw dulu sebelum bikin kredensial atau apa pun yang bayar.",
+        "en": "Use the browser tools and open Google Cloud Console.\nTurn on the Gmail API in my test project.\nAsk me before you create credentials or anything that costs money."
+    },
+    "remote.watch": {
+        "id": "API key yang tampil di halaman bisa kebaca sama agent dan model AI-nya. Biarin approval di harness tetap nyala, dan salin sendiri key yang penting.",
+        "en": "An API key shown on a page can be read by the agent and its AI model. Keep approvals on in your harness, and copy important keys yourself."
+    },
+    "remote.why.title": {
+        "id": "Kenapa browser asli?",
+        "en": "Why your real browser?"
+    },
+    "remote.why.text": {
+        "id": "Google bisa nolak login dari browser yang ditanam di aplikasi lain atau yang dikendaliin otomatis. Di Harbor, lu login sendiri di browser lu kayak biasa, baru agent kerja di sana.",
+        "en": "Google may stop sign-ins from browsers that are embedded in another app or controlled by automation. With Harbor you sign in yourself, in your browser as usual, and the agent works there afterwards."
+    },
+    "remote.why.link": {
+        "id": "Penjelasan dari Google",
+        "en": "Google's explanation"
+    },
+    "how.title": {
+        "id": "Cara kerja",
+        "en": "How it works"
+    },
+    "how.text": {
+        "id": "Nggak ada server Harbor di tengah. Native host-nya dinyalain browser dan ikut mati waktu browser ditutup.",
+        "en": "There is no Harbor server in between. The browser starts the native host and stops it when it closes."
+    },
+    "how.1.title": {
+        "id": "Lu kasih perintah di harness",
+        "en": "You give the order in your harness"
+    },
+    "how.1.text": {
+        "id": "Ketik kerjaannya di harness yang biasa lu pakai. Agent manggil perintah Harbor lewat MCP, dan native host kecil nerusin perintah itu ke ekstensi.",
+        "en": "Type the job in the harness you already use. The agent calls Harbor's commands over MCP, and a small native host passes them to the extension."
+    },
+    "how.2.title": {
+        "id": "Harbor nanya soal situs baru",
+        "en": "Harbor asks about a new site"
+    },
+    "how.2.text": {
+        "id": "Pertama kali agent mau pakai sebuah situs di profil browser ini, harness lu nampilin pertanyaan. Lu bisa izinin sampai browser ditutup, izinin selamanya, atau tolak.",
+        "en": "The first time the agent wants a site in this browser profile, your harness shows a question. Allow it until the browser closes, allow it always, or reject it."
+    },
+    "how.3.title": {
+        "id": "Agent kerja di group \"Agent\"",
+        "en": "The agent works in the \"Agent\" group"
+    },
+    "how.3.text": {
+        "id": "Tab yang dia buka masuk group \"Agent\", dan cuma di situ dia bisa baca, ngeklik, dan ngetik. Lu juga bisa nyerahin tab dari menu toolbar Harbor.",
+        "en": "The tabs it opens join the \"Agent\" group, and that is the only place it reads, clicks and types. You can also hand over a tab from Harbor's toolbar menu."
+    },
+    "how.4.title": {
+        "id": "Semua aksi tercatat",
+        "en": "Every action is listed"
+    },
+    "how.4.text": {
+        "id": "Menu toolbar Harbor nampilin aksi terakhir agent dan daftar situs beserta jawaban lu. Satu saklar, \"Let agents use this browser\", buat matiin semuanya.",
+        "en": "Harbor's toolbar menu shows the agent's recent actions and the sites with your answers. One switch, \"Let agents use this browser\", turns it all off."
+    },
+    "how.note": {
+        "id": "Di Chrome, bar \"started debugging this browser\" muncul selama agent ngeklik atau ngetik.",
+        "en": "In Chrome, the \"started debugging this browser\" bar shows while an agent clicks or types."
+    },
+    "allow.title": {
+        "id": "Satu pertanyaan buat tiap situs",
+        "en": "One question for each site"
+    },
+    "allow.text": {
+        "id": "Lu nggak perlu nyusun daftar situs dulu. Begitu agent mau pakai situs yang belum pernah dikasih di profil browser ini, Harbor nanya ke lu di harness, dan jawaban lu disimpan buat profil itu.",
+        "en": "You don't have to list sites before you start. When an agent wants a site it hasn't been given in this browser profile, Harbor asks you in the harness and keeps your answer for that profile."
+    },
+    "allow.1.title": {
+        "id": "Izinin sampai browser ditutup",
+        "en": "Allow until the browser closes"
+    },
+    "allow.1.text": {
+        "id": "Situsnya boleh dipakai agent selama sesi ini. Jawabannya dilupain waktu browser ditutup.",
+        "en": "The agent may use the site for this session. The answer is forgotten when the browser closes."
+    },
+    "allow.2.title": {
+        "id": "Selalu izinin",
+        "en": "Always allow"
+    },
+    "allow.2.text": {
+        "id": "Situsnya tetap boleh dipakai di profil ini, dan kelihatan di daftar situs pada menu toolbar.",
+        "en": "The site stays allowed in this profile, and it shows in the list of sites in the toolbar menu."
+    },
+    "allow.3.title": {
+        "id": "Tolak",
+        "en": "Reject"
+    },
+    "allow.3.text": {
+        "id": "Agent nggak bisa pakai situs itu sampai browser ditutup, dan dia dikasih tahu supaya nggak nyari jalan lain ke sana.",
+        "en": "The agent can't use the site until the browser closes, and it is told not to look for another way in."
+    },
+    "allow.blocked": {
+        "id": "Situs yang diblokir tetap daftar yang lu tulis sendiri, misalnya bank dan email. Harbor nggak pernah nanyain situs itu, dan agent nggak bisa nyampe ke sana.",
+        "en": "Blocked sites are still a list you write yourself, such as your bank and mail. Harbor never asks about them, and agents never reach them."
+    },
+    "allow.window": {
+        "id": "Kalau harness lu nggak bisa nampilin pertanyaan, jendela kecil Harbor kebuka di browser dengan tiga pilihan yang sama.",
+        "en": "If your harness can't show the question, a small Harbor window opens in the browser with the same three choices."
+    },
+    "commands.title": {
+        "id": "Perintahnya tetap, ada dua puluh",
+        "en": "A fixed set of twenty commands"
+    },
+    "commands.text": {
+        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Nggak ada perintah yang ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent di halaman ya cuma yang ada di daftar ini.",
+        "en": "Harbor is a protocol with a fixed list of commands. None of them runs code an agent wrote, so what an agent can do in a page is what this list says."
+    },
+    "commands.1.title": {
+        "id": "Dicek dua kali",
+        "en": "Checked twice"
+    },
+    "commands.1.text": {
+        "id": "Tiap perintah dan isinya dicek di server MCP sebelum dikirim, lalu dicek lagi di ekstensi waktu sampai.",
+        "en": "Each command and its arguments are checked in the MCP server before they leave, and again in the extension when they arrive."
+    },
+    "commands.2.title": {
+        "id": "Script bacanya ikut ekstensi",
+        "en": "The page scripts ship with Harbor"
+    },
+    "commands.2.text": {
+        "id": "Script yang baca halaman udah ada di dalam ekstensi dan jalan di isolated world miliknya, terpisah dari script halaman itu sendiri.",
+        "en": "The scripts that read a page are part of the extension and run in its isolated world, apart from the page's own scripts."
+    },
+    "commands.3.title": {
+        "id": "Satu formulir, satu panggilan",
+        "en": "A form in one call"
+    },
+    "commands.3.text": {
+        "id": "`run` ngerjain sampai 20 langkah sekaligus, jadi ngisi formulir cukup sekali bolak-balik, nggak perlu dua puluh kali.",
+        "en": "`run` does up to 20 steps in one call, so filling in a form takes one round trip instead of twenty."
+    },
+    "commands.4.title": {
+        "id": "Nunggu kalau perlu aja",
+        "en": "It waits only when it has to"
+    },
+    "commands.4.text": {
+        "id": "Habis ngeklik atau neken tombol, Harbor cuma nunggu kalau halaman beneran mulai dimuat. Halaman juga dibaca sampai ke dalam frame-nya.",
+        "en": "After a click or a key, Harbor waits only if a page load actually starts. Pages are read across their frames too."
+    },
+    "commands.list": {
+        "id": "Semua perintahnya",
+        "en": "All the commands"
+    },
+    "editors.title": {
+        "id": "Dibikin buat editor web juga",
+        "en": "Made for web editors too"
+    },
+    "editors.text": {
+        "id": "Di Chrome, klik dan tombol keyboard dikirim sebagai input asli lewat debugger browser. Agent bisa ngeklik di satu titik, nge-drag, hover, scroll pakai roda mouse, dan neken shortcut kayak `Ctrl+B`.",
+        "en": "In Chrome, clicks and keys are real input sent through the browser's debugger. An agent can click at a point, drag, hover, turn the wheel and press shortcuts such as `Ctrl+B`."
+    },
+    "editors.canvas": {
+        "id": "Input kayak gitu yang dibutuhin editor berbasis canvas, misalnya Word versi web, Canva, dan editor web CapCut. Tool-nya dibikin buat itu, tapi editor-editor ini sering berubah, jadi caranya bisa beda dari waktu ke waktu.",
+        "en": "That is the kind of input canvas editors need, such as Word on the web, Canva and CapCut's web editor. The tools are made for them, but these editors change often, so what works can change too."
+    },
+    "editors.desktop": {
+        "id": "Aplikasi desktop kayak Word atau CapCut di luar jangkauan ekstensi browser. Buat yang itu, ada {gesit} dari pembuat yang sama.",
+        "en": "Desktop apps such as the Word or CapCut app are outside a browser extension's reach. For those there is {gesit}, by the same maker."
+    },
+    "editors.firefox": {
+        "id": "Di Firefox, klik dan tombol dikirim sebagai event script, yang diabaikan sebagian editor, dan tool `dialog` nggak ada.",
+        "en": "In Firefox, clicks and keys are script events, which some editors ignore, and there is no `dialog` tool."
+    },
+    "reach.title": {
+        "id": "Batas akses agent",
+        "en": "What the agent can reach"
+    },
+    "reach.text": {
+        "id": "Batasnya satu tab group bernama \"Agent\". Isinya tab yang dibuka agent sendiri dan tab yang lu serahin dari menu toolbar Harbor.",
+        "en": "The boundary is one tab group named \"Agent\". It holds the tabs the agent opened and the tabs you handed over from Harbor's toolbar menu."
+    },
+    "can.title": {
+        "id": "Yang bisa dilakuin agent di dalam group",
+        "en": "What it can do in the group"
+    },
+    "can.1": {
+        "id": "Buka tab, tutup tab, dan pindah ke alamat lain di situs yang udah lu izinin.",
+        "en": "Open tabs, close tabs, and go to addresses on sites you allowed."
+    },
+    "can.2": {
+        "id": "Baca halaman sampai ke dalam frame-nya, cari elemen, dan ambil screenshot.",
+        "en": "Read pages across their frames, find elements, and take screenshots."
+    },
+    "can.3": {
+        "id": "Klik, hover, drag, ketik, tekan shortcut, pilih opsi, scroll, dan tunggu.",
+        "en": "Click, hover, drag, type, press shortcuts, pick options, scroll and wait."
+    },
+    "can.4": {
+        "id": "Pindah profil browser kalau lu pasang Harbor di beberapa profil.",
+        "en": "Switch browser profiles, if you use Harbor in several."
+    },
+    "cannot.title": {
+        "id": "Yang nggak bisa disentuh",
+        "en": "What stays out of reach"
+    },
+    "cannot.1": {
+        "id": "Tab di luar group \"Agent\".",
+        "en": "Tabs outside the \"Agent\" group."
+    },
+    "cannot.2": {
+        "id": "Situs yang lu blokir, misalnya bank dan email. Kalau situs itu ditempel di halaman lain, bagian itu dilewatin waktu halamannya dibaca.",
+        "en": "Sites you blocked, such as your bank and mail. When one is embedded in another page, that part is skipped when the page is read."
+    },
+    "cannot.3": {
+        "id": "Situs yang lu tolak, sampai browser ditutup.",
+        "en": "Sites you rejected, until the browser closes."
+    },
+    "cannot.4": {
+        "id": "File di disk lu. Agent cuma bisa buka halaman web.",
+        "en": "Files on your disk. The browser tools open web pages only."
+    },
+    "cannot.5": {
+        "id": "Password, kode OTP, dan nomor kartu disembunyiin waktu agent baca halaman. Screenshot tetap nampilin apa yang kelihatan di layar.",
+        "en": "Passwords, one-time codes and card numbers are hidden when it reads a page. A screenshot still shows what is on screen."
+    },
+    "reach.watch": {
+        "id": "Mau berhenti? Geser tabnya keluar dari group, atau matiin \"Let agents use this browser\" di menu toolbar. Halaman web bisa nyoba ngasih perintah ke agent lu, jadi biarin approval di harness tetap nyala.",
+        "en": "To stop it, drag the tab out of the group or turn off \"Let agents use this browser\" in the toolbar menu. A web page can try to give your agent orders, so keep approvals on in your harness."
+    },
     "profiles.title": {
-        "id": "Satu Harbor buat beberapa profil Chrome",
-        "en": "One Harbor for several Chrome profiles"
+        "id": "Satu Harbor buat beberapa profil browser",
+        "en": "One Harbor for several browser profiles"
     },
     "profiles.text": {
-        "id": "Pasang ekstensinya di tiap profil yang mau dipakai. Harbor ngenalin nama profilnya sendiri, dan profil yang lagi ketutup bisa dibuka sama agent.",
-        "en": "Load the extension in each profile you want to use. Harbor recognises the profile's name by itself, and an agent can open a profile that is closed."
+        "id": "Pasang ekstensinya di tiap profil Chrome atau Firefox yang mau dipakai. Harbor ngenalin tiap profil sendiri, jawaban soal situs disimpan per profil, dan profil yang lagi ketutup bisa dibuka sama agent.",
+        "en": "Load the extension in each Chrome or Firefox profile you want to use. Harbor recognises each profile by itself, keeps your answers about sites per profile, and an agent can open a profile that is closed."
     },
     "profiles.1.title": {
         "id": "Agent yang milih",
@@ -480,16 +556,140 @@
         "en": "Set `HARBOR_PROFILE` in that project's MCP settings. Agents there can use that profile only."
     },
     "profiles.work": {
-        "id": "Kerja",
-        "en": "Work"
+        "id": "Kerja, di Chrome",
+        "en": "Work, in Chrome"
     },
     "profiles.home": {
-        "id": "Pribadi",
-        "en": "Personal"
+        "id": "Pribadi, di Firefox",
+        "en": "Personal, in Firefox"
+    },
+    "harness.title": {
+        "id": "Jalan di harness MCP mana pun",
+        "en": "Works with any MCP harness"
+    },
+    "harness.text": {
+        "id": "Daftarin Harbor sekali sebagai server MCP, dan agent di harness itu langsung dapat tool browser-nya.",
+        "en": "Add Harbor once as an MCP server, and the agents in that harness get its browser tools."
+    },
+    "harness.other": {
+        "id": "dan klien MCP lain",
+        "en": "and any other MCP client"
+    },
+    "harness.note": {
+        "id": "Harbor adalah proyek independen, nggak berafiliasi atau didukung oleh pembuat harness mana pun.",
+        "en": "Harbor is an independent project and is not affiliated with or endorsed by any harness maker."
+    },
+    "install.title": {
+        "id": "Pasang dari source",
+        "en": "Install from source"
+    },
+    "install.text": {
+        "id": "Harbor belum ada di Chrome Web Store maupun addons.mozilla.org, jadi pasang langsung dari source code.",
+        "en": "Harbor isn't on the Chrome Web Store or addons.mozilla.org yet, so you install it directly from source."
+    },
+    "install.1.title": {
+        "id": "Clone repo dan daftarkan native host",
+        "en": "Clone and register the native host"
+    },
+    "install.1.text": {
+        "id": "Clone repo Harbor lalu jalankan `./host/install.sh` sekali aja. Script ini nulis file JSON kecil supaya Chrome dan Firefox kenal sama native host-nya.",
+        "en": "Clone the Harbor repo and run `./host/install.sh` once. It writes a small JSON file so Chrome and Firefox recognize the native host."
+    },
+    "install.2.title": {
+        "id": "Muat ekstensi di Chrome atau Firefox",
+        "en": "Load the extension in Chrome or Firefox"
+    },
+    "install.2.text": {
+        "id": "Di Chrome atau browser Chromium lain, buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, terus pilih folder `extension/`.",
+        "en": "In Chrome or another Chromium browser, open `chrome://extensions`, turn on Developer mode, click Load unpacked, and select the `extension/` folder."
+    },
+    "install.2.firefox": {
+        "id": "Di Firefox, buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, terus pilih `extension/manifest.json`. Firefox ngelupain add-on sementara waktu ditutup, jadi muat lagi tiap habis restart sampai Harbor ditandatangani di addons.mozilla.org.",
+        "en": "In Firefox, open `about:debugging`, choose This Firefox, click Load Temporary Add-on, and select `extension/manifest.json`. Firefox forgets a temporary add-on when it closes, so load it again after a restart until Harbor is signed on addons.mozilla.org."
+    },
+    "install.3.title": {
+        "id": "Daftarin server MCP di harness",
+        "en": "Add the MCP server to your harness"
+    },
+    "install.3.text": {
+        "id": "Daftarin `host/src/mcp-server.ts` sebagai server MCP bernama `browser`. Perintah buat tiap harness ada di bawah.",
+        "en": "Register `host/src/mcp-server.ts` as an MCP server named `browser`. The commands for each harness are below."
+    },
+    "install.4.title": {
+        "id": "Nyalain saklarnya",
+        "en": "Turn on the switch"
+    },
+    "install.4.text": {
+        "id": "Buka menu toolbar Harbor dan nyalain \"Let agents use this browser\". Browser minta izin akses situs satu kali.",
+        "en": "Open Harbor's toolbar menu and turn on \"Let agents use this browser\". The browser asks for site access one time."
     },
     "install.needs": {
-        "id": "Butuh Chrome 116 ke atas dan Bun, di macOS atau Linux. Windows belum didukung.",
-        "en": "Needs Chrome 116 or newer and Bun, on macOS or Linux. Windows isn't supported yet."
+        "id": "Butuh Chrome 121 ke atas, browser Chromium lain, atau Firefox 140 ke atas, plus Bun, di macOS atau Linux. Windows belum didukung.",
+        "en": "Needs Chrome 121 or newer, another Chromium browser, or Firefox 140 or newer, plus Bun, on macOS or Linux. Windows isn't supported yet."
+    },
+    "connect.title": {
+        "id": "Daftarkan Harbor ke harness",
+        "en": "Add Harbor to your harness"
+    },
+    "connect.text": {
+        "id": "Harbor didaftarkan di harness sebagai server MCP. Ganti `/path/to/harbor` dengan path absolut ke folder Harbor di komputer lu.",
+        "en": "Harbor registers with your harness as an MCP server. Replace `/path/to/harbor` with the absolute path to your Harbor folder."
+    },
+    "copy": {
+        "id": "Salin",
+        "en": "Copy"
+    },
+    "copied": {
+        "id": "Tersalin",
+        "en": "Copied"
+    },
+    "privacy.title": {
+        "id": "Data lu tetap urusan lu",
+        "en": "Your data stays yours"
+    },
+    "privacy.text": {
+        "id": "Harbor nggak punya server dan nggak pakai analytics, pelacak, atau iklan. Isi halaman cuma lewat dari browser ke harness yang lu pilih, di komputer lu sendiri. Harness itu bisa nerusin isi halaman ke penyedia AI yang lu atur, sesuai aturan mereka.",
+        "en": "Harbor has no servers, analytics, tracking or ads. Page content only passes from your browser to the harness you chose, on your own computer. That harness may send it on to the AI provider you set up, under that provider's rules."
+    },
+    "notfound.title": {
+        "id": "Halamannya nggak ketemu",
+        "en": "Page not found"
+    },
+    "notfound.text": {
+        "id": "Alamat ini nggak ada di harbor.azvya.dev, mungkin salah ketik atau udah pindah.",
+        "en": "This address doesn't exist on harbor.azvya.dev. It may have moved or has a typo."
+    },
+    "notfound.link": {
+        "id": "Balik ke halaman depan",
+        "en": "Back to home"
+    },
+    "nav.menu": {
+        "id": "Menu",
+        "en": "Menu"
+    },
+    "nav.demo": {
+        "id": "Demo",
+        "en": "Demo"
+    },
+    "nav.guides": {
+        "id": "Panduan",
+        "en": "Guides"
+    },
+    "nav.lang": {
+        "id": "Read this site in English",
+        "en": "Baca situs ini dalam bahasa Indonesia"
+    },
+    "kofi.short": {
+        "id": "Traktir kopi",
+        "en": "Buy me a coffee"
+    },
+    "kofi.long": {
+        "id": "Traktir kopi di Ko-fi",
+        "en": "Buy me a coffee on Ko-fi"
+    },
+    "github": {
+        "id": "Lihat kodenya di GitHub",
+        "en": "See the code on GitHub"
     },
     "faq.title": {
         "id": "Yang sering ditanyain",
@@ -504,12 +704,12 @@
         "en": "Yes. The code is under the MIT license. The agent or AI model you use may cost money, and that stays between you and its provider."
     },
     "faq.2.q": {
-        "id": "Harbor butuh password akun AI gw?",
-        "en": "Does Harbor need my AI account's password?"
+        "id": "Harbor bisa lihat password atau akun gw?",
+        "en": "Does Harbor see my passwords or accounts?"
     },
     "faq.2.a": {
-        "id": "Nggak. Claude Code dan Amp jalan dari program yang lu pasang dan login sendiri, dan Harbor nggak pernah lihat akunnya. Buat T3 Code, Harbor nyimpen token login di komputer lu. Password OpenCode cuma disimpan kalau lu isi.",
-        "en": "No. Claude Code and Amp run as the programs you installed and signed in to, and Harbor never sees the account. For T3 Code it keeps a sign-in token on your computer. An OpenCode password is kept only if you enter one."
+        "id": "Harbor nggak nyimpen akun chat, token, atau password apa pun, karena dia nggak lagi nyambung ke akun harness mana pun. Agent dikasih tahu supaya nggak pernah ngetik password, jadi kalau ada situs yang minta, lu yang ngetik. Password, kode OTP, dan nomor kartu juga disembunyiin dari hasil `read_page`.",
+        "en": "Harbor keeps no chat accounts, tokens or passwords, because it no longer connects to any harness's account. Agents are told never to type a password, so when a site asks for one, you type it. Passwords, one-time codes and card numbers are also hidden in what `read_page` returns."
     },
     "faq.3.q": {
         "id": "Data gw dikirim ke mana?",
@@ -520,12 +720,12 @@
         "en": "To the harness you chose, which may pass it on to the AI provider you set up there. The maker of Harbor receives nothing."
     },
     "faq.4.q": {
-        "id": "Kenapa belum ada di Chrome Web Store?",
-        "en": "Why isn't it on the Chrome Web Store?"
+        "id": "Kenapa belum ada di toko ekstensi?",
+        "en": "Why isn't it in an extension store?"
     },
     "faq.4.a": {
-        "id": "Harbor belum ada di Chrome Web Store, jadi untuk sekarang dipasang dari source. Caranya ada di bagian Pasang.",
-        "en": "Harbor isn't on the Chrome Web Store yet, so for now you install it from source. The steps are under Install."
+        "id": "Harbor belum ada di Chrome Web Store maupun addons.mozilla.org, jadi untuk sekarang dipasang dari source. Caranya ada di bagian Pasang.",
+        "en": "Harbor isn't on the Chrome Web Store or addons.mozilla.org yet, so for now you install it from source. The steps are under Install."
     },
     "faq.5.q": {
         "id": "Bisa dipakai di Windows?",
@@ -540,8 +740,32 @@
         "en": "Why does Chrome say something is debugging my browser?"
     },
     "faq.6.a": {
-        "id": "Harbor ngeklik dan ngetik lewat fitur debugger Chrome, karena banyak situs cuma nerima input asli. Bar itu muncul selama agent kerja di sebuah tab.",
-        "en": "Harbor clicks and types through Chrome's debugger, because many sites accept real input only. The bar shows while an agent works in a tab."
+        "id": "Di Chrome, Harbor ngeklik dan ngetik lewat fitur debugger, karena banyak situs, termasuk editor berbasis canvas, cuma nerima input asli. Bar itu muncul selama agent kerja di sebuah tab.",
+        "en": "In Chrome, Harbor clicks and types through the debugger, because many sites, canvas editors among them, accept real input only. The bar shows while an agent works in a tab."
+    },
+    "faq.7.q": {
+        "id": "Side panel-nya ke mana?",
+        "en": "Where did the side panel go?"
+    },
+    "faq.7.a": {
+        "id": "Udah dihapus di versi 0.8. Ngobrol sama agent sekarang di harness lu, dan di browser tinggal menu kecil di toolbar buat saklar, daftar situs, dan aksi terakhir.",
+        "en": "It was removed in 0.8. You talk to the agent in your harness, and the browser keeps a small toolbar menu with the switch, your sites and the recent actions."
+    },
+    "faq.8.q": {
+        "id": "Bisa dipakai di Firefox?",
+        "en": "Does it work in Firefox?"
+    },
+    "faq.8.a": {
+        "id": "Bisa, Firefox 140 ke atas. Harbor dimuat sebagai add-on sementara dari `about:debugging` dan perlu dimuat lagi tiap Firefox di-restart, sampai Harbor ditandatangani di addons.mozilla.org. Di Firefox, klik dan tombol berupa event script yang diabaikan sebagian editor, dan tool `dialog` nggak ada.",
+        "en": "Yes, Firefox 140 or newer. Harbor loads as a temporary add-on from `about:debugging` and has to be loaded again after Firefox restarts, until Harbor is signed on addons.mozilla.org. In Firefox, clicks and keys are script events, which some editors ignore, and there is no `dialog` tool."
+    },
+    "faq.9.q": {
+        "id": "Gw harus nulis daftar situs dulu?",
+        "en": "Do I have to list every site first?"
+    },
+    "faq.9.a": {
+        "id": "Nggak. Pertama kali agent mau pakai sebuah situs di profil browser itu, Harbor nanya ke lu di harness, atau lewat jendela kecil kalau harness-nya nggak bisa nanya. Yang lu tulis sendiri cuma daftar situs yang diblokir, dan situs itu nggak pernah ditanyain.",
+        "en": "No. The first time an agent wants a site in a browser profile, Harbor asks you in the harness, or in a small window when the harness can't ask. The only list you write is the blocked sites, and Harbor never asks about those."
     },
     "guides.title": {
         "id": "Baca lebih lanjut",
@@ -576,16 +800,16 @@
         "en": "What Harbor is"
     },
     "cta.title": {
-        "id": "Coba di Chrome lu sendiri",
-        "en": "Try it in your own Chrome"
+        "id": "Coba di browser lu sendiri",
+        "en": "Try it in your own browser"
     },
     "cta.text": {
         "id": "Pasangnya beberapa perintah di terminal. Kalau nggak cocok, hapus ekstensinya dan jalanin `./host/install.sh --uninstall`.",
         "en": "Installing takes a few commands in a terminal. If it isn't for you, remove the extension and run `./host/install.sh --uninstall`."
     },
     "footer.about": {
-        "id": "Ekstensi Chrome open source yang bikin coding agent lu bisa kerja di browser asli lu.",
-        "en": "The open-source Chrome extension that lets your coding agent work in your real browser."
+        "id": "Protokol dan ekstensi open source buat Chrome dan Firefox, biar agent lu bisa kerja di browser asli lu.",
+        "en": "An open-source protocol and extension for Chrome and Firefox that lets your agent work in your real browser."
     },
     "footer.oss": {
         "id": "Open source",
@@ -646,121 +870,5 @@
     "feedback.note": {
         "id": "Formulirnya dari PingPolls dan baru dimuat setelah tombolnya dipencet.",
         "en": "The form is by PingPolls and loads only after you press the button."
-    },
-    "order.name": {
-        "id": "Suruh dari terminal",
-        "en": "Order it from a terminal"
-    },
-    "order.caption": {
-        "id": "Lu ngetik di terminal, side panel-nya ketutup. Agent buka Google Cloud di group \"Agent\" dan nyalain API yang lu minta.",
-        "en": "You type in a terminal and the side panel stays closed. The agent opens Google Cloud in the \"Agent\" group and turns on the API you asked for."
-    },
-    "order.q": {
-        "id": "Nyalain Gmail API di project test gw.",
-        "en": "Turn on the Gmail API in my test project."
-    },
-    "order.a": {
-        "id": "Gmail API udah nyala. Habis ini bikin OAuth client. Nama aplikasinya mau apa?",
-        "en": "The Gmail API is on. Next is the OAuth client. What should the app be called?"
-    },
-    "scene.cloud": {
-        "id": "Google Cloud",
-        "en": "Google Cloud"
-    },
-    "scene.library": {
-        "id": "Library API",
-        "en": "API Library"
-    },
-    "scene.api": {
-        "id": "Gmail API",
-        "en": "Gmail API"
-    },
-    "scene.apitext": {
-        "id": "Baca dan kelola email lewat kode.",
-        "en": "Read and manage mail from your code."
-    },
-    "scene.enable": {
-        "id": "Aktifkan",
-        "en": "Enable"
-    },
-    "scene.enabled": {
-        "id": "Aktif",
-        "en": "Enabled"
-    },
-    "scene.terminal": {
-        "id": "Terminal",
-        "en": "Terminal"
-    },
-    "remote.title": {
-        "id": "Nyuruhnya dari terminal, kerjanya di Chrome lu",
-        "en": "Order it in your terminal, it happens in your Chrome"
-    },
-    "remote.text": {
-        "id": "Harbor nyambungin Chrome ke harness apa pun yang bisa MCP, misalnya T3 Code, Claude Code, Codex, atau OpenCode. Agent di sana bisa kerja di browser lu walaupun side panel-nya nggak pernah dibuka.",
-        "en": "Harbor connects Chrome to any harness that speaks MCP, such as T3 Code, Claude Code, Codex or OpenCode. Agents there can work in your browser even if you never open the side panel."
-    },
-    "remote.1.title": {
-        "id": "Nyiapin API dan OAuth",
-        "en": "Set up APIs and OAuth"
-    },
-    "remote.1.text": {
-        "id": "Agent buka Google Cloud, nyari API-nya, nyalain, terus lanjut ngisi formulir OAuth client.",
-        "en": "The agent opens Google Cloud, finds the API, turns it on, then moves on to the OAuth client form."
-    },
-    "remote.2.title": {
-        "id": "Ngurus setelan di dashboard",
-        "en": "Work through dashboards"
-    },
-    "remote.2.text": {
-        "id": "Masang alamat webhook, nambah DNS record, atau ngecek log deploy, di situs yang setelannya cuma ada di browser.",
-        "en": "Add a webhook address, create a DNS record or check a deploy log, on sites whose settings only exist in a browser."
-    },
-    "remote.3.title": {
-        "id": "Pakai login yang udah ada",
-        "en": "Use the logins you have"
-    },
-    "remote.3.text": {
-        "id": "Ini Chrome yang lu pakai tiap hari, jadi situs yang udah lu login-in tetap kebuka. Kalau ada yang minta password, lu yang ngetik.",
-        "en": "This is the Chrome you use every day, so sites you signed in to stay signed in. If one asks for a password, you type it."
-    },
-    "remote.4.title": {
-        "id": "Tetap di satu group",
-        "en": "Stay in one group"
-    },
-    "remote.4.text": {
-        "id": "Tab yang dibuka agent masuk group \"Agent\". Lu bisa nonton, nyela, atau ngeluarin tabnya kapan aja.",
-        "en": "Every tab the agent opens joins the \"Agent\" group. Watch it, step in, or take the tab out at any time."
-    },
-    "remote.try": {
-        "id": "Coba ketik ini di harness lu",
-        "en": "Try this in your harness"
-    },
-    "remote.prompt": {
-        "id": "Pakai tool browser, buka Google Cloud Console.\nNyalain Gmail API di project test gw.\nTanya gw dulu sebelum bikin kredensial atau apa pun yang bayar.",
-        "en": "Use the browser tools and open Google Cloud Console.\nTurn on the Gmail API in my test project.\nAsk me before you create credentials or anything that costs money."
-    },
-    "remote.watch": {
-        "id": "API key yang tampil di halaman bisa kebaca sama agent dan model AI-nya. Biarin approval di harness tetap nyala, dan salin sendiri key yang penting.",
-        "en": "An API key shown on a page can be read by the agent and its AI model. Keep approvals on in your harness, and copy important keys yourself."
-    },
-    "remote.why.title": {
-        "id": "Kenapa Chrome asli?",
-        "en": "Why your real Chrome?"
-    },
-    "remote.why.text": {
-        "id": "Google bisa nolak login dari browser yang ditanam di aplikasi lain atau yang dikendaliin otomatis. Di Harbor, lu login sendiri di Chrome kayak biasa, baru agent kerja di sana.",
-        "en": "Google may stop sign-ins from browsers that are embedded in another app or controlled by automation. With Harbor you sign in yourself, in Chrome as usual, and the agent works there afterwards."
-    },
-    "remote.why.link": {
-        "id": "Penjelasan dari Google",
-        "en": "Google's explanation"
-    },
-    "faq.7.q": {
-        "id": "Harus buka side panel buat pakai Harbor?",
-        "en": "Do I have to open the side panel?"
-    },
-    "faq.7.a": {
-        "id": "Nggak. Daftarin tool browser-nya sekali di harness lu, terus kasih perintah dari terminal atau T3 Code. Side panel itu buat ngobrol di sebelah halaman.",
-        "en": "No. Register the browser tools once in your harness, then give orders from the terminal or T3 Code. The side panel is there for chatting beside a page."
     }
 }

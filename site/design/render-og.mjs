@@ -1,4 +1,4 @@
-// Draws the share image of every page into src/og, from the site's own styles, font and panel.
+// Draws the share image of every page into src/og, from the site's own styles, font and the hero's drawn question.
 // With `bun run dev` running: node design/render-og.mjs <folder whose node_modules has @playwright/test>
 // It needs ffmpeg, which reduces each picture to 128 colours.
 import { execFileSync } from "node:child_process";
@@ -20,8 +20,9 @@ body { width: 1200px; height: 630px; overflow: hidden; }
 .brand img { width: 60px; height: 60px; border-radius: 15px; }
 h1 { font-size: 66px; max-width: none; }
 .water p { color: var(--foam-soft); font-size: 25px; font-weight: 600; }
-.hero .quay { padding: 62px 0 0 46px; overflow: hidden; }
-.quay .panel { width: 400px; max-width: none; }`;
+.hero .quay { padding: 92px 28px 0 46px; overflow: hidden; }
+.quay .question { width: 300px; font-size: 18px; }
+.quay .choices span { font-size: 17px; }`;
 
 const browser = await chromium.launch();
 const context = await browser.newContext({
@@ -33,8 +34,9 @@ const page = await context.newPage();
 for (const lang of ["id", "en"]) {
     const root = lang === "id" ? "/" : "/en/";
     await page.goto(SITE + root);
-    const panel = await page.getAttribute(".hero .panel", "src");
-    const art = await page.evaluate(() => document.querySelector(".contours").outerHTML);
+    const [art, card] = await page.evaluate(() =>
+        [".contours", ".hero .question"].map((selector) => document.querySelector(selector).outerHTML),
+    );
     const xml = await (await fetch(`${SITE}${root}sitemap.xml`)).text();
     for (const [, path] of xml.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)) {
         await page.goto(SITE + path);
@@ -42,16 +44,16 @@ for (const lang of ["id", "en"]) {
             .split("/")
             .pop();
         await page.evaluate(
-            ([art, panel]) => {
+            ([art, card]) => {
                 const take = (selector) => document.querySelector(selector).outerHTML;
                 document.body.className = "";
-                document.body.innerHTML = `<section class="leg hero"><div class="water">${art}${take(".brand")}${take("h1")}<p>harbor.azvya.dev</p></div><div class="quay"><img class="panel" src="${panel}" alt=""></div></section>`;
+                document.body.innerHTML = `<section class="leg hero"><div class="water">${art}${take(".brand")}${take("h1")}<p>harbor.azvya.dev</p></div><div class="quay">${card}</div></section>`;
             },
-            [art, panel],
+            [art, card],
         );
         await page.addStyleTag({ content: CSS });
         await page.evaluate(() => document.fonts.ready);
-        await page.waitForFunction(() => document.querySelector(".panel").complete);
+        await page.waitForFunction(() => [...document.images].every((image) => image.complete));
         const raw = join(temp, name);
         await page.screenshot({ path: raw });
         const palette = "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none";
