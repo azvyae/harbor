@@ -22,9 +22,6 @@
   ],
   "background": {
     "service_worker": "background.js",
-    "scripts": [
-      "background.js"
-    ],
     "type": "module"
   },
   "action": {
@@ -47,18 +44,6 @@
         "default": "Ctrl+Shift+Y"
       },
       "description": "Open Harbor's menu"
-    }
-  },
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "harbor@azvya.dev",
-      "strict_min_version": "140.0",
-      "data_collection_permissions": {
-        "required": [
-          "websiteContent",
-          "browsingActivity"
-        ]
-      }
     }
   }
 }

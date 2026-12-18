@@ -53,7 +53,7 @@ Needs [Bun](https://bun.sh), and Chrome 121+ or another Chromium browser (Brave,
    ```
 2. **Load the extension.**
    - **Chrome family:** open `chrome://extensions` (or your browser's extensions page), turn on Developer mode, click **Load unpacked**, and pick `extension/`. The unpacked id is fixed by the manifest key: `jakhaiahmgnoakgcloldbnheighfnkga`.
-   - **Firefox:** open `about:debugging`, then **This Firefox** → **Load Temporary Add-on**, and pick `extension/manifest.json`. The add-on id is `harbor@azvya.dev`. A temporary add-on is gone after Firefox restarts, so load it again until Harbor is signed on addons.mozilla.org.
+   - **Firefox:** run `bun run firefox` in the harbor folder, open `about:debugging`, then **This Firefox** → **Load Temporary Add-on**, and pick `dist/firefox/manifest.json`. The add-on id is `harbor@azvya.dev`. A temporary add-on is gone after Firefox restarts, so load it again until Harbor is signed on addons.mozilla.org.
 3. **Turn it on.** Open Harbor's toolbar menu and turn on **Let agents use this browser**. The browser asks once for site access; Harbor still asks you about each site before an agent uses it.
 
 ### Add Harbor to your harness

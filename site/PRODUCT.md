@@ -30,7 +30,7 @@ Two things keep it in bounds. Before an agent uses a site it has not been given 
 
 The harness is where the user talks to the agent. In the browser there is only Harbor's toolbar menu: connection status with the profile's name, the switch "Let agents use this browser", a button to hand over or take back the current tab, the list of sites with their answers, blocked sites and recent actions. The side panel, the pickers, attachments, the first screen and stored tokens or passwords were removed in 0.8.
 
-Installing means `git clone`, `./host/install.sh`, loading the extension (Chrome: Load unpacked in `chrome://extensions`; Firefox: This Firefox, Load Temporary Add-on in `about:debugging`, picking `extension/manifest.json`), adding the MCP server to the harness, and turning on the switch, when the browser asks for site access once.
+Installing means `git clone`, `./host/install.sh`, loading the extension (Chrome: Load unpacked in `chrome://extensions`; Firefox: This Firefox, `bun run firefox`, then Load Temporary Add-on in `about:debugging`, picking `dist/firefox/manifest.json`), adding the MCP server to the harness, and turning on the switch, when the browser asks for site access once.
 
 ## Capabilities and Constraints
 

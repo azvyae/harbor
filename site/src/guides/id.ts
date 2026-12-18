@@ -341,7 +341,7 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Kalau pakai Firefox",
                 p: [
-                    "Harbor juga jalan di Firefox 140 ke atas sejak versi 0.8, dan dia belum ada di addons.mozilla.org. Buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, lalu pilih file `extension/manifest.json`.",
+                    "Harbor juga jalan di Firefox 140 ke atas sejak versi 0.8, dan dia belum ada di addons.mozilla.org. Jalanin `bun run firefox` di folder harbor, buka `about:debugging`, pilih This Firefox, klik Load Temporary Add-on, lalu pilih file `dist/firefox/manifest.json`.",
                     "Add-on sementara hilang tiap Firefox ditutup, jadi langkah ini perlu diulang setelah restart sampai Harbor ditandatangani di addons.mozilla.org.",
                 ],
             },
