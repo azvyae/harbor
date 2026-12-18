@@ -1,0 +1,146 @@
+# The Harbor protocol
+
+Harbor 0.8 is a protocol that lets a coding agent in any MCP harness (T3 Code, Claude Code, Codex, OpenCode and others) work in the user's real browser. There is no chat UI in the browser any more: the side panel is gone. The user gives orders in the harness, and the browser only shows a small toolbar menu.
+
+```mermaid
+flowchart LR
+  AG[Agent in a harness] -- "MCP stdio" --> MS[host/src/mcp-server.ts]
+  MS -- "elicitation: may I use this site?" --> AG
+  MS -- "unix socket, one per browser profile" --> NH[host/src/native-host.ts]
+  NH -- "native messaging<br/>(the browser starts and stops it)" --> BG[extension/background.js]
+  BG -- "fixed commands, isolated world" --> TAB[Tabs in the Agent group]
+```
+
+## Principles
+
+1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. There is no command that runs code written by an agent: the old `javascript` tool and the `allowJs` setting are removed. Page scripts are functions that ship inside the extension and run in the extension's isolated world.
+2. **Checked twice.** `validate(name, args)` runs in the MCP server before a call leaves, and again in the extension when it arrives, because another local program could write to the socket.
+3. **One site at a time.** Before an agent touches a site it has not been given in this profile, the user is asked, in the harness: allow until the browser closes, always allow, or reject.
+4. **The Agent tab group stays the boundary.** Agents only see tabs in the "Agent" group. Blocked sites are never asked about and never reachable.
+5. **Nothing in the background.** The browser starts the native host and stops it. No server, no analytics.
+
+## Files and who owns what
+
+| File | Holds |
+| --- | --- |
+| `extension/protocol.js` | Pure ES module (no browser API, runs in Bun, Chrome and Firefox): `PROTOCOL`, `TOOLS`, `INSTRUCTIONS`, `RUN_STEPS`, `validate`, `parseKey` |
+| `extension/policy.js` | Pure ES module: `siteOf`, `isBlocked`, `access` |
+| `extension/shared.js` | `api`, `isFirefox`, `BROWSER`, settings helpers; re-exports `isBlocked` |
+| `extension/background.js` | Native port, the gate, the tools |
+| `extension/popup.html`, `popup.js` | Toolbar menu |
+| `extension/ask.html`, `ask.js` | The question window, used when the harness cannot ask |
+| `host/src/tools.ts` | Re-exports `TOOLS`, `INSTRUCTIONS` from `protocol.js`; `SERVER_INFO`, `TOOL_NAMES` |
+| `host/src/mcp.ts` | JSON-RPC: requests from the client, and requests to the client (elicitation) |
+| `host/src/mcp-server.ts` | Profile choice, validation, the permission question, relays calls |
+| `host/src/native-host.ts` | Relay between the socket and the browser. No harness code |
+| `host/src/profiles.ts` | Chrome-family and Firefox profiles |
+
+## `extension/protocol.js`
+
+```js
+export const PROTOCOL = 1;
+export const TOOLS;        // [{ name, description, inputSchema }], MCP shape
+export const INSTRUCTIONS; // server instructions for the agent
+export const RUN_STEPS;    // Set of tool names allowed as a step of `run`
+export function validate(name, args); // null when fine, else a sentence that says what is wrong
+export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode, text, alt, ctrl, meta, shift }; throws on an unknown key
+```
+
+`validate` is strict: `args` must be a plain object; a property that is not in the schema is an error; types, enums and limits are checked. Limits: `url` 2048 characters, `text` 20 000, `query` 200, `key` 40, `ref` must match `/^(f\d+)?r\d+$/`, `x`/`y` finite numbers from -10 000 to 100 000, `steps` 1 to 20 items, each `{ "do": <name in RUN_STEPS>, ...that tool's args }` and valid for that tool.
+
+`parseKey` accepts a named key (Enter, Tab, Escape, Backspace, Delete, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, PageUp, PageDown, Home, End, Space, F1 to F12), or one printable character, with any of the modifiers `Ctrl`/`Control`, `Shift`, `Alt`, `Meta`/`Cmd` in front, joined by `+` (case-insensitive modifiers).
+
+### Tools
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| `profile` | `name?` | Lists the browser profiles that run Harbor, or switches to one; a closed profile is opened. Answered by the MCP server itself |
+| `tabs_list` | | Tabs in the Agent group. A tab on a site that is not yet allowed shows only its id and site |
+| `tab_open` | `url` | New tab in the Agent group |
+| `tab_close` | `tabId` | |
+| `navigate` | `url` (or `back`, `forward`), `tabId?` | |
+| `read_page` | `tabId?`, `filter?` (`interactive`, `all`), `maxChars?` | Outline with refs, across frames |
+| `get_text` | `tabId?`, `maxChars?` | Readable text, across frames |
+| `find` | `query`, `tabId?` | Elements whose text or label contains the query |
+| `click` | `ref?`, `x?`, `y?`, `button?`, `clickCount?`, `tabId?` | Real mouse input |
+| `hover` | `ref?`, `x?`, `y?`, `tabId?` | Moves the mouse there |
+| `drag` | `fromRef?`, `fromX?`, `fromY?`, `toRef?`, `toX?`, `toY?`, `tabId?` | Press, move in steps, release |
+| `type` | `text`, `ref?`, `clear?`, `submit?`, `tabId?` | Types into the ref, or into what has focus |
+| `press_key` | `key`, `tabId?` | One key or a shortcut such as `Ctrl+B` |
+| `select` | `ref`, `value?`, `label?`, `tabId?` | Picks an option of a `<select>` |
+| `scroll` | `direction?`, `amount?`, `ref?`, `x?`, `y?`, `tabId?` | Scrolls the page, a ref into view, or the wheel at a point |
+| `screenshot` | `tabId?` | JPEG of the visible part |
+| `wait` | `ms` | Up to 10 s |
+| `wait_for` | `text?`, `gone?`, `url?`, `timeoutMs?`, `tabId?` | Until the text shows (or is gone), or the address contains `url`; up to 15 s |
+| `dialog` | `accept`, `text?`, `tabId?` | Answers an open alert, confirm or prompt (Chrome only) |
+| `run` | `steps`, `tabId?` | Up to 20 steps in one call; stops at the first that fails and reports each step |
+
+`RUN_STEPS`: navigate, read_page, get_text, find, click, hover, drag, type, press_key, select, scroll, wait, wait_for, dialog. A step may not carry its own `tabId`.
+
+## Messages
+
+**Harness ↔ MCP server:** MCP over stdio (newline-delimited JSON-RPC). The server answers `initialize`, `ping`, `tools/list`, `tools/call`. It remembers whether the client's `initialize` listed `capabilities.elicitation`. It sends `elicitation/create` requests with ids of the form `harbor-<n>` and matches the client's response by id.
+
+**MCP server ↔ native host:** newline-delimited JSON on the profile's unix socket. Request `{ id, name, args }`, reply `{ id, ok, result?, error?, needs? }`. Two internal names are not MCP tools and can never be called by a client (`tools/call` refuses names outside `TOOLS`): `_grant` with `{ site, decision }` and `_ask` with `{ site, url }`.
+
+**Native host ↔ extension:** native messaging.
+
+- extension → host `{ type: "hello", marker, browser: "Chrome" | "Firefox", version, protocol: 1 }`
+- host → extension `{ type: "ready", profile }`
+- host → extension `{ type: "tool", id, name, args }`
+- extension → host `{ type: "result", id, ok, result?, error?, needs? }`, where `needs` is `{ site, url, done }`
+
+## The gate
+
+`siteOf(url)` gives the site a decision covers: the host without `www.`, reduced to its registrable part by a small rule (two labels; three when the last label has two letters and the one before it has three or fewer, such as `go.id`, `co.id`, `co.uk`, `com.au`); a host under a shared suffix (`github.io`, `pages.dev`, `workers.dev`, `vercel.app`, `netlify.app`, `web.app`, `firebaseapp.com`, `blogspot.com`, `herokuapp.com`, `azurewebsites.net`, `cloudfront.net`, `amazonaws.com`, `googleusercontent.com`) keeps one more label; an IP address or `localhost` is itself. `about:blank` has no site and is always allowed.
+
+`access(url, { blocked, allowed, sessionAllowed, sessionDenied })` answers `"blocked"`, `"allowed"`, `"denied"` or `"ask"`, in that order of precedence.
+
+Stored in the extension, so each browser profile has its own answers:
+
+- `storage.local.allowed`: sites allowed always
+- `storage.session.sessionAllowed`: sites allowed until the browser closes
+- `storage.session.sessionDenied`: sites rejected until the browser closes
+- `storage.local.blocked`: the user's blocked list, as before
+
+Where it is checked:
+
+- **Before** `tab_open` and `navigate` to an address: the site of that address.
+- **Before** every other tool that targets a tab: the site the tab is on. `tab_close`, `navigate` and `wait` are never refused for the site the tab is on, so an agent can always leave.
+- **After** every tool that targeted a tab: the site the tab is on now, because a click, a submit or a redirect can land elsewhere. The result is withheld.
+
+Answers: `blocked` → the error "The user blocked this site for agents. Don't look for another way to reach it."; `denied` → the error "The user rejected <site> for this session. Don't ask again and don't look for another way to reach it."; `ask` → `{ ok: false, needs: { site, url, done }, error }`, with `done: true` when the action already happened.
+
+The MCP server, on `needs`:
+
+1. If the client supports elicitation, it sends `elicitation/create` with the message `Harbor: the agent wants to use <site> in the <Chrome|Firefox> profile "<name>".` and one required field `decision`, an enum of `session`, `always`, `reject` with the titles "Allow until the browser closes", "Always allow", "Reject". It waits up to 120 s.
+2. If the client does not support elicitation, the request fails, or it is declined or cancelled within 1.5 s (a client with no one to ask), the server calls `_ask`, and the extension opens `ask.html` in a small window with the same three choices. Closing it or 120 s without an answer is no answer: the tool fails with "The user didn't answer the question about <site>."
+3. A decline or cancel after 1.5 s counts as `reject`.
+4. The server sends `_grant` with the decision. For `session` or `always`: when `done` was false it repeats the original call once; when `done` was true it answers "Access to <site> granted. The tab is on <url>. Read the page to go on." For `reject`: the tool fails with the `denied` sentence.
+
+A tab the user hands over from the toolbar menu gets its site allowed for the session.
+
+## Frames
+
+`read_page`, `find` and `get_text` run in every frame of the tab. A frame smaller than 40 by 40 pixels, or on a blocked address, is left out. Refs in the top frame look like `r12`; in another frame `f<frameId>r12`. For a click, hover or drag on a ref in a frame, the extension adds the frame's offset, found by walking up the parents (`webNavigation.getAllFrames`) with a `postMessage` probe at each step: the parent listens for a random token and reports the rectangle of the `<iframe>` whose window sent it.
+
+## Input
+
+Chrome-family browsers send mouse and keyboard through `chrome.debugger` (trusted events, so canvas editors such as web Word, Canva and CapCut receive them): `Input.dispatchMouseEvent` (moved, pressed, released, wheel), `Input.dispatchKeyEvent` with modifiers and editing commands for Ctrl/Cmd + A, C, X, V, Z, Y, and `Input.insertText`. `Page.javascriptDialogOpening` is recorded so `dialog` can answer, and a tool that finds a dialog open says so.
+
+Firefox has no debugger API. The same tools send script events from inside the page (`isTrusted` is false, which some editors ignore), and `dialog` answers that it is not available.
+
+After an action the extension waits only when a load actually starts: it watches the tab for up to 250 ms, and waits for the load to finish (up to 8 s) only if one began.
+
+## Profiles
+
+Each browser profile that runs Harbor starts its own native host, with its own socket and record in Harbor's data folder. A record has `{ id, name, browser: "chrome" | "firefox", dir, userData, bin, env }`.
+
+- **Chrome family:** the browser passes `chrome-extension://<id>/` as an argument. The extension saves a random marker, and the profile folder that holds it is the one (as before).
+- **Firefox:** the browser passes the path of the host manifest and the add-on id `harbor@azvya.dev`. The profile folder comes from the parent process's `-profile`/`--profile` argument, else from `profiles.ini` (the `Default=` of an `[Install…]` section, else the profile with `Default=1`). Its name is the `Name=` of that profile. A closed profile is opened with `<bin> --profile <folder>`.
+
+`HARBOR_PROFILE` pins an agent to one profile, as before.
+
+## One manifest for both browsers
+
+`extension/manifest.json` loads unpacked in Chrome 121+ and as a temporary add-on in Firefox 140+: `background` has both `service_worker` and `scripts` (with `"type": "module"`), and `browser_specific_settings.gecko` has the id `harbor@azvya.dev`, `strict_min_version` `140.0` and `data_collection_permissions` `{ "required": ["websiteContent", "browsingActivity"] }`. Permissions: `storage`, `alarms`, `tabs`, `tabGroups`, `scripting`, `webNavigation`, `debugger`, `nativeMessaging`; optional host permission `<all_urls>`. `scripts/build.ts` writes one zip per browser and removes what the other browser needs.

@@ -7,8 +7,11 @@ Please report vulnerabilities privately through [GitHub security advisories](htt
 In scope, for example:
 
 - An agent or a web page reaching tabs outside the "Agent" tab group.
-- Another local user or a website reaching the native host socket or the harness token.
+- An agent reaching a site the user did not allow, or rejected.
 - An agent reading or acting on a blocked site.
-- Browser tools running while browser control is turned off.
-- An agent pinned with `HARBOR_PROFILE` reaching another Chrome profile.
+- A way to make the extension run code an agent supplied.
+- A forged answer to the permission question, for example from a web page.
+- Another local user or a website reaching the native host socket.
+- Browser tools running while "Let agents use this browser" is off.
+- An agent pinned with `HARBOR_PROFILE` reaching another browser profile.
 - Text from a web page reaching a shell.

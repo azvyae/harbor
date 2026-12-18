@@ -1,7 +1,15 @@
 /** The home page and the 404 page. */
-import { demo } from "./demo";
+import { demo, question } from "./demo";
 import { icon } from "./icons";
-import { CONNECTIONS, EXTENSIONS_PAGE, HARNESSES, INSTALL_COMMANDS, PIN_PROFILE } from "./install";
+import {
+    COMMANDS,
+    CONNECTIONS,
+    EXTENSIONS_PAGE,
+    FIREFOX_PAGE,
+    HARNESSES,
+    INSTALL_COMMANDS,
+    PIN_PROFILE,
+} from "./install";
 import { LEGAL, LEGAL_KEYS, legalPath } from "./legal";
 import { type Assets, code, contours, document, kofiButton, questionData, questions } from "./shell";
 import {
@@ -19,6 +27,8 @@ import {
     VERSION,
 } from "./site";
 
+const GESIT = "https://gesit.azvya.dev";
+
 const TABS: { slot: Slot; icon: "doc" | "app" | "mail" | "bank"; moored: boolean }[] = [
     { slot: "demo.tab1", icon: "doc", moored: true },
     { slot: "demo.tab2", icon: "app", moored: true },
@@ -26,16 +36,22 @@ const TABS: { slot: Slot; icon: "doc" | "app" | "mail" | "bank"; moored: boolean
     { slot: "demo.tab4", icon: "bank", moored: false },
 ];
 
-/** A real screen of the side panel. Sizes are CSS pixels at 1x. */
-function panel(lang: Lang, assets: Assets, name: string, alt: Slot, eager = false): string {
-    return `<img class="panel" src="${assets(`img/${name}.webp`)}" width="360" height="620" alt="${plain(lang, alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
-}
+/** Two to four short blocks side by side, each a title and a sentence or two. */
+const ways = (lang: Lang, prefix: "remote" | "allow" | "commands" | "profiles", count: number) =>
+    `<div class="ways">
+${Array.from(
+    { length: count },
+    (_, i) => `<div><h3>${html(lang, `${prefix}.${i + 1}.title` as Slot)}</h3>
+<p>${html(lang, `${prefix}.${i + 1}.text` as Slot)}</p></div>`,
+).join("\n")}
+</div>`;
 
 function hero(lang: Lang, assets: Assets): string {
     const tabs = TABS.map(
         (tab) => `<li><button class="vessel" type="button" disabled aria-pressed="${tab.moored}">
 <span class="hull">${icon(tab.icon)}<span class="name">${html(lang, tab.slot)}</span></span></button></li>`,
     ).join("\n");
+    const head = `<img src="${assets("img/icon-48.png")}" width="22" height="22" alt="">Harbor`;
     return `<section class="leg hero">
 <div class="water">
 ${contours()}
@@ -60,7 +76,10 @@ ${tabs}
 </div>
 </div>
 <div class="quay">
-${panel(lang, assets, `panel-chat-${lang}`, "shot.chat", true)}
+<figure class="asked">
+${question(lang, { head })}
+<figcaption>${html(lang, "ask.caption")}</figcaption>
+</figure>
 </div>
 </section>`;
 }
@@ -73,19 +92,11 @@ const GOOGLE_SIGN_IN: Record<Lang, string> = {
 
 /** The reason to install it: the harness gives the orders, the browser you use every day carries them out. */
 function remote(lang: Lang): string {
-    const ways = ([1, 2, 3, 4] as const)
-        .map(
-            (n) => `<div><h3>${html(lang, `remote.${n}.title`)}</h3>
-<p>${html(lang, `remote.${n}.text`)}</p></div>`,
-        )
-        .join("\n");
     return `<section class="leg deep" id="remote">
 <div class="water">
 <div class="lead"><h2>${html(lang, "remote.title")}</h2>
 <p>${html(lang, "remote.text")}</p></div>
-<div class="ways">
-${ways}
-</div>
+${ways(lang, "remote", 4)}
 <h3>${html(lang, "remote.try")}</h3>
 ${code(lang, raw(lang, "remote.prompt"))}
 <p class="watch-keys">${html(lang, "remote.watch")}</p>
@@ -96,17 +107,13 @@ ${code(lang, raw(lang, "remote.prompt"))}
 </section>`;
 }
 
-function how(lang: Lang, assets: Assets): string {
+function how(lang: Lang): string {
     const steps = ([1, 2, 3, 4] as const)
         .map(
             (n) => `<li><h3>${html(lang, `how.${n}.title`)}</h3>
 <p>${html(lang, `how.${n}.text`)}</p></li>`,
         )
         .join("\n");
-    const yes = html(lang, "harness.yes");
-    const rows = HARNESSES.map(
-        (h) => `<tr><th scope="row"><a href="${h.url}">${h.name}</a></th><td>${yes}</td><td>${yes}</td></tr>`,
-    ).join("\n");
     return `<section class="leg shoal" id="how">
 <div class="water">
 <div class="lead"><h2>${html(lang, "how.title")}</h2>
@@ -114,25 +121,56 @@ function how(lang: Lang, assets: Assets): string {
 <ol class="route">
 ${steps}
 </ol>
-<div class="harness">
-<h3 class="big">${html(lang, "harness.title")}</h3>
-<p>${html(lang, "harness.text")}</p>
-<table>
-<thead><tr><th scope="col">${html(lang, "harness.col.name")}</th><th scope="col">${html(lang, "harness.col.chat")}</th><th scope="col">${html(lang, "harness.col.tools")}</th></tr></thead>
-<tbody>
-${rows}
-<tr><th scope="row">${html(lang, "harness.other")}</th><td>${html(lang, "harness.viaherdr")}</td><td>${yes}</td></tr>
-</tbody>
-</table>
 </div>
-</div>
-<div class="quay">${panel(lang, assets, "panel-new", "shot.new")}</div>
+<div class="quay"><p class="notice">${html(lang, "how.note")}</p></div>
 </section>`;
 }
 
-function reach(lang: Lang, assets: Assets): string {
-    const list = (group: "can" | "cannot") =>
-        ([1, 2, 3, 4] as const).map((n) => `<li>${html(lang, `${group}.${n}`)}</li>`).join("\n");
+/** The question Harbor asks before an agent uses a site that is new to the profile. */
+function allow(lang: Lang): string {
+    return `<section class="leg deep" id="allow">
+<div class="water">
+<div class="lead"><h2>${html(lang, "allow.title")}</h2>
+<p>${html(lang, "allow.text")}</p></div>
+${ways(lang, "allow", 3)}
+<p class="watch">${html(lang, "allow.blocked")}</p>
+</div>
+<div class="quay"><p class="notice">${html(lang, "allow.window")}</p></div>
+</section>`;
+}
+
+function commands(lang: Lang): string {
+    const names = COMMANDS.map((name) => `<li><code>${escapeHtml(name)}</code></li>`).join("");
+    return `<section class="leg shoal" id="commands">
+<div class="water">
+<div class="lead"><h2>${html(lang, "commands.title")}</h2>
+<p>${html(lang, "commands.text")}</p></div>
+${ways(lang, "commands", 4)}
+</div>
+<div class="quay"><div class="commands"><h3>${html(lang, "commands.list")}</h3>
+<ul>${names}</ul></div></div>
+</section>`;
+}
+
+function editors(lang: Lang): string {
+    return `<section class="leg shallow" id="editors">
+<div class="water">
+<div class="lead"><h2>${html(lang, "editors.title")}</h2>
+<p>${html(lang, "editors.text")}</p></div>
+<div class="prose">
+<p>${html(lang, "editors.canvas")}</p>
+<p>${html(lang, "editors.desktop").replace("{gesit}", `<a href="${GESIT}">Gesit</a>`)}</p>
+</div>
+</div>
+<div class="quay"><p class="notice">${html(lang, "editors.firefox")}</p></div>
+</section>`;
+}
+
+function reach(lang: Lang): string {
+    const list = (group: "can" | "cannot", count: number) =>
+        Array.from({ length: count }, (_, i) => `<li>${html(lang, `${group}.${i + 1}` as Slot)}</li>`).join(
+            "\n",
+        );
     return `<section class="leg deep" id="reach">
 <div class="water">
 <div class="lead"><h2>${html(lang, "reach.title")}</h2>
@@ -140,23 +178,58 @@ function reach(lang: Lang, assets: Assets): string {
 <div class="split">
 <div class="outside"><h3>${html(lang, "cannot.title")}</h3>
 <ul>
-${list("cannot")}
+${list("cannot", 5)}
 </ul></div>
 <div class="inside"><h3>${html(lang, "can.title")}</h3>
 <ul>
-${list("can")}
+${list("can", 4)}
 </ul></div>
 </div>
-<p class="watch">${html(lang, "reach.watch")}</p>
 </div>
-<div class="quay">${panel(lang, assets, "panel-settings", "shot.settings")}</div>
+<div class="quay"><p class="notice">${html(lang, "reach.watch")}</p></div>
+</section>`;
+}
+
+function profiles(lang: Lang): string {
+    const berth = (name: Slot, tabs: readonly Slot[]) => `<div class="berth">
+<p>${html(lang, name)}</p>
+<ul>${tabs.map((slot) => `<li><span class="hull">${html(lang, slot)}</span></li>`).join("")}</ul>
+</div>`;
+    return `<section class="leg shoal" id="profiles">
+<div class="water">
+<div class="lead"><h2>${html(lang, "profiles.title")}</h2>
+<p>${html(lang, "profiles.text")}</p></div>
+${ways(lang, "profiles", 2)}
+${code(lang, PIN_PROFILE)}
+</div>
+<div class="quay"><div class="harbour" aria-hidden="true">
+${berth("profiles.work", ["demo.tab2", "demo.tab1"])}
+${berth("profiles.home", ["demo.tab3"])}
+</div></div>
+</section>`;
+}
+
+function harnesses(lang: Lang): string {
+    const names = HARNESSES.map((h) => `<li><a href="${h.url}">${h.name}</a></li>`).join("\n");
+    return `<section class="leg shallow" id="harnesses">
+<div class="water">
+<div class="lead"><h2>${html(lang, "harness.title")}</h2>
+<p>${html(lang, "harness.text")}</p></div>
+<ul class="harness">
+${names}
+<li>${html(lang, "harness.other")}</li>
+</ul>
+</div>
+<div class="quay"><p class="notice">${html(lang, "harness.note")}</p></div>
 </section>`;
 }
 
 function install(lang: Lang): string {
     const extra: Record<number, string> = {
         1: code(lang, INSTALL_COMMANDS),
-        2: code(lang, EXTENSIONS_PAGE),
+        2: `${code(lang, EXTENSIONS_PAGE)}
+<p>${html(lang, "install.2.firefox")}</p>
+${code(lang, FIREFOX_PAGE)}`,
     };
     const steps = ([1, 2, 3, 4] as const)
         .map(
@@ -188,50 +261,29 @@ ${connections}
 </section>`;
 }
 
-function profiles(lang: Lang): string {
-    const berth = (name: Slot, tabs: readonly Slot[]) => `<div class="berth">
-<p>${html(lang, name)}</p>
-<ul>${tabs.map((slot) => `<li><span class="hull">${html(lang, slot)}</span></li>`).join("")}</ul>
-</div>`;
-    return `<section class="leg shoal" id="profiles">
-<div class="water">
-<div class="lead"><h2>${html(lang, "profiles.title")}</h2>
-<p>${html(lang, "profiles.text")}</p></div>
-<div class="ways">
-<div><h3>${html(lang, "profiles.1.title")}</h3>
-<p>${html(lang, "profiles.1.text")}</p></div>
-<div><h3>${html(lang, "profiles.2.title")}</h3>
-<p>${html(lang, "profiles.2.text")}</p></div>
-</div>
-${code(lang, PIN_PROFILE)}
-</div>
-<div class="quay"><div class="harbour" aria-hidden="true">
-${berth("profiles.work", ["demo.tab2", "demo.tab1"])}
-${berth("profiles.home", ["demo.tab3"])}
-</div></div>
-</section>`;
-}
-
 const faq = (lang: Lang) =>
-    ([7, 1, 2, 3, 4, 5, 6] as const).map((n) => ({ q: raw(lang, `faq.${n}.q`), a: raw(lang, `faq.${n}.a`) }));
+    ([7, 9, 8, 1, 2, 3, 4, 5, 6] as const).map((n) => ({
+        q: raw(lang, `faq.${n}.q`),
+        a: raw(lang, `faq.${n}.a`),
+    }));
 
 function ashore(lang: Lang): string {
     const papers = LEGAL_KEYS.map(
         (key) => `<li><a href="${legalPath(lang, key)}">${escapeHtml(LEGAL[lang][key].label)}</a></li>`,
     ).join("\n");
-    return `<section class="land faq" id="faq">
-<h2>${html(lang, "faq.title")}</h2>
-<div>
-${questions(faq(lang))}
-</div>
-</section>
-<section class="land" id="privacy">
+    return `<section class="land" id="privacy">
 <h2>${html(lang, "privacy.title")}</h2>
 <div>
 <p class="statement">${html(lang, "privacy.text")}</p>
 <ul class="papers">
 ${papers}
 </ul>
+</div>
+</section>
+<section class="land faq" id="faq">
+<h2>${html(lang, "faq.title")}</h2>
+<div>
+${questions(faq(lang))}
 </div>
 </section>
 <section class="land" id="feedback">
@@ -259,9 +311,12 @@ export function homePage(lang: Lang, assets: Assets): string {
         description,
         url: ORIGIN + ROOT[lang],
         applicationCategory: "BrowserApplication",
+        applicationSubCategory: "Browser extension",
         operatingSystem: "macOS, Linux",
+        browserRequirements: "Chrome 121 or newer, another Chromium browser, or Firefox 140 or newer",
         softwareVersion: VERSION,
         license: "https://opensource.org/license/mit",
+        isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         author: { "@type": "Person", name: "Azvya Erstevan", url: "https://azvya.dev/" },
         sameAs: [REPO, KOFI],
@@ -278,9 +333,13 @@ export function homePage(lang: Lang, assets: Assets): string {
             hero(lang, assets),
             demo(lang),
             remote(lang),
-            how(lang, assets),
-            reach(lang, assets),
+            how(lang),
+            allow(lang),
+            commands(lang),
+            editors(lang),
+            reach(lang),
             profiles(lang),
+            harnesses(lang),
             install(lang),
             ashore(lang),
         ].join("\n"),

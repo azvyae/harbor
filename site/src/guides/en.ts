@@ -1,16 +1,16 @@
 import { EN_MORE } from "./en-more";
-import { type Guide, SOURCES } from "./types";
+import { type Guide, SERVER, SOURCES } from "./types";
 
 export const EN: readonly Guide[] = [
     {
         slug: "claude-code-side-panel",
         label: "Claude Code in a side panel",
-        title: "Use Claude Code in Chrome's side panel, two ways compared",
+        title: "Claude Code in Chrome's side panel, and what works instead",
         description:
-            "Run Claude Code beside any page in Chrome. How the official extension and Harbor's side panel differ, what each one needs, and how to set it up.",
-        h1: "Use Claude Code in Chrome's side panel",
-        lead: "Anthropic's own extension connects your terminal session to Chrome. Harbor moves the conversation itself into Chrome's side panel, next to the page you are working on.",
-        scene: "ask",
+            "Claude Code's Chrome integration keeps the conversation in your terminal or VS Code. Harbor dropped its side panel in 0.8. What each one does now and how to set it up.",
+        h1: "Can Claude Code run in Chrome's side panel?",
+        lead: "Anthropic's Chrome integration keeps the conversation in your terminal or VS Code while Claude works in Chrome tabs. Harbor had a side panel for Claude Code until version 0.8 and dropped it, so with either tool you talk where Claude Code runs and the agent works in your browser.",
+        scene: "order",
         sections: [
             {
                 h2: "The official way, `claude --chrome`",
@@ -20,52 +20,51 @@ export const EN: readonly Guide[] = [
                 ],
             },
             {
-                h2: "With Harbor, the chat moves into the panel",
+                h2: "Why Harbor no longer has a side panel",
                 p: [
-                    "Harbor runs the `claude` program you already installed, with your own sign-in. Conversations you started in the terminal appear in the panel and can be continued. Each message carries the address, title and selected text of the page you are on.",
-                    "Harbor is an independent project and is not affiliated with Anthropic.",
+                    "Up to version 0.7, Harbor ran the `claude` program inside Chrome's side panel. The panel could not show Claude Code's approval questions, so replies skipped anything that needed one. Harbor 0.8, dated 18 December 2026, removed the panel and became a fixed set of browser commands that any MCP client can call.",
+                    "You now give the order in the terminal, where approvals work as usual, and Claude Code carries it out in your real browser. Harbor is an independent project and is not affiliated with Anthropic.",
                 ],
+            },
+            {
+                h2: "Set up Harbor with Claude Code",
+                p: ["You do this once. Harbor runs on macOS and Linux and needs Bun."],
                 steps: [
                     "Install Claude Code, run `claude` once and sign in.",
                     "Clone Harbor and run `./host/install.sh`.",
                     "Open `chrome://extensions`, turn on Developer mode, click Load unpacked and pick the `extension/` folder.",
-                    "Open the side panel with Ctrl+Shift+Y, choose Claude Code, then a project.",
-                    "Add the browser tools once with the command below, so Claude Code can read and click tabs.",
+                    "Add the browser tools with the command below.",
+                    'Open Harbor\'s toolbar menu, turn on "Let agents use this browser" and allow site access when Chrome asks.',
+                    "Give Claude Code an order in the terminal. The first time it wants a site, Harbor asks you there whether to allow it.",
                 ],
-                code: "claude mcp add browser -- bun /path/to/harbor/host/src/mcp-server.ts",
+                code: `claude mcp add browser -- bun ${SERVER}`,
             },
             {
                 h2: "Which one to pick",
                 p: [
-                    "Both work in the browser you are signed in to. They differ in where you talk and what they need.",
+                    "Both work in the browser you are signed in to, and with both you talk outside the browser. They differ in what they need and what else they work with.",
                 ],
                 table: {
                     head: ["", "Claude in Chrome", "Harbor"],
                     rows: [
-                        ["Where you talk", "Terminal or VS Code", "Chrome's side panel"],
+                        ["Where you talk", "Terminal or VS Code", "Terminal or any MCP client"],
                         ["Installed from", "Chrome Web Store", "Source on GitHub"],
+                        ["Other agents", "Claude only", "Codex, OpenCode, T3 Code and other MCP clients"],
                         [
-                            "Other agents",
-                            "Claude only",
-                            "T3 Code, OpenCode, herdr, Amp, Claude Code and other MCP clients",
+                            "Permission",
+                            "Per site",
+                            'Per site, asked in your harness, inside the "Agent" group',
                         ],
-                        ["Permission", "Per site", 'Once, limited by the "Agent" group and a block list'],
                         ["GIF recording", "Yes", "No"],
                         ["Windows", "Yes, except in WSL", "Not yet"],
                     ],
                 },
             },
-            {
-                h2: "Approvals in Harbor",
-                p: [
-                    "In the side panel, Claude Code skips anything that needs an approval, because the panel cannot show that question. You can allow file edits in Settings. For work that takes many shell commands, the terminal remains the better place.",
-                ],
-            },
         ],
         faq: [
             {
                 q: "Can Harbor see my Claude account?",
-                a: "No. Harbor starts the `claude` program on your computer, and that program handles its own sign-in.",
+                a: "No. Claude Code starts Harbor's server as a local program and keeps its own sign-in.",
             },
             {
                 q: "Can I install both?",
@@ -73,7 +72,11 @@ export const EN: readonly Guide[] = [
             },
             {
                 q: "Whose usage does it count against?",
-                a: "Your own Claude Code account, the same as in the terminal.",
+                a: "Your own Claude Code account, the same as for any other work in the terminal.",
+            },
+            {
+                q: "Where did Harbor's side panel go?",
+                a: "Version 0.8 removed it. Your orders go through Claude Code itself, and Harbor's toolbar menu shows the status, the sites you allowed and the recent actions.",
             },
         ],
         sources: [SOURCES.claude, SOURCES.readme],
@@ -105,7 +108,7 @@ export const EN: readonly Guide[] = [
                             "Agent can reach",
                             "Your existing tabs",
                             "All data in the profile, open tabs and cookies included",
-                            'Tabs in the "Agent" group',
+                            'Tabs in the "Agent" group, on sites you allowed',
                         ],
                         [
                             "Picks a profile",
@@ -113,7 +116,6 @@ export const EN: readonly Guide[] = [
                             "The running browser",
                             "By name, or pinned per project",
                         ],
-                        ["Chat in the browser", "No", "No", "Yes, in the side panel"],
                         [
                             "Strongest at",
                             "Writing and running tests",
@@ -138,11 +140,12 @@ export const EN: readonly Guide[] = [
             {
                 h2: "When to use Harbor",
                 p: [
-                    'Pick it when you want to keep browsing while an agent works in a few tabs you chose. Everything outside the "Agent" tab group stays out of its sight, and sites on your block list cannot be opened at all. It has no tracing or network tools, and it runs on macOS and Linux only.',
+                    'Pick it when you want to keep browsing while an agent works in a few tabs you chose. Everything outside the "Agent" tab group stays out of its sight, and the first time an agent wants a site in this browser profile, Harbor asks you in your harness whether to allow it. Sites on your block list cannot be opened at all.',
+                    "Harbor 0.8 gives an agent a fixed set of 20 commands, such as `read_page`, `click`, `type` and `run`, and none of them runs code the agent wrote. Each command is checked in the MCP server and again in the extension. Besides Chrome 121 and newer and other Chromium browsers, it runs in Firefox 140 and newer as a temporary add-on. It has no tracing or network tools, and it runs on macOS and Linux only.",
                 ],
                 code: `[mcp_servers.browser]
 command = "bun"
-args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
+args = ["${SERVER}"]`,
             },
         ],
         faq: [
@@ -152,7 +155,11 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
             },
             {
                 q: "Why does Chrome show a debugging bar with Harbor?",
-                a: "Harbor clicks and types through Chrome's debugger, so sites receive real input. Chrome shows the bar for as long as that lasts.",
+                a: "In Chrome, Harbor clicks and types through the debugger, so sites receive real mouse and keyboard input. Chrome shows the bar for as long as that lasts. Firefox has no such bar, because Harbor sends script events there.",
+            },
+            {
+                q: "Can an agent run its own JavaScript through Harbor?",
+                a: "No. Version 0.8 removed that tool. The scripts that read a page ship inside the extension and run in its isolated world.",
             },
             {
                 q: "Which agents work with Harbor's server?",
@@ -165,66 +172,72 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
     {
         slug: "open-source-ai-side-panel",
         label: "Open source AI side panel",
-        title: "An open source AI side panel for Chrome that uses your agent",
+        title: "Open source AI side panel for Chrome, and why Harbor left it",
         description:
-            "Harbor is an MIT-licensed side panel for Chrome. It brings no model of its own and talks to T3 Code, OpenCode, herdr, Amp or Claude Code on your computer.",
-        h1: "An open source AI side panel for Chrome",
-        lead: "Most AI side panels come with their own model, account and server. Harbor has none of those. It opens Chrome's side panel to the coding agent already running on your computer.",
-        scene: "ask",
+            "Harbor was an MIT-licensed AI side panel for Chrome until version 0.8. Now your agent takes orders in its own app and works in your real browser. What changed.",
+        h1: "An open source AI side panel for Chrome, and what Harbor became",
+        lead: "Harbor was an MIT-licensed side panel that connected Chrome to the coding agent on your computer, until version 0.8 removed the panel. It is still open source and still brings no model, account or server of its own. You now give orders in the harness you already run, such as T3 Code, OpenCode or Claude Code in a terminal, and the agent works in your real browser.",
+        scene: "order",
         sections: [
             {
-                h2: "What you can do in it",
-                p: ["The panel stays open beside any page and changes tabs with you."],
-                list: [
-                    "Ask about the page you are on. Its address, title and your selection go along with each message.",
-                    "Start a conversation in one of your projects, so the agent can change the code behind the page.",
-                    "Continue a conversation you began in the terminal or another app.",
-                    "Attach files by pasting, dropping or picking them.",
-                    "Let the agent open tabs, read, click and type in a tab group you can see.",
+                h2: "Why the panel went",
+                p: [
+                    "Up to version 0.7 the panel needed a separate connection for each agent, some with their own sign-in or password, and it could not show a harness's approval questions. Harbor 0.8, dated 18 December 2026, turned it into a protocol, a fixed set of 20 browser commands over MCP that any harness can call. Your harness is where you talk, and the browser is where the agent works.",
                 ],
             },
             {
-                h2: "Which agents it talks to",
-                p: ["Each one is reached in the way its own project offers."],
+                h2: "What you can do with it now",
+                p: ["All of this works with the agent you already use."],
+                list: [
+                    "Give an order in your harness, and the agent opens, reads, clicks and types in tabs of your real browser.",
+                    'Hand it the tab you are on with "Hand this tab to agents" in Harbor\'s toolbar menu.',
+                    "Answer one question per site, in your harness, the first time an agent wants to use it.",
+                    'Take a tab back by dragging it out of the "Agent" group.',
+                    "See the status, the sites you answered for, your blocked sites and the recent actions in the toolbar menu.",
+                ],
+            },
+            {
+                h2: "Which agents it works with",
+                p: ["Any MCP client that can start a local command. These are the usual ways to add it."],
                 table: {
-                    head: ["", "Connection", "Before you start"],
+                    head: ["", "How to add Harbor"],
                     rows: [
-                        ["T3 Code", "Its MCP server, with a sign-in", "Run `t3 auth pairing create`"],
-                        ["OpenCode 1", "`opencode serve`", "Run `opencode serve --port 4096`"],
-                        ["herdr", "Its local socket", "Start `herdr`"],
-                        ["Amp", "The `amp` command", "Run `amp login`"],
-                        ["Claude Code", "The `claude` command", "Sign in to `claude`"],
+                        ["Claude Code", `\`claude mcp add browser -- bun ${SERVER}\``],
+                        ["Codex", "An entry under `mcp_servers` in `~/.codex/config.toml`"],
+                        ["OpenCode", `\`opencode mcp add browser -- bun ${SERVER}\``],
+                        ["T3 Code and other MCP clients", `A local server that runs \`bun ${SERVER}\``],
                     ],
                 },
             },
             {
                 h2: "What open source gets you here",
                 p: [
-                    "An extension that can read pages asks for a lot of trust. Harbor is plain JavaScript without a build step, so the files Chrome loads are the files in the repository. You can check that it contacts your harness and nothing else.",
+                    "An extension that can read pages asks for a lot of trust. Harbor's extension is plain JavaScript, so the folder you load is the files in the repository. The scripts that read pages ship inside it, and no command runs code an agent wrote, so the source shows everything an agent can do. You can check that it contacts your harness and nothing else.",
                 ],
             },
             {
                 h2: "Where it falls short",
                 p: [
-                    "It installs from source in a terminal and needs Bun. Windows isn't supported. If you only want page summaries and don't use a coding agent, a regular chat extension is less work.",
+                    "It installs from source in a terminal and needs Bun. Windows isn't supported yet, and Harbor isn't on the Chrome Web Store or addons.mozilla.org. It has no chat of its own any more, so if you only want page summaries and don't use a coding agent, a regular chat extension is less work.",
+                    "If you want a window of its own to talk to an open source agent in, OpenCode 2 has a web interface. Run `opencode pair` and open the link it prints.",
                 ],
             },
         ],
         faq: [
             {
                 q: "Can I use a local model?",
-                a: "Yes, through a harness that supports one. OpenCode can connect to models running on your own computer, and Harbor then talks to OpenCode.",
+                a: "Yes, through a harness that supports one. OpenCode can connect to models running on your own computer, and Harbor then gives OpenCode the browser.",
             },
             {
                 q: "Does it cost anything?",
                 a: "Harbor is free. The agent or model behind it may not be, and you pay its provider directly.",
             },
             {
-                q: "Does it work in Edge or Brave?",
-                a: "Harbor is made for and tried in Chrome. Other Chromium browsers are untested.",
+                q: "Does it work in Edge, Brave or Firefox?",
+                a: "Yes. Harbor 0.8 runs in Chrome 121 and newer and in other Chromium browsers such as Brave, Edge and Vivaldi. In Firefox 140 and newer it loads as a temporary add-on, which is gone after a restart.",
             },
         ],
-        sources: [SOURCES.readme],
+        sources: [SOURCES.opencodeWeb, SOURCES.readme],
         next: ["claude-code-side-panel", "browser-mcp-with-your-real-chrome"],
     },
     {
@@ -234,8 +247,8 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
         description:
             "What can go wrong when an AI agent clicks in your signed-in browser, from prompt injection to wrong clicks, and the limits to set before you start.",
         h1: "Is it safe to let AI control your browser?",
-        lead: "It depends on what the agent can reach. In your own browser it acts with the accounts you are signed in to, so limit its tabs, block the sites that matter and keep an eye on its steps.",
-        scene: "take",
+        lead: "It depends on what the agent can reach. In your own browser it acts with the accounts you are signed in to, so limit its tabs, allow sites one at a time, block the ones that matter and keep an eye on its steps.",
+        scene: "allow",
         sections: [
             {
                 h2: "What can go wrong",
@@ -251,23 +264,27 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
                 p: ["Harbor starts from what an agent must not reach."],
                 list: [
                     'Agents see only tabs in the "Agent" group. Drag a tab out and the connection to it ends at once.',
-                    "Sites on your block list cannot be seen, opened or sent with a message.",
+                    'Before an agent uses a site it hasn\'t been given in this browser profile, Harbor asks you in your harness, with "Allow until the browser closes", "Always allow" or "Reject". If the harness can\'t show the question, a small Harbor window in the browser asks.',
+                    "A rejection holds until the browser closes, and the agent is told not to look for another way in.",
+                    "Sites on your block list are never asked about and cannot be seen or opened.",
+                    "An agent has a fixed set of 20 commands, and none of them runs code it wrote. Each command is checked in the MCP server and again in the extension.",
                     "Password fields, one-time codes and card numbers are hidden when an agent reads a page.",
-                    "Every action is listed under Agent activity, and one switch stops all of it.",
+                    'Recent actions are listed in Harbor\'s toolbar menu, and the switch "Let agents use this browser" stops all of it.',
                 ],
             },
             {
                 h2: "What it cannot promise",
                 p: [
-                    "Harbor marks page text as data, but no marking stops every attempt at prompt injection. A screenshot shows whatever is on the screen. A blocked site embedded in another page isn't covered yet.",
+                    'Harbor marks page text as data, but no marking stops every attempt at prompt injection. A site you allowed stays allowed for every task until the browser closes, or for good if you chose "Always allow". A screenshot shows whatever is on the screen, private data and frames from blocked sites included.',
                 ],
             },
             {
                 h2: "Before you start",
-                p: ["Take these five steps before the first task."],
+                p: ["Take these steps before the first task."],
                 steps: [
                     "Put your bank, mail and admin panels on the block list.",
-                    "Make a separate Chrome profile for agent work, signed in to as little as possible.",
+                    "Make a separate browser profile for agent work, signed in to as little as possible.",
+                    'Answer "Allow until the browser closes" for sites you need only today, and keep "Always allow" for the ones you trust.',
                     "Keep approvals on in your harness.",
                     "Never ask an agent to type passwords or payment details.",
                     "Watch the tab while it works on a site you don't know.",
@@ -281,15 +298,19 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
             },
             {
                 q: "Is a separate browser safer?",
-                a: "Yes, for work that needs no sign-in. An empty browser has no accounts to misuse. When you need to be signed in, a dedicated Chrome profile is the middle way.",
+                a: "Yes, for work that needs no sign-in. An empty browser has no accounts to misuse. When you need to be signed in, a dedicated browser profile is the middle way.",
             },
             {
                 q: "How do I stop an agent halfway?",
-                a: 'Drag its tab out of the "Agent" group, or turn off "Let agents use the browser" in Settings. Harbor lets go of the tab at once.',
+                a: 'Drag its tab out of the "Agent" group, or turn off "Let agents use this browser" in Harbor\'s toolbar menu. Harbor lets go of the tab at once.',
+            },
+            {
+                q: "Can I change an answer later?",
+                a: "Answers for the session are forgotten when the browser closes. The sites you allowed for good are listed in Harbor's toolbar menu with their answers.",
             },
         ],
         sources: [SOURCES.owasp, SOURCES.readme],
-        next: ["ai-agent-chrome-profiles", "claude-code-side-panel"],
+        next: ["ai-agent-chrome-profiles", "started-debugging-this-browser"],
     },
     {
         slug: "ai-agent-chrome-profiles",
@@ -305,28 +326,31 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
                 h2: "Why a profile of its own helps",
                 p: [
                     "An agent in your browser acts as you. In a work profile it can reach the staging site and the dashboard, and your personal mail isn't signed in there at all. What it can touch ends at that profile.",
+                    "Harbor keeps its site answers per profile too. A site you allowed in Work is asked about again the first time an agent wants it in Personal.",
                 ],
             },
             {
                 h2: "Set it up",
-                p: ["There is nothing to name or register in Harbor. It recognises each profile by itself."],
+                p: [
+                    "There is nothing to name or register in Harbor. It recognises each Chrome or Firefox profile by itself.",
+                ],
                 steps: [
                     "Click your picture in Chrome's toolbar and add a profile, for example Work.",
                     "In that profile, open `chrome://extensions`, turn on Developer mode, click Load unpacked and pick Harbor's `extension/` folder.",
-                    "Open the side panel there once and agree on the first screen.",
+                    'Open Harbor\'s toolbar menu there, check the profile name it shows, turn on "Let agents use this browser" and allow site access when Chrome asks.',
                     "Sign in only to the accounts the agent needs.",
                 ],
             },
             {
                 h2: "Pin a project to one profile",
                 p: [
-                    "Set `HARBOR_PROFILE` for the browser server in that project's MCP settings. The value is the profile's name as Chrome shows it, the start of it, or its folder such as `Profile 1`. Agents in that project can then use no other profile.",
+                    "Set `HARBOR_PROFILE` for the browser server in that project's MCP settings. The value is the profile's name as the browser shows it, the start of it, or its folder such as `Profile 1`. Agents in that project can then use no other profile.",
                 ],
                 code: `{
   "mcpServers": {
     "browser": {
       "command": "bun",
-      "args": ["/path/to/harbor/host/src/mcp-server.ts"],
+      "args": ["${SERVER}"],
       "env": { "HARBOR_PROFILE": "Work" }
     }
   }
@@ -335,7 +359,7 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
             {
                 h2: "Or let the agent choose",
                 p: [
-                    "Without that setting, an agent uses the one profile that is open. With several open it lists them with the `profile` tool and switches by name. If the profile you ask for is closed, the tool opens it.",
+                    "Without that setting, an agent uses the one profile that is open. With several open it lists them with the `profile` command and switches by name. If the profile you ask for is closed, the command opens it.",
                 ],
             },
         ],
@@ -346,11 +370,15 @@ args = ["/path/to/harbor/host/src/mcp-server.ts"]`,
             },
             {
                 q: "What does Harbor read from my profiles?",
-                a: "The name and folder of each profile that runs Harbor. They stay in Harbor's data folder on your computer.",
+                a: "The name and folder of each profile that runs Harbor, and how to start its browser. They stay in Harbor's data folder on your computer.",
             },
             {
                 q: "Can two agents use two profiles at once?",
                 a: "Yes. Each agent has its own connection, so one can work in Work while another works in Personal.",
+            },
+            {
+                q: "Does this work with Firefox profiles?",
+                a: "Yes. Harbor 0.8 recognises a Firefox profile by the name Firefox gives it, and the `profile` command can open a closed one.",
             },
         ],
         sources: [SOURCES.readme, SOURCES.playwright],

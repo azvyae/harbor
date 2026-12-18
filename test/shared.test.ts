@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
-import { isBlocked, isSafeServer } from "../extension/shared.js";
+import { DEFAULTS, isBlocked } from "../extension/shared.js";
+import { isBlocked as policyIsBlocked } from "../extension/policy.js";
 
-test("plain http is only for this computer", () => {
-  for (const url of ["http://127.0.0.1:3773", "http://localhost:4096", "http://[::1]:4096", "https://box.example"]) expect(isSafeServer(url)).toBe(true);
-  for (const url of ["http://192.168.1.5:4096", "http://localhost.evil.example", "http://127.0.0.1.evil.example", "ftp://localhost"]) expect(isSafeServer(url)).toBe(false);
+test("shared.js re-exports isBlocked from policy.js", () => {
+  expect(isBlocked).toBe(policyIsBlocked);
+});
+
+test("settings default to control off and empty site lists, with no JavaScript switch", () => {
+  expect(DEFAULTS).toEqual({ controlEnabled: false, blocked: [], allowed: [] });
 });
 
 test("blocked sites cover subdomains and parts of a site, and nothing that only looks alike", () => {

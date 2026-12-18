@@ -1,25 +1,24 @@
 #!/usr/bin/env bun
 /**
- * Chrome native messaging host. Chrome starts it when the extension calls
- * connectNative() and ends it when the extension disconnects, so it only lives
- * while Chrome does: there is no background service.
+ * Native messaging host for Chrome-family browsers and Firefox. The browser
+ * starts it when the extension calls connectNative() and ends it when the
+ * extension disconnects, so it only lives while the browser does: there is no
+ * background service.
  *
- * It relays browser tool calls from local MCP servers (mcp-server.ts, one per
- * agent, from any harness) arriving on a unix socket to the extension over stdio,
- * and runs requests from the side panel for local harnesses that have no HTTP
- * API (herdr, Amp, Claude Code; see harnesses/).
+ * It only relays browser tool calls from local MCP servers (mcp-server.ts, one
+ * per agent, from any harness) arriving on a unix socket to the extension over
+ * stdio, and the extension's replies back.
  */
 import { rmSync, statSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
-import { callHarness } from "./harnesses";
-import { registerProfile, socketPath } from "./profiles";
+import { type Browser, registerProfile, socketPath } from "./profiles";
 
 const pending = new Map<string, { client: Socket; id: unknown }>();
 let nextCall = 1;
 
-// ---------- Chrome side: 4-byte little-endian length + UTF-8 JSON ----------
+// ---------- Browser side: 4-byte little-endian length + UTF-8 JSON ----------
 
-function toChrome(msg: unknown) {
+function toBrowser(msg: unknown) {
   const body = Buffer.from(JSON.stringify(msg));
   const head = Buffer.alloc(4);
   head.writeUInt32LE(body.length);
@@ -35,42 +34,19 @@ process.stdin.on("data", (chunk: Buffer) => {
     const raw = inbox.subarray(4, 4 + len).toString("utf8");
     inbox = inbox.subarray(4 + len);
     try {
-      fromChrome(JSON.parse(raw));
+      fromBrowser(JSON.parse(raw));
     } catch {}
   }
 });
-process.stdin.on("end", shutdown); // the extension disconnected or Chrome quit
+process.stdin.on("end", shutdown); // the extension disconnected or the browser quit
 
-function fromChrome(msg: any) {
-  if (msg.type === "hello") return listen(String(msg.marker ?? ""));
-  if (msg.type === "rpc") return onRpc(msg);
+function fromBrowser(msg: any) {
+  if (msg.type === "hello") return listen(String(msg.marker ?? ""), String(msg.browser ?? ""));
   if (msg.type !== "result") return;
   const p = pending.get(msg.id);
   if (!p) return;
   pending.delete(msg.id);
-  p.client.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error }) + "\n");
-}
-
-// Chrome drops the port if one message from the host is over 1 MB.
-const MAX_REPLY = 900_000;
-function fit(result: any) {
-  if (!result || JSON.stringify(result).length <= MAX_REPLY) return result;
-  if (Array.isArray(result.messages)) {
-    result.messages = result.messages.map((m: any) => (m.text?.length > 20_000 ? { ...m, text: m.text.slice(0, 20_000) + "\n\n[…cut by Harbor]" } : m));
-    while (result.messages.length > 1 && JSON.stringify(result).length > MAX_REPLY) result.messages.shift();
-  }
-  if (typeof result.terminal === "string") result.terminal = result.terminal.slice(-200_000);
-  if (JSON.stringify(result).length > MAX_REPLY) throw new Error("The reply is too large to show.");
-  return result;
-}
-
-async function onRpc(msg: any) {
-  try {
-    const result = fit(await callHarness(msg.harness, msg.method, msg.config, msg.params));
-    toChrome({ type: "rpc-result", id: msg.id, ok: true, result: result ?? null });
-  } catch (e: any) {
-    toChrome({ type: "rpc-result", id: msg.id, ok: false, error: e?.message || String(e), code: e?.code || "error" });
-  }
+  p.client.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error, needs: msg.needs }) + "\n");
 }
 
 // ---------- MCP-server side: newline-delimited JSON on a unix socket ----------
@@ -84,19 +60,33 @@ function fromClient(client: Socket, line: string) {
   }
   const callId = String(nextCall++);
   pending.set(callId, { client, id: msg.id });
-  toChrome({ type: "tool", id: callId, name: msg.name, args: msg.args ?? {} });
+  toBrowser({ type: "tool", id: callId, name: msg.name, args: msg.args ?? {} });
 }
 
 let server: Server | undefined;
 let path = "";
 let inode = 0;
 
-/** Starts listening once the extension has left the marker that tells which Chrome profile this is. */
-function listen(marker: string) {
+const FIREFOX_ID = "harbor@azvya.dev";
+
+/**
+ * Which browser started this host, from its arguments: Chrome-family browsers pass the extension's origin, Firefox
+ * passes the manifest path and the add-on id. The hello message's browser is the fallback.
+ */
+function browserFrom(argv: string[], hello = ""): { browser: Browser; extensionId: string } {
+  for (const a of argv) {
+    const id = /^chrome-extension:\/\/([a-p]{32})\/?$/.exec(a)?.[1];
+    if (id) return { browser: "chrome", extensionId: id };
+  }
+  if (argv.includes(FIREFOX_ID)) return { browser: "firefox", extensionId: "" };
+  return { browser: hello.toLowerCase() === "firefox" ? "firefox" : "chrome", extensionId: "" };
+}
+
+/** Starts listening once the extension has left the marker that tells which browser profile this is. */
+function listen(marker: string, hello: string) {
   if (server) return;
-  // Chrome passes the extension's origin as the first argument.
-  const extensionId = /^chrome-extension:\/\/([a-p]{32})\//.exec(process.argv[2] ?? "")?.[1] ?? "";
-  const profile = registerProfile(extensionId, marker);
+  const { browser, extensionId } = browserFrom(process.argv.slice(2), hello);
+  const profile = registerProfile(extensionId, marker, browser);
   path = socketPath(profile.id);
   rmSync(path, { force: true }); // left by a crash, or an older session of this profile
   server = createServer((client) => {
@@ -114,7 +104,7 @@ function listen(marker: string) {
   });
   server.listen(path, () => {
     inode = statSync(path).ino;
-    toChrome({ type: "ready", profile: profile.name });
+    toBrowser({ type: "ready", profile: profile.name });
   });
 }
 

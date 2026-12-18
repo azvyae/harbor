@@ -9,7 +9,7 @@ export const ID_MORE: readonly Guide[] = [
             "Perintah install Claude Code buat Windows, macOS, dan Linux, cara login, akun yang bisa dipakai, dan solusi kalau perintah claude nggak ketemu.",
         h1: "Cara install Claude Code",
         lead: "Buka terminal, jalanin satu perintah sesuai sistem lu, lalu ketik `claude` di folder project dan login. Lu butuh akun berbayar atau akun Console, karena paket gratis Claude nggak termasuk Claude Code.",
-        scene: "ask",
+        scene: "order",
         sections: [
             {
                 h2: "Perintah install per sistem",
@@ -71,8 +71,9 @@ winget install Anthropic.ClaudeCode`,
             {
                 h2: "Langkah berikutnya, kasih dia browser",
                 p: [
-                    "Claude Code di terminal nggak bisa lihat halaman web yang lagi lu buka. Di macOS dan Linux, Harbor naruh chat Claude Code di side panel Chrome dan ngasih dia tool buat buka, baca, dan ngeklik tab.",
+                    "Claude Code di terminal nggak bisa lihat halaman web yang lagi lu buka. Di macOS dan Linux, Harbor ngasih dia perintah buat buka, baca, dan ngeklik tab di Chrome atau Firefox lu, sementara lu tetap ngasih perintah di terminal. Pasang Harbor dulu, lalu daftarin server MCP-nya.",
                 ],
+                code: `claude mcp add browser -- bun ${SERVER}`,
             },
         ],
         faq: [
@@ -100,7 +101,7 @@ winget install Anthropic.ClaudeCode`,
             "Install Codex CLI di Windows, macOS, dan Linux, login pakai akun ChatGPT, lalu tambahin server MCP supaya Codex bisa buka dan baca halaman di Chrome.",
         h1: "Cara install dan pakai Codex CLI",
         lead: "Codex CLI adalah coding agent dari OpenAI yang jalan di terminal. Pasang dengan satu perintah, buka folder project, ketik `codex`, lalu pilih Sign in with ChatGPT.",
-        scene: "open",
+        scene: "order",
         sections: [
             {
                 h2: "Perintah install",
@@ -143,7 +144,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "Batasnya di Harbor",
                 p: [
-                    'Codex dapat tool browser dari Harbor dan cuma bisa lihat tab di group "Agent". Chat Codex sendiri belum ada di side panel Harbor, kecuali Codex-nya dijalanin di dalam herdr. Harbor juga belum jalan di Windows.',
+                    'Codex dapat 20 perintah browser dari Harbor dan cuma bisa lihat tab di group "Agent". Lu tetap ngasih perintah di terminal Codex, dan sebelum dia pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu. Harbor belum jalan di Windows.',
                 ],
             },
         ],
@@ -178,7 +179,7 @@ args = ["${SERVER}"]`,
             "Pasang OpenCode 2 di Linux, macOS, atau Windows, sambungin ke model pilihan lu, dan pahami yang berubah dari versi 1, termasuk pengaturan MCP.",
         h1: "Cara install dan pakai OpenCode",
         lead: "OpenCode adalah coding agent open source yang bisa dipakai dengan banyak penyedia model. Pasang lewat satu perintah, ketik `opencode` di folder project, lalu sambungin modelnya dengan `/connect`.",
-        scene: "open",
+        scene: "order",
         sections: [
             {
                 h2: "Perintah install",
@@ -228,7 +229,7 @@ brew install anomalyco/tap/opencode-v2`,
             {
                 h2: "Tambahin tool browser",
                 p: [
-                    "Satu perintah ini ngasih OpenCode tool buat buka, baca, dan ngeklik tab Chrome lewat Harbor. Side panel Harbor sendiri baru bisa ngobrol sama OpenCode versi 1. Waktu dicoba dengan OpenCode 2.5.1, alamat servernya udah beda.",
+                    'Satu perintah ini ngasih OpenCode perintah Harbor buat buka, baca, dan ngeklik tab di browser lu. Lu tetap ngobrol di OpenCode, dan agentnya kerja di tab group "Agent".',
                 ],
                 code: `opencode mcp add browser -- bun ${SERVER}`,
             },
@@ -264,7 +265,7 @@ brew install anomalyco/tap/opencode-v2`,
             "AI coding agent baca project lu, ngubah file, dan ngejalanin perintah sendiri. Bedanya sama chatbot, contohnya, dan cara mulai tanpa bikin berantakan.",
         h1: "Apa itu AI coding agent",
         lead: "AI coding agent adalah program yang ngerjain tugas ngoding langsung di project lu. Dia baca file, nulis perubahan, ngejalanin perintah, lihat hasilnya, lalu ngulang sampai tugasnya kelar.",
-        scene: "ask",
+        scene: "order",
         sections: [
             {
                 h2: "Bedanya sama chatbot",
@@ -301,7 +302,7 @@ brew install anomalyco/tap/opencode-v2`,
             {
                 h2: "Dari mana dia dapat tool",
                 p: [
-                    "Tool buat baca file dan ngejalanin perintah udah bawaan. Tool tambahan masuk lewat MCP, misalnya buat database atau browser. Harbor salah satunya, dan dia ngasih agent akses ke tab Chrome yang lu bagiin.",
+                    "Tool buat baca file dan ngejalanin perintah udah bawaan. Tool tambahan masuk lewat MCP, misalnya buat database atau browser. Harbor salah satunya. Dia ngasih agent 20 perintah tetap buat kerja di tab browser yang lu bagiin, dan nanya lu dulu tiap agent mau pakai situs baru.",
                 ],
             },
             {
@@ -340,7 +341,7 @@ brew install anomalyco/tap/opencode-v2`,
             "Prompt injection adalah teks yang bikin AI nurut ke orang lain. Contoh dari halaman web, email, dan CV, plus langkah buat ngurangin risikonya.",
         h1: "Contoh prompt injection dan cara kerjanya",
         lead: "Prompt injection adalah teks yang disisipin supaya AI ngikutin perintah orang lain. Contoh paling gampang, halaman web dengan tulisan tersembunyi yang nyuruh AI ngirim data lu waktu diminta ngeringkas halaman itu.",
-        scene: "take",
+        scene: "allow",
         sections: [
             {
                 h2: "Kenapa bisa berhasil",
@@ -401,7 +402,8 @@ brew install anomalyco/tap/opencode-v2`,
             {
                 h2: "Yang dilakuin Harbor",
                 p: [
-                    'Harbor nandain teks halaman sebagai data, ngebatasin agent ke tab di group "Agent", dan nolak situs yang lu blokir. Itu ngecilin akibatnya dan nggak bikin lu kebal.',
+                    'Harbor nandain teks halaman sebagai data, ngebatasin agent ke tab di group "Agent", dan nolak situs yang lu blokir. Sebelum agent pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu di harness. Jadi kalau komentar di contoh ketiga nyuruh agent buka email, agent nggak bisa masuk ke situs email itu sampai lu bilang iya.',
+                    "Agent juga cuma bisa ngirim 20 perintah tetap, dan nggak ada satu pun yang ngejalanin kode tulisan agent. Tulisan di halaman nggak bisa bikin agent nyelipin script ke browser lu lewat Harbor. Semua itu ngecilin akibatnya dan nggak bikin lu kebal.",
                 ],
             },
         ],
@@ -474,7 +476,8 @@ opencode mcp add playwright -- npx @playwright/mcp@latest`,
                 h2: "Kapan pakai yang lain",
                 p: [
                     "Playwright MCP paling kuat buat ngetes, dan dia jalan di Windows. Bawaannya dia buka browser sendiri, jadi akun lu di Chrome nggak ikut. Ada ekstensi resminya kalau mau pakai Chrome yang udah login.",
-                    'Harbor lebih pas kalau lu mau tetap pakai Chrome sehari-hari sambil agent kerja di beberapa tab. Dia cuma bisa lihat tab di group "Agent", tapi nggak punya alat tes dan belum jalan di Windows.',
+                    'Harbor lebih pas kalau lu mau tetap pakai browser sehari-hari, Chrome, browser Chromium lain, atau Firefox, sambil agent kerja di beberapa tab. Dia juga baca halaman sebagai teks dengan kode pendek per elemen, cuma bisa lihat tab di group "Agent", dan nanya lu dulu sebelum agent pakai situs baru.',
+                    "Perintah Harbor sengaja dibatasin ke 20 yang tetap, tanpa perintah buat ngejalanin kode tulisan agent. `run` bisa ngejalanin sampai 20 langkah dalam satu panggilan. Harbor nggak punya alat tes dan belum jalan di Windows.",
                 ],
             },
         ],
@@ -489,7 +492,7 @@ opencode mcp add playwright -- npx @playwright/mcp@latest`,
             },
             {
                 q: "Bisa dipasang bareng Harbor?",
-                a: "Bisa. Kasih nama yang beda, lalu sebut mana yang mau dipakai waktu ngasih tugas.",
+                a: "Bisa. Kasih nama server yang beda, lalu sebut mana yang mau dipakai waktu ngasih tugas.",
             },
         ],
         sources: [SOURCES.playwrightIntro, SOURCES.playwright, SOURCES.readme],
@@ -500,7 +503,7 @@ opencode mcp add playwright -- npx @playwright/mcp@latest`,
         label: "AI lokal untuk coding",
         title: "AI lokal untuk coding dengan Ollama dan OpenCode",
         description:
-            "Jalanin AI lokal buat ngoding di laptop sendiri. Cara pasang Ollama dan OpenCode, spek yang dibutuhin, dan cara ngasih dia akses ke Chrome.",
+            "Jalanin AI lokal buat ngoding di laptop sendiri. Cara pasang Ollama dan OpenCode, spek yang dibutuhin, dan cara ngasih dia akses ke browser lu.",
         h1: "Cara pakai AI lokal untuk coding",
         lead: "AI lokal jalan di komputer lu sendiri, jadi kode nggak dikirim ke penyedia model dan nggak ada tagihan token. Ollama ngejalanin modelnya, dan OpenCode jadi agent yang ngerjain project lu.",
         scene: "open",
@@ -550,7 +553,7 @@ opencode`,
             {
                 h2: "Kasih akses ke browser",
                 p: [
-                    "Pasang Harbor, lalu tambahin server MCP-nya. Teks halaman yang dibaca agent tetap di komputer lu karena modelnya juga di situ. Mulai dari satu halaman dan satu pertanyaan, soalnya halaman web panjang dan cepat menuhin konteks.",
+                    "Pasang Harbor, lalu tambahin server MCP-nya. Teks halaman yang dibaca agent tetap di komputer lu karena modelnya juga di situ, dan Harbor sendiri nggak punya server. Mulai dari satu halaman dan satu pertanyaan, soalnya halaman web panjang dan cepat menuhin konteks.",
                 ],
                 code: `opencode mcp add browser -- bun ${SERVER}`,
             },
@@ -586,7 +589,7 @@ opencode`,
             "Perbandingan Claude Code, Codex, dan OpenCode dari sisi akun, model, sistem yang didukung, dan akses browser, dengan saran buat tiap kebutuhan.",
         h1: "Claude Code vs Codex vs OpenCode",
         lead: "Pilih dari langganan yang udah lu punya. Punya Claude berbayar, pakai Claude Code. Punya ChatGPT Plus, pakai Codex. Mau bebas gonta-ganti model atau pakai model lokal, pakai OpenCode.",
-        scene: "ask",
+        scene: "order",
         sections: [
             {
                 h2: "Mana yang lebih bagus, Claude Code, Codex, atau OpenCode?",
@@ -631,13 +634,15 @@ opencode`,
             },
             {
                 h2: "Kalau butuh browser",
-                p: ["Harbor bisa dipakai bareng ketiganya, dengan batas yang beda."],
+                p: [
+                    'Harbor bisa dipakai bareng ketiganya dengan cara yang sama. Lu nambahin server MCP-nya, tetap ngasih perintah di agent itu, dan agentnya kerja di tab group "Agent" di browser lu. Yang beda cuma tempat nambahin servernya.',
+                ],
                 table: {
-                    head: ["", "Tool browser", "Chat di side panel"],
+                    head: ["", "Cara nambahin Harbor"],
                     rows: [
-                        ["Claude Code", "Bisa", "Bisa"],
-                        ["Codex", "Bisa", "Cuma lewat herdr"],
-                        ["OpenCode", "Bisa", "Versi 1 aja"],
+                        ["Claude Code", "`claude mcp add browser -- bun ...`"],
+                        ["Codex", "Bagian `[mcp_servers.browser]` di `~/.codex/config.toml`"],
+                        ["OpenCode", "`opencode mcp add browser -- bun ...`"],
                     ],
                 },
             },
@@ -661,7 +666,9 @@ opencode`,
             SOURCES.claude,
             SOURCES.codexCli,
             SOURCES.codexPricing,
+            SOURCES.codexMcp,
             SOURCES.opencode,
+            SOURCES.opencodeMcp,
             SOURCES.readme,
         ],
         next: ["cara-install-claude-code", "cara-install-codex-cli", "cara-install-opencode"],
@@ -671,7 +678,7 @@ opencode`,
         label: "Cara menambah profil Chrome",
         title: "Cara menambah profil di Chrome dan misahin akun kerja",
         description:
-            "Langkah nambah, ganti, dan hapus profil Chrome di komputer, apa aja yang kepisah, dan cara pakai satu profil khusus buat agent AI.",
+            "Langkah nambah, ganti, dan hapus profil Chrome di komputer, apa aja yang kepisah, dan cara pakai satu profil khusus buat agent AI dengan izin situsnya sendiri.",
         h1: "Cara menambah profil di Chrome",
         lead: "Di komputer, klik foto profil di kanan atas Chrome, lalu pilih Tambahkan profil Chrome. Profil baru punya bookmark, histori, sandi, login, dan ekstensi sendiri.",
         scene: "open",
@@ -712,7 +719,8 @@ opencode`,
                 h2: "Profil khusus buat agent AI",
                 p: [
                     "Agent yang ngontrol browser kerja dengan akun yang lagi login. Kalau dia dikasih profil sendiri, email pribadi dan bank lu memang nggak ada di situ. Login cuma ke akun yang dia butuhin.",
-                    "Di Harbor, pasang ekstensinya di profil itu, lalu kunci server MCP-nya ke sana lewat `HARBOR_PROFILE`. Agent di project itu nggak bisa pakai profil lain.",
+                    "Harbor ngenalin tiap profil Chrome atau Firefox yang ngejalanin ekstensinya sendiri-sendiri. Agent bisa lihat daftarnya, pindah profil, atau ngebuka profil yang lagi ketutup lewat perintah `profile`. Jawaban izin situs juga disimpan per profil, jadi situs yang lu izinin di profil kerja tetap ditanyain lagi di profil pribadi.",
+                    "Buat ngunci agent di satu project ke profil itu, isi `HARBOR_PROFILE` di setelan server MCP-nya. Agent di project itu nggak bisa pakai profil lain.",
                 ],
                 code: `{
   "mcpServers": {
@@ -791,8 +799,8 @@ opencode`,
             {
                 h2: "Grup tab buat ngebatasin AI",
                 p: [
-                    'Harbor makai grup tab sebagai batas akses. Agent cuma bisa lihat dan ngeklik tab di group bernama "Agent". Tab yang dia buka masuk ke situ, begitu juga halaman tempat lu ngirim pesan.',
-                    "Tarik tabnya keluar dari group dan aksesnya langsung putus. Lu nggak perlu buka setelan apa pun, dan sekali lihat udah ketahuan tab mana yang lagi dipegang agent.",
+                    'Harbor makai grup tab sebagai batas akses. Agent cuma bisa lihat dan ngeklik tab di group bernama "Agent". Tab yang dia buka masuk ke situ, begitu juga tab yang lu serahin lewat tombol "Hand this tab to agents" di menu Harbor di toolbar.',
+                    "Tarik tabnya keluar dari group dan aksesnya langsung putus. Lu nggak perlu buka setelan apa pun, dan sekali lihat udah ketahuan tab mana yang lagi dipegang agent. Di dalam group pun, agent tetap harus nunggu lu bilang iya sebelum pakai situs yang belum pernah lu izinin.",
                 ],
                 code: INSTALL,
             },

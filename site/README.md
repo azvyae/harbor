@@ -1,6 +1,6 @@
 # Harbor website
 
-The website of [Harbor](https://github.com/azvyae/harbor), served at <https://harbor.azvya.dev>. Indonesian sits at `/`, English at `/en/`: a home page, guides and legal pages, built into static files for a Cloudflare Worker.
+The website of [Harbor](https://github.com/azvyae/harbor), a protocol and browser extension that lets an agent in any MCP harness work in your real Chrome or Firefox, served at <https://harbor.azvya.dev>. Indonesian sits at `/`, English at `/en/`: a home page, guides and legal pages, built into static files for a Cloudflare Worker.
 
 ```sh
 bun install

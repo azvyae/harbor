@@ -1,11 +1,15 @@
-# Chrome Web Store submission
+# Store submission
 
-Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from `bun scripts/build.ts`.
+Harbor is not on the Chrome Web Store or addons.mozilla.org yet. `bun run build` writes both packages: `dist/harbor-<version>-chrome.zip` and `dist/harbor-<version>-firefox.zip`.
 
-## Store listing
+## Chrome Web Store
 
-- **Name:** Harbor: side panel for coding agents
-- **Summary (≤132 chars):** Chat with T3 Code, OpenCode, herdr, Amp and Claude Code beside any page, and let your agents use the browser. Unofficial.
+Copy these into the Developer Dashboard. Upload `dist/harbor-<version>-chrome.zip`.
+
+### Store listing
+
+- **Name:** Harbor: your browser for coding agents
+- **Summary (≤132 chars):** Lets your coding agent (T3 Code, Claude Code, Codex, OpenCode) work in this browser, one approved site at a time. Unofficial.
 - **Category:** Developer Tools
 - **Language:** English
 - **Homepage:** https://harbor.azvya.dev/en/
@@ -14,56 +18,61 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>.zip` from
 
 **Description**
 
-> Harbor connects Chrome to the coding-agent harness you already run on your computer.
+> Harbor lets the coding agent in your harness work in this browser, with the sites you are already signed in to. You give the order in your harness, as always. The browser only shows a small toolbar menu.
 >
-> CHAT FROM THE SIDE PANEL
-> • Open the panel next to any page with one click or Ctrl+Shift+Y.
-> • Pick "No project" or one of your projects, then start a new conversation or continue an existing one.
-> • Each message includes the page you are on: its address, title and your selection.
+> ONE SITE AT A TIME
+> • Before an agent uses a new site, Harbor asks you in your harness, or in a small window here: allow until the browser closes, always allow, or reject.
+> • Agents only see tabs in the "Agent" tab group: the ones they open and the ones you hand over from the toolbar menu.
+> • Block the sites agents must stay off. They are never asked about and never reachable.
+> • One switch stops everything, and the menu lists the last actions.
 >
-> LET YOUR AGENTS USE THE BROWSER
-> • Agents get browser tools over MCP: open tabs, navigate, read the page, find elements, click, type, scroll and take screenshots.
-> • They only see tabs in the "Agent" tab group: the ones they open and the ones you send a message from.
-> • Block the sites agents must stay off.
-> • One switch pauses everything, and the activity list shows every action.
-> • Several Chrome profiles? Agents use the one you set, or pick by name.
+> WHAT AN AGENT CAN DO
+> • Twenty fixed commands: open, close and list tabs, navigate, read the page and its frames, find elements, click, hover, drag, type, press keys and shortcuts, pick options, scroll, take screenshots, wait, answer dialogs, and run several steps at once.
+> • No command runs code written by an agent.
+> • Real mouse and keyboard input, for editors that run in a web page.
+> • Several browser profiles? Agents use the one you set, or pick by name.
 >
 > WORKS WITH
-> • T3 Code: signs in with T3 Code's own MCP OAuth.
-> • OpenCode 1: talks to `opencode serve`.
-> • herdr: see and type into your agent panes, send keys, start new agents.
-> • Amp and Claude Code: continue your threads and start new ones through their command-line tools.
-> • Browser tools work with any MCP harness: T3 Code, OpenCode, Claude Code, Codex and others.
+> • Any MCP harness: T3 Code, Claude Code, Codex, OpenCode and others.
 >
-> Browser tools, herdr, Amp and Claude Code need the free, open-source native host from GitHub (one install command, no background service).
+> Harbor needs the free, open-source native host from GitHub (one install command, no background service).
 >
-> Harbor is an independent open-source project. It is not affiliated with or endorsed by T3 Tools, the OpenCode project, herdr, Amp or Anthropic.
+> Harbor is an independent open-source project. It is not affiliated with or endorsed by T3 Tools, the OpenCode project, Anthropic or OpenAI.
 
-**Assets to prepare:** 128×128 icon (`extension/icons/128.png`), at least one 1280×800 screenshot of the side panel, and an optional 440×280 small promo tile.
+**Assets to prepare:** 128×128 icon (`extension/icons/128.png`), at least one 1280×800 screenshot (the toolbar menu and the permission question), and an optional 440×280 small promo tile.
 
-## Privacy practices tab
+### Privacy practices tab
 
-**Single purpose:** Let the user chat with their own local coding-agent harness from Chrome's side panel, and let that harness's agents use browser tabs the user shares.
+**Single purpose:** Let the user's own coding agent, running in an MCP harness on the user's computer, use the browser tabs and sites the user allowed.
 
 **Permission justifications**
 
 | Permission | Why |
 | --- | --- |
-| `sidePanel` | The chat UI lives in Chrome's side panel. |
-| `storage` | Saves settings, the selected harness and project, and the harness sign-in token on the device. |
+| `storage` | Saves the sites the user allowed always and the blocked sites (local storage), and the answers that last until the browser closes (session storage), on the device. |
 | `alarms` | Reconnects to the native host if it stopped. |
-| `declarativeNetRequestWithHostAccess` | Removes the `Origin` header from Harbor's own requests to the T3 Code server the user configured, which refuses requests that carry one. It touches no other request. |
-| `tabs` | Lists and opens tabs for agents, and shows the current tab's title in the panel. |
-| `tabGroups` | Agents may only use tabs in the "Agent" tab group, which also shows the user which tabs are shared. |
-| `scripting` | Reads a shared page's text and interactive elements, and scrolls it, when the user or their agent asks. |
-| `debugger` | Sends real mouse and keyboard input for agent clicks and typing, which many sites require. It is only attached to tabs in the "Agent" group. |
-| `nativeMessaging` | Talks to the open-source native host, which relays tool calls from the user's local agents and reaches local harnesses that have no HTTP API (herdr's socket, the `amp` and `claude` CLIs). |
-| `identity` | Signs in to T3 Code with its standard OAuth flow (`launchWebAuthFlow`). |
-| Host `http://127.0.0.1/*`, `http://localhost/*` | Reaches the harness server running on the user's computer. |
-| Optional host `<all_urls>` | Requested once, when the user agrees on the first screen, because the user can send a message from any page. Harbor reads only the page a message is sent from and the tabs in the "Agent" group, never blocked sites. |
+| `tabs` | Lists, opens, navigates and closes tabs for agents, and reads the address and title of tabs in the "Agent" group. |
+| `tabGroups` | Agents may only use tabs in the "Agent" tab group, which also shows the user which tabs agents can use. |
+| `scripting` | Runs the page scripts that ship in the extension, in its isolated world, to read a page's text and interactive elements in tabs of the "Agent" group, on sites the user allowed. |
+| `webNavigation` | Finds the frames of a page, so elements inside iframes can be read and clicked. |
+| `debugger` | Sends real mouse and keyboard input for agent clicks, drags and typing, which many sites and web editors require, and answers JavaScript dialogs. It is only attached to tabs in the "Agent" group. |
+| `nativeMessaging` | Talks to the open-source native host on the user's computer, which relays commands from the user's local agents. |
+| Optional host `<all_urls>` | Requested when the user turns on "Let agents use this browser", because the user's agent may need any site. Harbor still asks the user about each site before an agent uses it, and never reaches blocked sites. |
 
-**Remote code:** No. All code is in the package. (The optional "run JavaScript" agent tool is off by default. It evaluates expressions in a shared page through the debugger, like DevTools, and never loads code into the extension.)
+**Remote code:** No. All code is in the package. No command runs code written by an agent; page scripts ship inside the extension.
 
-**Consent:** the panel shows what is sent and where, and does nothing until the user clicks **Agree and continue**.
+**Consent:** nothing happens until the user turns on "Let agents use this browser", and each new site needs the user's answer.
 
-**Data usage disclosures:** Tick _Website content_ (shared page text, selection, screenshots), _Web history_ (address and title of shared pages), _Personal communications_ (the chat) and _Authentication information_ (the harness token, stored locally). Certify that data is not sold, not used for unrelated purposes, and not used for creditworthiness. All data goes only to the user's own harness (a local server, or local tools through the native host).
+**Data usage disclosures:** Tick _Website content_ (text, structure and screenshots of pages in the "Agent" group on allowed sites) and _Web history_ (address and title of those pages). Certify that data is not sold, not used for unrelated purposes, and not used for creditworthiness. All data goes only to the user's own agent, through the native host on the user's computer.
+
+## addons.mozilla.org
+
+Upload `dist/harbor-<version>-firefox.zip` from `bun run build`. Submitting and signing need the owner's Mozilla account.
+
+- **Add-on id:** `harbor@azvya.dev` (set in `browser_specific_settings.gecko`, with `strict_min_version` `140.0`)
+- **Name, summary, description, homepage, support and privacy policy:** as for the Chrome Web Store above.
+- **Category:** Developer Tools (or the closest one AMO offers)
+- **Data collection:** declared in the manifest as `data_collection_permissions` `{ "required": ["websiteContent", "browsingActivity"] }`. Website content is the text, structure and screenshots of pages in the "Agent" group on allowed sites; browsing activity is their address and title. Both go only to the user's own agent through the native host.
+- **Firefox differences to note for reviewers:** Firefox has no debugger API, so input is sent as script events from inside the page, and the `dialog` command is not available.
+- **Source code:** the package is the plain source of `extension/`, without a bundler or minifier.
+- Until it is signed, Firefox users load it as a temporary add-on from `about:debugging` → This Firefox → Load Temporary Add-on → `extension/manifest.json`.

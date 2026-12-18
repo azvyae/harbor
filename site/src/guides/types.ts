@@ -16,7 +16,7 @@ export interface Guide {
     h1: string;
     lead: string;
     /** The demo scene shown under the lead. */
-    scene: "ask" | "open" | "take";
+    scene: "order" | "allow" | "open" | "take";
     sections: readonly Section[];
     faq: readonly { q: string; a: string }[];
     sources?: readonly { name: string; url: string }[];
