@@ -8,13 +8,14 @@ Give the order in your harness, as you always do: turn on an API in Google Cloud
 
 ## What an agent can do
 
-Twenty fixed commands. No command runs code written by an agent.
+Twenty fixed commands that never run code written by an agent, and one that does, `evaluate`, which stays off until you turn it on.
 
 - **Profiles and tabs:** `profile`, `tabs_list`, `tab_open`, `tab_close`, `navigate`
 - **Reading:** `read_page`, `get_text`, `find`, `screenshot`
 - **Input:** `click`, `hover`, `drag`, `type`, `press_key`, `select`, `scroll`
 - **Waiting and dialogs:** `wait`, `wait_for`, `dialog`
-- **Several steps at once:** `run` (up to 20 steps in one call; it stops at the first that fails)
+- **Several steps at once:** `run` (up to 100 steps in one call; it stops at the first that fails)
+- **Scripts, off by default:** `evaluate` (runs JavaScript in the page; see [Running scripts](#running-scripts))
 
 The full list, with arguments and limits, is in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -92,7 +93,15 @@ The input commands are made for editors that run in a web page, such as Word on 
 - **Real input.** In Chrome-family browsers, `click`, `hover`, `drag`, `type`, `press_key` and `scroll` send real mouse and keyboard input through `chrome.debugger`, which canvas editors accept. In Firefox they send script events from inside the page, which some editors ignore.
 - **Drag.** `drag` presses, moves in steps and releases, from a ref or a point to a ref or a point.
 - **Shortcuts.** `press_key` takes a key or a combination such as `Ctrl+B` or `Ctrl+Shift+K`. Copy, cut, paste, undo and redo work as editing commands.
-- **Frames.** `read_page`, `find` and `get_text` look inside the frames of a page, and refs inside a frame can be clicked.
+- **Frames.** `read_page`, `find` and `get_text` look inside the frames of a page, and refs inside a frame can be clicked. A frame that doesn't answer within 4 s, such as an ad that never finishes loading, is left out.
+
+## Running scripts
+
+`evaluate` runs JavaScript in the page's main frame, like the DevTools console, and returns the result as JSON. Top-level `await` works. It may run up to 10 minutes (30 s by default), and it can also be a step in `run`. It helps with games and long jobs, where reading the state as data or looping inside the page beats many single clicks.
+
+- **Off by default.** Turn on **Let agents run scripts** in Harbor's toolbar menu, once per browser profile. Keep it off while agents handle accounts, money or registrations.
+- **Same limits as everything else.** It only works on sites you allowed and in tabs in the Agent group. Each call is listed in the menu's recent actions with the start of its code.
+- **Chrome** runs it through the debugger (`Runtime.evaluate`), so the page's Content-Security-Policy doesn't apply. **Firefox** runs it in the page's main world, where the page's Content-Security-Policy may block it, and code with `await` needs an explicit `return`.
 
 Desktop apps are out of reach: a browser extension can only work inside the browser.
 
@@ -101,7 +110,7 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, and tabs you hand over with **Hand this tab to agents** in the toolbar menu. Take a tab back from the same menu.
 - **One site at a time.** An agent can't use a site you haven't allowed in this profile. Harbor checks the site before a command, and again after it, because a click or a redirect can land somewhere else; then the result is withheld until you answer.
 - **Blocked sites** are never asked about, and agents can't see, open or stay on them. Frames on a blocked address are left out of what agents read. Add your bank, mail and anything else an agent has no business in.
-- **A fixed command set.** Agents can only send the twenty commands above. Each call is checked in the MCP server and again in the extension. Page scripts ship inside the extension and run in its isolated world. No command runs code written by an agent.
+- **A fixed command set.** Agents can only send the commands above. Each call is checked in the MCP server and again in the extension. Page scripts ship inside the extension and run in its isolated world. The twenty regular commands never run code written by an agent; `evaluate` does, and only while **Let agents run scripts** is on.
 - **One switch**, Let agents use this browser, stops all of it. The toolbar menu shows the last 40 actions, kept in memory until the browser closes.
 - Agents can open web pages only (`http`, `https`), not files on your disk. Passwords, one-time codes and card numbers are hidden in what `read_page` and `find` return (a screenshot still shows what is on screen).
 - A web page can try to give your agent orders. Harbor marks page text as data, but no marking stops every attempt, so keep approvals on in your harness.
@@ -112,10 +121,16 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 ## What changed in 0.8
 
 - The side panel and every chat adapter (T3 Code, OpenCode, herdr, Amp, Claude Code) are removed. You give orders in your harness; the browser only has a toolbar menu.
-- The `javascript` tool and its setting are removed. No command runs code written by an agent.
+- The old `javascript` tool and its setting are removed. (0.8.2 adds `evaluate`, off by default; see below.)
 - Harbor asks before an agent uses a new site: allow until the browser closes, always allow, or reject.
 - Firefox 140+ is supported, next to Chrome-family browsers.
 - New commands: `hover`, `drag`, `select`, `wait_for`, `dialog` and `run`. Refs inside frames can be clicked.
+
+## What changed in 0.8.2
+
+- New command `evaluate`, off until you turn on **Let agents run scripts** in the toolbar menu. See [Running scripts](#running-scripts).
+- `run` does up to 100 steps (was 20).
+- `read_page`, `get_text` and `find` no longer wait for frames that never finish loading: a frame that doesn't answer within 4 s is left out.
 
 ## Development
 

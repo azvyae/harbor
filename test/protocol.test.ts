@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { INSTRUCTIONS, parseKey, PROTOCOL, RUN_STEPS, TOOLS, validate } from "../extension/protocol.js";
+import { INSTRUCTIONS, parseKey, PROTOCOL, RUN_STEPS, replyTimeout, TOOLS, validate } from "../extension/protocol.js";
 
-test("the command set is fixed: 20 tools, no javascript, internal names hidden", () => {
+test("the command set is fixed: 21 tools, evaluate but no javascript, internal names hidden", () => {
   expect(PROTOCOL).toBe(1);
   const names = TOOLS.map((t) => t.name);
-  expect(names.length).toBe(20);
+  expect(names.length).toBe(21);
+  expect(names).toContain("evaluate");
   expect(names).not.toContain("javascript");
   expect(names).not.toContain("_grant");
   expect(names).not.toContain("_ask");
@@ -84,8 +85,9 @@ test("press_key keys must parse", () => {
 });
 
 test("run steps are checked one by one", () => {
-  expect(validate("run", { steps: [] })).toContain("1 to 20 items");
-  expect(validate("run", { steps: Array(21).fill({ do: "wait", ms: 1 }) })).toContain("1 to 20 items");
+  expect(validate("run", { steps: [] })).toContain("1 to 100 items");
+  expect(validate("run", { steps: Array(100).fill({ do: "press_key", key: "ArrowUp" }) })).toBeNull();
+  expect(validate("run", { steps: Array(101).fill({ do: "wait", ms: 1 }) })).toContain("1 to 100 items");
   expect(validate("run", { steps: "click" })).toContain("must be a list");
   expect(validate("run", { steps: [{ do: "wait", ms: 1 }, 5] })).toContain("Step 2 of run must be an object");
   expect(validate("run", { steps: [{ do: "tab_open", url: "https://a.com" }] })).toContain('needs "do" set to one of');
@@ -126,4 +128,17 @@ test("parseKey throws naming the bad part", () => {
   expect(() => parseKey("Ctrl+")).toThrow('Unknown key "Ctrl+"');
   expect(() => parseKey("ab")).toThrow('"ab"');
   expect(() => parseKey("\u0007")).toThrow();
+});
+
+test("evaluate is checked and gets a longer reply time", () => {
+  expect(validate("evaluate", { expression: "document.title" })).toBeNull();
+  expect(validate("evaluate", { expression: "" })).toContain("can't be empty");
+  expect(validate("evaluate", {})).toContain('needs "expression"');
+  expect(validate("evaluate", { expression: "1", timeoutMs: 600_001 })).toContain("from 1 to 600000");
+  expect(validate("run", { steps: [{ do: "evaluate", expression: "1" }, { do: "press_key", key: "ArrowLeft" }] })).toBeNull();
+  expect(replyTimeout("read_page", {})).toBe(90_000);
+  expect(replyTimeout("evaluate", { expression: "1" })).toBe(120_000);
+  expect(replyTimeout("evaluate", { expression: "1", timeoutMs: 600_000 })).toBe(690_000);
+  expect(replyTimeout("run", { steps: [{ do: "wait", ms: 1 }, { do: "evaluate", expression: "1", timeoutMs: 10_000 }] })).toBe(104_000);
+  expect(replyTimeout("run", { steps: Array(100).fill({ do: "evaluate", expression: "1", timeoutMs: 600_000 }) })).toBe(1_200_000);
 });

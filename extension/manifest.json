@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3jUJM2tR1yXFGmiaEOc7uZWUlPD3VlY1U56jCIVo9YwCPBrobDr0mqj7hI1wueaSjkpNWQBTPosOmH4SuntaAYYq2v/1SZNOrM99IunP1+eKViXTM5DWuDhD5ROuZq/ukTx2iq0o3FgA0ZnUfV8w27AJRx+DE+nkzBkz5PvU3u+DuO+8Ap5dV1AL3QJAvtByJTAnIn81TJJ96qd5uysmOm0qDc13E1OAACuFuULTVaLPUYi6nwyfydy4YrXHMFMHNRtwkkdorPOJ4Kuq9QdZseZdsCVHPoPZ6lU29BKdn+j8iXrKEBeJPYkUxzPxbVkeK/f+Q9ugx1Bm3uOtuQlZPwIDAQAB",
   "name": "Harbor: your browser for coding agents",
   "short_name": "Harbor",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Lets your coding agent (T3 Code, Claude Code, Codex, OpenCode) work in this browser, one approved site at a time. Unofficial.",
   "homepage_url": "https://harbor.azvya.dev/en/",
   "minimum_chrome_version": "121",

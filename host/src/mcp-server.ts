@@ -7,7 +7,7 @@
  */
 import { connect } from "node:net";
 import { createInterface } from "node:readline";
-import { validate } from "../../extension/protocol.js";
+import { replyTimeout, validate } from "../../extension/protocol.js";
 import { createMcp, errorResult, type ToolResult } from "./mcp";
 import { listProfiles, matchProfile, openProfile, type Profile, socketPath } from "./profiles";
 
@@ -145,7 +145,7 @@ async function onNeeds(p: Profile, name: string, args: Record<string, unknown>, 
   if (!granted.ok) return asResult(granted);
   if (decision === "reject") return errorResult(`The user rejected ${needs.site} for this session. Don't ask again and don't look for another way to reach it.`);
   if (needs.done) return text(`Access to ${needs.site} granted. The tab is on ${needs.url}. Read the page to go on.`);
-  return asResult(await relay(p, name, args)); // once: a second question would be a new site, for the next call
+  return asResult(await relay(p, name, args, replyTimeout(name, args))); // once: a second question would be a new site, for the next call
 }
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
@@ -153,7 +153,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<To
   if (bad) return errorResult(bad);
   if (name === "profile") return profileTool(args.name);
   const p = await currentProfile();
-  const reply = await relay(p, name, args);
+  const reply = await relay(p, name, args, replyTimeout(name, args));
   if (reply.needs && !reply.ok) return onNeeds(p, name, args, reply);
   return asResult(reply);
 }

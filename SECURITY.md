@@ -9,7 +9,7 @@ In scope, for example:
 - An agent or a web page reaching tabs outside the "Agent" tab group.
 - An agent reaching a site the user did not allow, or rejected.
 - An agent reading or acting on a blocked site.
-- A way to make the extension run code an agent supplied.
+- A way to make the extension run agent-supplied code while "Let agents run scripts" is off, or on a site the user didn't allow.
 - A forged answer to the permission question, for example from a web page.
 - Another local user or a website reaching the native host socket.
 - Browser tools running while "Let agents use this browser" is off.

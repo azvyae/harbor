@@ -78,8 +78,13 @@ function startServers() {
   const one = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch: () =>
-      html(`<title>Harbor e2e one</title>
+    idleTimeout: 0, // the /never frame must stay open
+    fetch: (req) => {
+      const path = new URL(req.url).pathname;
+      // A frame that never finishes loading, like a stuck ad: reading the page must not wait for it.
+      if (path === "/never") return new Response(new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode("<!doctype html><p>loading forever")) }), { headers: { "content-type": "text/html" } });
+      if (path === "/stuck") return html(`<title>Harbor e2e stuck</title><p>Stuck page text</p><iframe src="/never" width="400" height="200"></iframe>`);
+      return html(`<title>Harbor e2e one</title>
 <style>body{margin:8px;font:16px sans-serif} #box{display:flex;justify-content:space-between;align-items:center;width:300px;height:200px;background:#ddd;user-select:none}</style>
 <p><button id="main">Main button</button> <span id="out"></span></p>
 <p><input id="field" aria-label="Field"> <textarea aria-label="Notes"></textarea></p>
@@ -103,7 +108,8 @@ $("box").addEventListener("mouseover", () => ($("hover").textContent = "hovered=
 document.addEventListener("keydown", (e) => ($("keys").textContent = "key=" + e.key.toLowerCase() + " ctrl=" + e.ctrlKey));
 $("ask").onclick = () => ($("answer").textContent = "answer=" + confirm("Sure?"));
 setTimeout(() => ($("late").textContent = "Late text arrived"), 800);
-</script>`),
+</script>`);
+    },
   });
   const two = Bun.serve({
     hostname: "127.0.0.1",
@@ -209,7 +215,7 @@ async function main() {
   const manifest = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
   manifest.host_permissions = ["<all_urls>"];
   writeFileSync(join(ext, "manifest.json"), JSON.stringify(manifest, null, 2));
-  appendFileSync(join(ext, "background.js"), "\napi.storage.local.set({ controlEnabled: true });\n");
+  appendFileSync(join(ext, "background.js"), "\napi.storage.local.set({ controlEnabled: true, allowScripts: true });\n");
 
   // The native host, registered for this profile only.
   const launcher = join(work, "native-host.sh");
@@ -248,7 +254,7 @@ async function main() {
 
   const list = await mcp.request("tools/list");
   const names: string[] = (list?.tools ?? []).map((t: any) => t.name);
-  check("tools/list has 20 tools and no javascript", names.length === 20 && !names.includes("javascript"), names.join(", "));
+  check("tools/list has 21 tools with evaluate and no javascript", names.length === 21 && names.includes("evaluate") && !names.includes("javascript"), names.join(", "));
 
   const bogus = await mcp.call("tab_open", { url: siteOne, bogus: 1 });
   check("an unknown argument is refused", bogus.isError, bogus.text);
@@ -322,6 +328,21 @@ async function main() {
   const run = await mcp.call("run", { steps: [{ do: "click", ref: main }, { do: "wait", ms: 100 }, { do: "get_text" }] });
   check("run does three steps", !run.isError && /^1\. click/m.test(run.text) && /^2\. wait/m.test(run.text) && /^3\. get_text/m.test(run.text), run.text);
 
+  const title = await mcp.call("evaluate", { expression: "document.title" });
+  check("evaluate returns a string as it is", !title.isError && title.text === "Harbor e2e one", title.text);
+  const json = await mcp.call("evaluate", { expression: "({ a: 1, b: [2, 3] })" });
+  check("evaluate returns an object as JSON", !json.isError && json.text === '{"a":1,"b":[2,3]}', json.text);
+  const awaited = await mcp.call("evaluate", { expression: "await new Promise((r) => setTimeout(r, 50)); 6 * 7" });
+  check("evaluate awaits at the top level", !awaited.isError && awaited.text === "42", awaited.text);
+  const threw = await mcp.call("evaluate", { expression: "throw new Error('boom')" });
+  check("evaluate reports a throw", threw.isError && /threw.*boom/.test(threw.text), threw.text);
+  const slow = await mcp.call("evaluate", { expression: "await new Promise(() => {})", timeoutMs: 500 });
+  check("evaluate stops at its timeout", slow.isError && /longer than 500 ms/.test(slow.text), slow.text);
+  const mixed = await mcp.call("run", { steps: [{ do: "press_key", key: "ArrowUp" }, { do: "evaluate", expression: "document.getElementById('keys').textContent" }] });
+  check("run mixes a key and evaluate", !mixed.isError && /2\. evaluate: key=arrowup/.test(mixed.text), mixed.text);
+  const hundred = await mcp.call("run", { steps: Array.from({ length: 100 }, (_, i) => ({ do: "evaluate", expression: String(i) })) });
+  check("run does 100 steps", !hundred.isError && /^100\. evaluate: 99$/m.test(hundred.text), hundred.text.slice(-200));
+
   // Site two: asked about, rejected; the tab is then off limits without asking again.
   mcp.decisions.push("reject");
   const toTwo = await mcp.call("click", { ref: link });
@@ -333,6 +354,11 @@ async function main() {
 
   const back = await mcp.call("navigate", { url: siteOne });
   check("navigate back to site one works", !back.isError && back.text.includes(siteOne), back.text);
+  const startStuck = Date.now();
+  await mcp.call("navigate", { url: `${siteOne}stuck` });
+  const stuck = await mcp.call("read_page", { filter: "all" });
+  const stuckText = await mcp.call("get_text");
+  check("read_page and get_text don't wait for a frame that never loads", !stuck.isError && !stuckText.isError && stuckText.text.includes("Stuck page text") && Date.now() - startStuck < 40_000, `${Date.now() - startStuck} ms\n${stuck.text}\n${stuckText.text}`);
   void siteTwo;
 }
 

@@ -5,7 +5,7 @@
 // stops it when we disconnect: no background service.
 // Agents can only touch tabs in the "Agent" tab group, and only on sites the user allowed (docs/PROTOCOL.md).
 import { access, siteOf } from "./policy.js";
-import { PROTOCOL, RUN_STEPS, parseKey, validate } from "./protocol.js";
+import { EVALUATE_MAX_MS, EVALUATE_MS, PROTOCOL, RUN_STEPS, parseKey, validate } from "./protocol.js";
 import { BROWSER, GROUP_TITLE, NATIVE_HOST, api, getSettings, hasSiteAccess, isBlocked } from "./shared.js";
 
 const MAX_TEXT = 100_000;
@@ -88,7 +88,7 @@ function logActivity(entry) {
 function logTool(name, a, reply) {
   const args = a && typeof a === "object" && !Array.isArray(a) ? a : {};
   const summary =
-    args.url || args.query || args.key || args.ref || args.fromRef || args.label || args.value || (args.steps ? `${args.steps.length} steps` : "") || (args.text ? `${String(args.text).length} characters` : "");
+    (args.expression ? String(args.expression).replace(/\s+/g, " ") : "") || args.url || args.query || args.key || args.ref || args.fromRef || args.label || args.value || (args.steps ? `${args.steps.length} steps` : "") || (args.text ? `${String(args.text).length} characters` : "");
   logActivity({ name, summary: String(summary).slice(0, 80), ok: !!reply.ok, error: reply.error });
   if (reply.needs) logActivity({ name: "site", summary: `asked ${reply.needs.site}`, ok: true });
 }
@@ -514,15 +514,25 @@ async function probeFrame(tabId, parentId, childId) {
   return found;
 }
 
+/** Rejects with message after ms, unless the promise settles first. */
+function within(promise, ms, message) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(message)), ms)))]).finally(() => clearTimeout(timer));
+}
+const BUSY = "The page didn't answer in time; it may still be loading or busy. Try again, or take a screenshot.";
+
+// injectImmediately: without it the browser waits for each frame to finish loading, and an ad frame that never does would hold the call forever.
 async function inFrame(tabId, frameId, func, ...args) {
-  const [res] = await api.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, func, args });
+  const [res] = await within(api.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, func, args, injectImmediately: true }), 15_000, BUSY);
   if (res?.error) throw new Error(String(res.error?.message ?? res.error));
   return res?.result;
 }
 
-/** Runs a page function in every frame; leaves out small frames and blocked ones. Top frame first. */
+/** Runs a page function in every frame; leaves out small frames and blocked ones. Top frame first. Frames that don't answer within 4 s are left out. */
 async function inAllFrames(tabId, func, ...args) {
-  const results = await api.scripting.executeScript({ target: { tabId, allFrames: true }, func, args });
+  let results = await within(api.scripting.executeScript({ target: { tabId, allFrames: true }, func, args, injectImmediately: true }), 4_000, BUSY).catch(() => null);
+  // A stuck frame holds up the whole call, so read the top frame alone.
+  if (!results) results = await within(api.scripting.executeScript({ target: { tabId, frameIds: [0] }, func, args, injectImmediately: true }), 10_000, BUSY);
   const { blocked } = await getSettings();
   return results
     .filter((r) => r?.result && (r.frameId === 0 || (!r.result.small && !isBlocked(r.result.href, blocked))))
@@ -541,7 +551,65 @@ function composeFrames(results, maxChars) {
   return out;
 }
 
+// ---------- evaluate ----------
+
+const SCRIPTS_OFF = 'Scripts are off in this browser. Ask the user to turn on "Let agents run scripts" in Harbor\'s toolbar menu, or use the other tools.';
+
+/** A CDP RemoteObject (returnByValue) as text: strings as they are, everything else as JSON. */
+function describeRemote(o) {
+  if (!o || o.type === "undefined") return "undefined";
+  if (o.unserializableValue !== undefined) return String(o.unserializableValue);
+  if ("value" in o) return typeof o.value === "string" ? o.value : JSON.stringify(o.value);
+  return o.description ?? o.type;
+}
+
+/** Chrome: the console's own evaluation, so the page's Content-Security-Policy doesn't apply and top-level await works. */
+async function evaluateCdp(tabId, expression, limit) {
+  const call = input(tabId, "Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, replMode: true, userGesture: true, timeout: limit });
+  let r;
+  try {
+    r = await within(call, limit, `The script ran longer than ${limit} ms and was stopped.`);
+  } catch (e) {
+    if (/ran longer/.test(e.message)) cdp(tabId, "Runtime.terminateExecution").catch(() => {});
+    throw e;
+  }
+  if (r.exceptionDetails) {
+    const d = r.exceptionDetails;
+    throw new Error(`The script threw: ${d.exception?.description || d.exception?.value || d.text}`);
+  }
+  return describeRemote(r.result);
+}
+
+/** Firefox: the page's main world. The page's Content-Security-Policy may forbid it; code with await needs an explicit return. */
+async function evaluateMain(tabId, expression, limit) {
+  const [res] = await within(
+    api.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: "MAIN", injectImmediately: true, func: pageEvaluate, args: [expression] }),
+    limit,
+    `The script ran longer than ${limit} ms and was stopped waiting for.`,
+  );
+  const r = res?.result;
+  if (!r) throw new Error(String(res?.error?.message ?? res?.error ?? "The script gave no answer."));
+  if (r.error) throw new Error(`The script threw: ${r.error}`);
+  return r.text;
+}
+
 // ---------- page scripts (run inside a frame; must be self-contained) ----------
+
+async function pageEvaluate(code) {
+  const show = (v) => (v === undefined ? "undefined" : typeof v === "string" ? v : JSON.stringify(v) ?? String(v));
+  try {
+    let v;
+    try {
+      v = (0, eval)(code);
+    } catch (e) {
+      if (!(e instanceof SyntaxError) || !/await/.test(String(e.message) + code)) throw e;
+      v = (0, eval)(`(async () => {\n${code}\n})()`);
+    }
+    return { text: show(await v) };
+  } catch (e) {
+    return { error: e?.stack || String(e) };
+  }
+}
 
 function pageOutline(mode, maxChars, query) {
   let counter = window.__harborRefs || 0;
@@ -1029,6 +1097,15 @@ async function runTool(name, a, ctx) {
         return text(`Turned the wheel by ${deltaY} at (${Math.round(a.x)}, ${Math.round(a.y)}).`);
       }
       return text(await inFrame(tab.id, 0, pageScroll, a.direction || "down", a.amount || 0, null, null));
+    }
+    case "evaluate": {
+      const tab = await useTab(ctx, a.tabId);
+      if (!(await getSettings()).allowScripts) throw new Error(SCRIPTS_OFF);
+      const limit = Math.min(Math.max(Number(a.timeoutMs) || EVALUATE_MS, 1), EVALUATE_MAX_MS);
+      const maxChars = Math.min(a.maxChars || 20_000, MAX_TEXT);
+      let out = hasDebugger ? await evaluateCdp(tab.id, String(a.expression), limit) : await evaluateMain(tab.id, String(a.expression), limit);
+      if (out.length > maxChars) out = out.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
+      return text(out);
     }
     case "screenshot": {
       const tab = await useTab(ctx, a.tabId);

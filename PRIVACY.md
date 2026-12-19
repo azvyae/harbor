@@ -1,13 +1,13 @@
 # Privacy policy
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 Harbor is an open-source browser extension for Chrome, other Chromium browsers and Firefox. It lets a coding agent that you run in your own harness (T3 Code, Claude Code, Codex, OpenCode or another MCP client) work in your browser, one site at a time, after you allow it. This policy covers the extension and the native host in this repository.
 
 ## What it handles
 
 - **Pages in the "Agent" tab group, on sites you allowed.** An agent can read their text and structure, take screenshots of them, and click, type and scroll there. The tabs in the group are the ones the agent opened and the ones you handed over with **Hand this tab to agents**. Harbor also reads the address and title of those tabs. Pages outside the group are not read. Blocked sites are never read.
-- **Your answers about sites.** Sites you allow always are kept in the extension's local storage. Sites you allow or reject until the browser closes are kept in its session storage and are gone when the browser closes. Your blocked sites are kept in local storage. Each browser profile keeps its own answers.
+- **Your answers about sites.** Sites you allow always are kept in the extension's local storage. Sites you allow or reject until the browser closes are kept in its session storage and are gone when the browser closes. Your blocked sites and the **Let agents run scripts** switch are kept in local storage. Each browser profile keeps its own answers.
 - **The last actions.** The last 40 agent actions are kept in memory for the toolbar menu until the browser closes.
 - **Browser profile names.** The native host looks up the name and folder of each browser profile that runs Harbor (Chrome family or Firefox), keeps them in Harbor's data folder on your computer, and tells agents the names so they can pick one. It reads nothing else from your profiles.
 
@@ -16,7 +16,7 @@ Results of an agent's commands go to that agent through the native host on your 
 ## What it does not do
 
 - It has no servers of its own and sends nothing to the developer or to any third party.
-- It does not use analytics, tracking, advertising or remote code. No command runs code written by an agent.
+- It does not use analytics, tracking or advertising, and loads no code from any server. The regular commands never run code written by an agent. The one that does, `evaluate`, runs JavaScript your own agent sends in the page; it is off until you turn on **Let agents run scripts** in the toolbar menu, and works only on sites you allowed.
 - It does not handle messages, conversations, attachments or sign-in credentials.
 - It does not sell or transfer your data, and does not use it for anything other than the features above.
 

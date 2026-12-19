@@ -13,7 +13,7 @@ flowchart LR
 
 ## Principles
 
-1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. There is no command that runs code written by an agent: the old `javascript` tool and the `allowJs` setting are removed. Page scripts are functions that ship inside the extension and run in the extension's isolated world.
+1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 20 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
 2. **Checked twice.** `validate(name, args)` runs in the MCP server before a call leaves, and again in the extension when it arrives, because another local program could write to the socket.
 3. **One site at a time.** Before an agent touches a site it has not been given in this profile, the user is asked, in the harness: allow until the browser closes, always allow, or reject.
 4. **The Agent tab group stays the boundary.** Agents only see tabs in the "Agent" group. Blocked sites are never asked about and never reachable.
@@ -73,9 +73,12 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | `wait` | `ms` | Up to 10 s |
 | `wait_for` | `text?`, `gone?`, `url?`, `timeoutMs?`, `tabId?` | Until the text shows (or is gone), or the address contains `url`; up to 15 s |
 | `dialog` | `accept`, `text?`, `tabId?` | Answers an open alert, confirm or prompt (Chrome only) |
-| `run` | `steps`, `tabId?` | Up to 20 steps in one call; stops at the first that fails and reports each step |
+| `evaluate` | `expression`, `timeoutMs?`, `maxChars?`, `tabId?` | Runs JavaScript in the main frame like the DevTools console and returns the result as JSON; top-level await; default 30 s, up to 10 min. Off unless `allowScripts` is on; see [Scripts](#scripts) |
+| `run` | `steps`, `tabId?` | Up to 100 steps in one call; stops at the first that fails and reports each step |
 
-`RUN_STEPS`: navigate, read_page, get_text, find, click, hover, drag, type, press_key, select, scroll, wait, wait_for, dialog. A step may not carry its own `tabId`.
+`RUN_STEPS`: navigate, read_page, get_text, find, click, hover, drag, type, press_key, select, scroll, wait, wait_for, dialog, evaluate. A step may not carry its own `tabId`.
+
+Reply timeouts: the MCP server waits 90 s for the browser's answer to a call. `evaluate` adds its `timeoutMs` (30 s when not given). `run` adds 2 s per step plus the timeout of each `evaluate` step, capped at 20 minutes in all (`replyTimeout` in `extension/protocol.js`).
 
 ## Messages
 
@@ -102,6 +105,7 @@ Stored in the extension, so each browser profile has its own answers:
 - `storage.session.sessionAllowed`: sites allowed until the browser closes
 - `storage.session.sessionDenied`: sites rejected until the browser closes
 - `storage.local.blocked`: the user's blocked list, as before
+- `storage.local.allowScripts`: "Let agents run scripts", default `false` (see [Scripts](#scripts))
 
 Where it is checked:
 
@@ -122,7 +126,16 @@ A tab the user hands over from the toolbar menu gets its site allowed for the se
 
 ## Frames
 
-`read_page`, `find` and `get_text` run in every frame of the tab. A frame smaller than 40 by 40 pixels, or on a blocked address, is left out. Refs in the top frame look like `r12`; in another frame `f<frameId>r12`. For a click, hover or drag on a ref in a frame, the extension adds the frame's offset, found by walking up the parents (`webNavigation.getAllFrames`) with a `postMessage` probe at each step: the parent listens for a random token and reports the rectangle of the `<iframe>` whose window sent it.
+`read_page`, `find` and `get_text` run in every frame of the tab. A frame smaller than 40 by 40 pixels, or on a blocked address, is left out. If the frames don't all answer within 4 s (an ad frame that never finishes loading, for example), the top frame is read alone. Refs in the top frame look like `r12`; in another frame `f<frameId>r12`. For a click, hover or drag on a ref in a frame, the extension adds the frame's offset, found by walking up the parents (`webNavigation.getAllFrames`) with a `postMessage` probe at each step: the parent listens for a random token and reports the rectangle of the `<iframe>` whose window sent it.
+
+## Scripts
+
+`evaluate` is the one command that runs code an agent wrote. The extension refuses it unless `storage.local.allowScripts` is true, which the user sets with the switch "Let agents run scripts" in the toolbar menu, per browser profile. The menu tells the user to keep it off while agents handle accounts, money or registrations. With the switch on, the same rules as for every other command apply: only tabs in the Agent group, only sites the user allowed (the per-site question still comes first), and the after-check on the site the tab ends up on. It can also be a step in `run`. Each call is listed in the menu's Recent actions with the start of its code.
+
+- **Chrome family:** `Runtime.evaluate` through `chrome.debugger`, in the main frame, with `awaitPromise` and the value returned by value. The page's Content-Security-Policy does not apply.
+- **Firefox:** `scripting.executeScript` in the page's `MAIN` world. The page's Content-Security-Policy may block it, and code that uses `await` needs an explicit `return`.
+
+The value of the last expression is returned as JSON, cut at `maxChars` (default 20 000). It stops after `timeoutMs` (default 30 s, at most 10 minutes).
 
 ## Input
 

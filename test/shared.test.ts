@@ -6,8 +6,8 @@ test("shared.js re-exports isBlocked from policy.js", () => {
   expect(isBlocked).toBe(policyIsBlocked);
 });
 
-test("settings default to control off and empty site lists, with no JavaScript switch", () => {
-  expect(DEFAULTS).toEqual({ controlEnabled: false, blocked: [], allowed: [] });
+test("settings default to control and scripts off and empty site lists", () => {
+  expect(DEFAULTS).toEqual({ controlEnabled: false, allowScripts: false, blocked: [], allowed: [] });
 });
 
 test("blocked sites cover subdomains and parts of a site, and nothing that only looks alike", () => {

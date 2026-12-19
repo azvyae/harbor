@@ -27,8 +27,8 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>-chrome.zi
 > • One switch stops everything, and the menu lists the last actions.
 >
 > WHAT AN AGENT CAN DO
-> • Twenty fixed commands: open, close and list tabs, navigate, read the page and its frames, find elements, click, hover, drag, type, press keys and shortcuts, pick options, scroll, take screenshots, wait, answer dialogs, and run several steps at once.
-> • No command runs code written by an agent.
+> • Twenty fixed commands: open, close and list tabs, navigate, read the page and its frames, find elements, click, hover, drag, type, press keys and shortcuts, pick options, scroll, take screenshots, wait, answer dialogs, and run several steps at once. None of them runs code written by an agent.
+> • One more, off by default: turn on "Let agents run scripts" and agents can run JavaScript in pages on sites you allowed, for games and long jobs. Keep it off while they handle accounts, money or registrations.
 > • Real mouse and keyboard input, for editors that run in a web page.
 > • Several browser profiles? Agents use the one you set, or pick by name.
 >
@@ -55,11 +55,11 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>-chrome.zi
 | `tabGroups` | Agents may only use tabs in the "Agent" tab group, which also shows the user which tabs agents can use. |
 | `scripting` | Runs the page scripts that ship in the extension, in its isolated world, to read a page's text and interactive elements in tabs of the "Agent" group, on sites the user allowed. |
 | `webNavigation` | Finds the frames of a page, so elements inside iframes can be read and clicked. |
-| `debugger` | Sends real mouse and keyboard input for agent clicks, drags and typing, which many sites and web editors require, and answers JavaScript dialogs. It is only attached to tabs in the "Agent" group. |
+| `debugger` | Sends real mouse and keyboard input for agent clicks, drags and typing, which many sites and web editors require, and answers JavaScript dialogs. When the user has turned on "Let agents run scripts" (off by default), it also runs the agent's `evaluate` scripts through `Runtime.evaluate`. It is only attached to tabs in the "Agent" group. |
 | `nativeMessaging` | Talks to the open-source native host on the user's computer, which relays commands from the user's local agents. |
 | Optional host `<all_urls>` | Requested when the user turns on "Let agents use this browser", because the user's agent may need any site. Harbor still asks the user about each site before an agent uses it, and never reaches blocked sites. |
 
-**Remote code:** No. All code is in the package. No command runs code written by an agent; page scripts ship inside the extension.
+**Remote code:** Yes, in one opt-in case. All of the extension's own code is in the package, and its page scripts ship inside it. The `evaluate` command runs JavaScript sent by the user's own local agent, through `chrome.debugger` (`Runtime.evaluate`) in Chrome and in the page's main world in Firefox. It is off by default and runs only after the user turns on "Let agents run scripts" in the toolbar menu, only in tabs in the "Agent" group, and only on sites the user allowed. Each script is listed in the menu's recent actions. No code is fetched from a server.
 
 **Consent:** nothing happens until the user turns on "Let agents use this browser", and each new site needs the user's answer.
 

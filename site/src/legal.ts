@@ -16,7 +16,7 @@ export interface Legal {
 }
 
 /** The day the present text took effect. */
-export const LEGAL_DATE: Record<Lang, string> = { id: "18 Desember 2026", en: "18 December 2026" };
+export const LEGAL_DATE: Record<Lang, string> = { id: "19 Desember 2026", en: "19 December 2026" };
 
 export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
     id: {
@@ -49,7 +49,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "Hasil tiap perintah cuma pergi ke agent lu, lewat native host di komputer lu sendiri. Harbor nggak punya server.",
                         "Harness lu bisa nerusin isi halaman itu ke penyedia model AI yang lu atur di sana. Sejak titik itu yang berlaku kebijakan harness dan penyedianya.",
-                        "Harbor nggak pakai analytics, pelacak, iklan, atau kode jarak jauh, dan nggak ngejual data lu. Nggak ada perintah yang ngejalanin kode tulisan agent.",
+                        'Harbor nggak pakai analytics, pelacak, iklan, atau kode dari server mana pun, dan nggak ngejual data lu. Perintah biasanya nggak ngejalanin kode tulisan agent. Satu-satunya yang bisa, `evaluate`, ngejalanin JavaScript kiriman agent lu di halaman. Dia mati sampai lu nyalain "Let agents run scripts" di menu toolbar, dan cuma jalan di situs yang udah lu izinin.',
                     ],
                 },
                 {
@@ -314,7 +314,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "The result of each command goes only to your agent, through the native host on your own computer. Harbor has no servers.",
                         "Your harness may pass that page content to the AI model provider you set up in it. From there on, the policies of the harness and that provider apply.",
-                        "Harbor has no analytics, tracking, ads or remote code, and does not sell your data. No command runs code written by an agent.",
+                        'Harbor has no analytics, tracking or ads, loads no code from any server, and does not sell your data. The regular commands never run code an agent wrote. The one that does, `evaluate`, runs JavaScript your own agent sends in the page. It is off until you turn on "Let agents run scripts" in the toolbar menu, and it works only on sites you allowed.',
                     ],
                 },
                 {
