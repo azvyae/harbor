@@ -20,6 +20,7 @@ async function renderStatus() {
   const { browserLink, browserError, profile } = await api.storage.session.get(["browserLink", "browserError", "profile"]);
   const status = $("status");
   status.classList.toggle("bad", browserLink === "disconnected");
+  $("dot").className = `dot ${browserLink === "connected" ? "on" : browserLink === "disconnected" ? "off" : ""}`;
   if (browserLink === "connected") status.textContent = `Connected · ${BROWSER} profile "${profile || "?"}"`;
   else if (browserLink === "disconnected") status.textContent = browserError || "Not connected.";
   else status.textContent = "Connecting…";
@@ -77,18 +78,24 @@ $("tabButton").addEventListener("click", async () => {
 async function renderSites() {
   const { allowed } = await getSettings();
   const { sessionAllowed = [], sessionDenied = [] } = await api.storage.session.get(["sessionAllowed", "sessionDenied"]);
-  const rows = [...allowed.map((s) => [s, "Always"]), ...sessionAllowed.map((s) => [s, "Until the browser closes"]), ...sessionDenied.map((s) => [s, "Rejected"])];
+  const rows = [
+    ...allowed.map((s) => [s, "Always", "always"]),
+    ...sessionAllowed.map((s) => [s, "Until closed", "session"]),
+    ...sessionDenied.map((s) => [s, "Rejected", "rejected"]),
+  ];
   const list = $("sites");
   list.replaceChildren();
   if (!rows.length) list.append(make("li", "muted", "No sites yet."));
-  for (const [site, state] of rows) {
+  for (const [site, state, kind] of rows) {
     const row = make("li", "row");
     const forget = make("button", "iconbtn", "×");
     forget.type = "button";
     forget.title = `Forget ${site}`;
     forget.setAttribute("aria-label", `Forget ${site}`);
     forget.addEventListener("click", () => send({ type: "forget-site", site }));
-    row.append(make("span", "grow cut", site), make("span", "muted", state), forget);
+    const pill = make("span", `pill ${kind}`, state);
+    if (kind === "session") pill.title = "Allowed until the browser closes";
+    row.append(make("span", "grow cut mono", site), pill, forget);
     list.append(row);
   }
 }
@@ -117,7 +124,7 @@ async function renderActivity() {
   for (const a of activity.slice(0, 10)) {
     const row = make("li", "row");
     const time = new Date(a.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    row.append(make("span", "muted", time), make("span", "", a.name), make("span", "grow cut muted", a.summary || ""));
+    row.append(make("span", "time", time), make("span", "mono", a.name), make("span", "grow cut muted", a.summary || ""));
     if (!a.ok) {
       const mark = make("span", "bad", "failed");
       if (a.error) mark.title = a.error;

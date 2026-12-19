@@ -123,6 +123,8 @@ Boats have a bow: fully curved on the left, 10px corners at the stern. A boat ou
 - **Code block**: white, 16px corners, a copy button that appears only when copying works.
 - **Route**: how it works, four nodes on one line.
 
+- **Extension** (`extension/ui.css`): the toolbar menu and the question window use this system packed small: a deep violet header with the anchor, the quay as ground, white cards with coping borders, one yellow button, a violet switch, site states as pills (Always filled violet, Until closed shallow, Rejected outline), and Overpass Mono for sites and command names. Light only, fonts bundled in `extension/fonts`.
+
 Motion is GSAP. On load the two moored tabs sail in. While you scroll, the route draws itself, the contours drift and things belonging to the group arrive from open water, each once. The demo plays only while it is on screen. With reduced motion nothing moves, and without JavaScript the tabs are already moored.
 
 ## Do's and Don'ts
