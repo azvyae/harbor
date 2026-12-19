@@ -180,7 +180,7 @@ args = ["${SERVER}"]`,
                 h2: "Why Chrome shows the bar",
                 p: [
                     "The debugger lets an extension read a page, press keys and run code in it. That is a lot of power, so Chrome shows a warning in every window of the profile for as long as an extension is attached. Claude, ChatGPT, Harbor and several test recorders all ask for this permission.",
-                    "Harbor uses it for real mouse and keyboard input, which canvas editors such as Word on the web, Canva and CapCut's web editor need. It doesn't use it to run code an agent wrote, because no Harbor command does that.",
+                    "Harbor uses it for real mouse and keyboard input, which canvas editors such as Word on the web, Canva and CapCut's web editor need. It also uses it for `evaluate`, the one command that runs JavaScript an agent sent, but only after you turn on \"Let agents run scripts\" in Harbor's toolbar menu. With that switch off, the debugger only clicks, types and answers dialogs.",
                 ],
             },
             {
@@ -442,7 +442,7 @@ open -b com.google.Chrome --args --silent-debugger-extension-api`,
             {
                 h2: "A prompt that gets a useful answer",
                 p: [
-                    "Say where to go, what to do and what counts as right. Ask for the list of problems before any fix, so you can see whether it looked properly. With Harbor, steps Claude is sure of, such as filling in a form and submitting it, can go in one `run` call of up to 20 steps.",
+                    "Say where to go, what to do and what counts as right. Ask for the list of problems before any fix, so you can see whether it looked properly. With Harbor, steps Claude is sure of, such as filling in a form and submitting it, can go in one `run` call of up to 100 steps.",
                 ],
                 code: `Open http://localhost:3000/signup in the browser.
 1. Submit the form empty. Every field should show an error.

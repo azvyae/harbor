@@ -141,7 +141,7 @@ export const EN: readonly Guide[] = [
                 h2: "When to use Harbor",
                 p: [
                     'Pick it when you want to keep browsing while an agent works in a few tabs you chose. Everything outside the "Agent" tab group stays out of its sight, and the first time an agent wants a site in this browser profile, Harbor asks you in your harness whether to allow it. Sites on your block list cannot be opened at all.',
-                    "Harbor 0.8 gives an agent a fixed set of 20 commands, such as `read_page`, `click`, `type` and `run`, and none of them runs code the agent wrote. Each command is checked in the MCP server and again in the extension. Besides Chrome 121 and newer and other Chromium browsers, it runs in Firefox 140 and newer as a temporary add-on. It has no tracing or network tools, and it runs on macOS and Linux only.",
+                    'Harbor gives an agent a fixed set of commands, such as `read_page`, `click`, `type` and `run`. The 20 regular ones never run code the agent wrote. The one exception, `evaluate`, runs JavaScript in the page and stays off until you turn on "Let agents run scripts" in Harbor\'s toolbar menu. Each command is checked in the MCP server and again in the extension. Besides Chrome 121 and newer and other Chromium browsers, it runs in Firefox 140 and newer as a temporary add-on. It has no tracing or network tools, and it runs on macOS and Linux only.',
                 ],
                 code: `[mcp_servers.browser]
 command = "bun"
@@ -159,7 +159,7 @@ args = ["${SERVER}"]`,
             },
             {
                 q: "Can an agent run its own JavaScript through Harbor?",
-                a: "No. Version 0.8 removed that tool. The scripts that read a page ship inside the extension and run in its isolated world.",
+                a: 'Only if you let it. Since version 0.8.2 there is one command, `evaluate`, that runs JavaScript in the page like the DevTools console. It is off until you turn on "Let agents run scripts" in Harbor\'s toolbar menu, it works only on sites you allowed and in tabs in the "Agent" group, and each script shows up in the menu\'s Recent actions. Keep it off while an agent handles accounts, money or registrations. The other commands read pages with scripts that ship inside the extension and run in its isolated world.',
             },
             {
                 q: "Which agents work with Harbor's server?",
@@ -182,7 +182,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "Why the panel went",
                 p: [
-                    "Up to version 0.7 the panel needed a separate connection for each agent, some with their own sign-in or password, and it could not show a harness's approval questions. Harbor 0.8, dated 18 December 2026, turned it into a protocol, a fixed set of 20 browser commands over MCP that any harness can call. Your harness is where you talk, and the browser is where the agent works.",
+                    "Up to version 0.7 the panel needed a separate connection for each agent, some with their own sign-in or password, and it could not show a harness's approval questions. Harbor 0.8, dated 18 December 2026, turned it into a protocol, a fixed set of browser commands over MCP that any harness can call. Your harness is where you talk, and the browser is where the agent works.",
                 ],
             },
             {
@@ -212,7 +212,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "What open source gets you here",
                 p: [
-                    "An extension that can read pages asks for a lot of trust. Harbor's extension is plain JavaScript, so the folder you load is the files in the repository. The scripts that read pages ship inside it, and no command runs code an agent wrote, so the source shows everything an agent can do. You can check that it contacts your harness and nothing else.",
+                    'An extension that can read pages asks for a lot of trust. Harbor\'s extension is plain JavaScript, so the folder you load is the files in the repository. The scripts that read pages ship inside it, and the 20 regular commands never run code an agent wrote, so the source shows what they can do. The one command that does, `evaluate`, stays off unless you turn on "Let agents run scripts", and the menu lists each script it ran. You can check that it contacts your harness and nothing else.',
                 ],
             },
             {
@@ -267,7 +267,7 @@ args = ["${SERVER}"]`,
                     'Before an agent uses a site it hasn\'t been given in this browser profile, Harbor asks you in your harness, with "Allow until the browser closes", "Always allow" or "Reject". If the harness can\'t show the question, a small Harbor window in the browser asks.',
                     "A rejection holds until the browser closes, and the agent is told not to look for another way in.",
                     "Sites on your block list are never asked about and cannot be seen or opened.",
-                    "An agent has a fixed set of 20 commands, and none of them runs code it wrote. Each command is checked in the MCP server and again in the extension.",
+                    'An agent has a fixed set of commands. The 20 regular ones never run code it wrote, and `evaluate`, which runs JavaScript in the page, is off unless you turn on "Let agents run scripts" in Harbor\'s toolbar menu. Keep it off while an agent handles accounts, money or registrations. Each command is checked in the MCP server and again in the extension.',
                     "Password fields, one-time codes and card numbers are hidden when an agent reads a page.",
                     'Recent actions are listed in Harbor\'s toolbar menu, and the switch "Let agents use this browser" stops all of it.',
                 ],

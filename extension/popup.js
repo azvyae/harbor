@@ -48,6 +48,13 @@ $("control").addEventListener("change", async (event) => {
   renderControl();
 });
 
+// ---------- scripts switch ----------
+
+async function renderScripts() {
+  $("scripts").checked = !!(await getSettings()).allowScripts;
+}
+$("scripts").addEventListener("change", (event) => api.storage.local.set({ allowScripts: event.target.checked }));
+
 // ---------- this tab ----------
 
 let activeTab = null;
@@ -139,6 +146,7 @@ async function renderActivity() {
 function render() {
   renderStatus();
   renderControl();
+  renderScripts();
   renderTab();
   renderSites();
   renderBlocked();

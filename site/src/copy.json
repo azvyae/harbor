@@ -412,12 +412,12 @@
         "en": "If your harness can't show the question, a small Harbor window opens in the browser with the same three choices."
     },
     "commands.title": {
-        "id": "Perintahnya tetap, ada dua puluh",
-        "en": "A fixed set of twenty commands"
+        "id": "Dua puluh perintah tetap, plus satu yang lu nyalain sendiri",
+        "en": "Twenty fixed commands, and one you turn on yourself"
     },
     "commands.text": {
-        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Nggak ada perintah yang ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent di halaman ya cuma yang ada di daftar ini.",
-        "en": "Harbor is a protocol with a fixed list of commands. None of them runs code an agent wrote, so what an agent can do in a page is what this list says."
+        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Dua puluh perintah biasanya nggak pernah ngejalanin kode tulisan agent. Pengecualiannya cuma satu, `evaluate`, yang ngejalanin JavaScript di halaman kayak console DevTools. Dia mati dari awal, dan baru jalan kalau lu nyalain \"Let agents run scripts\" di menu toolbar Harbor, itu pun cuma di situs yang udah lu izinin.",
+        "en": "Harbor is a protocol with a fixed list of commands. The twenty regular ones never run code an agent wrote. The one exception is `evaluate`, which runs JavaScript in the page like the DevTools console. It is off until you turn on \"Let agents run scripts\" in Harbor's toolbar menu, and even then it works only on sites you allowed."
     },
     "commands.1.title": {
         "id": "Dicek dua kali",
@@ -440,16 +440,16 @@
         "en": "A form in one call"
     },
     "commands.3.text": {
-        "id": "`run` ngerjain sampai 20 langkah sekaligus, jadi ngisi formulir cukup sekali bolak-balik, nggak perlu dua puluh kali.",
-        "en": "`run` does up to 20 steps in one call, so filling in a form takes one round trip instead of twenty."
+        "id": "`run` ngerjain sampai 100 langkah sekaligus, jadi ngisi formulir cukup sekali bolak-balik, nggak perlu bolak-balik tiap kolom.",
+        "en": "`run` does up to 100 steps in one call, so filling in a form takes one round trip instead of one per field."
     },
     "commands.4.title": {
         "id": "Nunggu kalau perlu aja",
         "en": "It waits only when it has to"
     },
     "commands.4.text": {
-        "id": "Habis ngeklik atau neken tombol, Harbor cuma nunggu kalau halaman beneran mulai dimuat. Halaman juga dibaca sampai ke dalam frame-nya.",
-        "en": "After a click or a key, Harbor waits only if a page load actually starts. Pages are read across their frames too."
+        "id": "Habis ngeklik atau neken tombol, Harbor cuma nunggu kalau halaman beneran mulai dimuat. Halaman juga dibaca sampai ke dalam frame-nya, dan frame yang nggak jawab dalam 4 detik, misalnya iklan yang nggak kelar dimuat, dilewatin.",
+        "en": "After a click or a key, Harbor waits only if a page load actually starts. Pages are read across their frames too, and a frame that doesn't answer within 4 s, such as an ad that never finishes loading, is left out."
     },
     "commands.list": {
         "id": "Semua perintahnya",

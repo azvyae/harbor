@@ -144,7 +144,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "Batasnya di Harbor",
                 p: [
-                    'Codex dapat 20 perintah browser dari Harbor dan cuma bisa lihat tab di group "Agent". Lu tetap ngasih perintah di terminal Codex, dan sebelum dia pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu. Harbor belum jalan di Windows.',
+                    'Codex dapat daftar perintah browser yang tetap dari Harbor dan cuma bisa lihat tab di group "Agent". Lu tetap ngasih perintah di terminal Codex, dan sebelum dia pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu. Harbor belum jalan di Windows.',
                 ],
             },
         ],
@@ -302,7 +302,7 @@ brew install anomalyco/tap/opencode-v2`,
             {
                 h2: "Dari mana dia dapat tool",
                 p: [
-                    "Tool buat baca file dan ngejalanin perintah udah bawaan. Tool tambahan masuk lewat MCP, misalnya buat database atau browser. Harbor salah satunya. Dia ngasih agent 20 perintah tetap buat kerja di tab browser yang lu bagiin, dan nanya lu dulu tiap agent mau pakai situs baru.",
+                    "Tool buat baca file dan ngejalanin perintah udah bawaan. Tool tambahan masuk lewat MCP, misalnya buat database atau browser. Harbor salah satunya. Dia ngasih agent daftar perintah tetap buat kerja di tab browser yang lu bagiin, dan nanya lu dulu tiap agent mau pakai situs baru.",
                 ],
             },
             {
@@ -403,7 +403,7 @@ brew install anomalyco/tap/opencode-v2`,
                 h2: "Yang dilakuin Harbor",
                 p: [
                     'Harbor nandain teks halaman sebagai data, ngebatasin agent ke tab di group "Agent", dan nolak situs yang lu blokir. Sebelum agent pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu di harness. Jadi kalau komentar di contoh ketiga nyuruh agent buka email, agent nggak bisa masuk ke situs email itu sampai lu bilang iya.',
-                    "Agent juga cuma bisa ngirim 20 perintah tetap, dan nggak ada satu pun yang ngejalanin kode tulisan agent. Tulisan di halaman nggak bisa bikin agent nyelipin script ke browser lu lewat Harbor. Semua itu ngecilin akibatnya dan nggak bikin lu kebal.",
+                    'Agent juga cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak ada yang ngejalanin kode tulisan agent, jadi selama "Let agents run scripts" di menu Harbor mati, tulisan di halaman nggak bisa bikin agent nyelipin script ke browser lu lewat Harbor. Kalau lu nyalain, `evaluate` bisa ngejalanin JavaScript kiriman agent di situs yang udah lu izinin, jadi matiin lagi waktu agent ngurus akun, duit, atau pendaftaran. Semua itu ngecilin akibatnya dan nggak bikin lu kebal.',
                 ],
             },
         ],
@@ -477,7 +477,7 @@ opencode mcp add playwright -- npx @playwright/mcp@latest`,
                 p: [
                     "Playwright MCP paling kuat buat ngetes, dan dia jalan di Windows. Bawaannya dia buka browser sendiri, jadi akun lu di Chrome nggak ikut. Ada ekstensi resminya kalau mau pakai Chrome yang udah login.",
                     'Harbor lebih pas kalau lu mau tetap pakai browser sehari-hari, Chrome, browser Chromium lain, atau Firefox, sambil agent kerja di beberapa tab. Dia juga baca halaman sebagai teks dengan kode pendek per elemen, cuma bisa lihat tab di group "Agent", dan nanya lu dulu sebelum agent pakai situs baru.',
-                    "Perintah Harbor sengaja dibatasin ke 20 yang tetap, tanpa perintah buat ngejalanin kode tulisan agent. `run` bisa ngejalanin sampai 20 langkah dalam satu panggilan. Harbor nggak punya alat tes dan belum jalan di Windows.",
+                    'Perintah Harbor sengaja dibatasin ke daftar yang tetap. 20 perintah biasanya nggak ngejalanin kode tulisan agent, dan satu-satunya yang bisa, `evaluate`, mati sampai lu nyalain "Let agents run scripts". `run` bisa ngejalanin sampai 100 langkah dalam satu panggilan. Harbor nggak punya alat tes dan belum jalan di Windows.',
                 ],
             },
         ],

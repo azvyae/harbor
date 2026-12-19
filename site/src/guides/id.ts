@@ -22,7 +22,7 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Lewat Harbor, perintahnya tetap dari terminal",
                 p: [
-                    "Sampai versi 0.7, Harbor naruh chat Claude Code di side panel Chrome. Di versi 0.8 (18 Desember 2026) side panel itu dihapus. Sekarang Harbor adalah protokol buat agent kerja di browser asli lu, berupa 20 perintah tetap lewat MCP. Lu ngetik perintah di Claude Code seperti biasa, dan dia buka, baca, dan ngeklik tab di Chrome lu.",
+                    "Sampai versi 0.7, Harbor naruh chat Claude Code di side panel Chrome. Di versi 0.8 (18 Desember 2026) side panel itu dihapus. Sekarang Harbor adalah protokol buat agent kerja di browser asli lu, berupa daftar perintah tetap lewat MCP. Lu ngetik perintah di Claude Code seperti biasa, dan dia buka, baca, dan ngeklik tab di Chrome lu.",
                     "Harbor proyek independen dan nggak berafiliasi dengan Anthropic.",
                 ],
                 steps: [
@@ -117,7 +117,7 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Contoh nyata, MCP server buat browser",
                 p: [
-                    "Harbor punya server MCP bernama `browser` dengan 20 perintah tetap, dari `tab_open` dan `read_page` sampai `click`, `type`, dan `run` yang bisa ngejalanin sampai 20 langkah dalam satu panggilan. Waktu lu minta agent ngecek sebuah halaman, urutannya kayak gini.",
+                    "Harbor punya server MCP bernama `browser` dengan daftar perintah tetap, dari `tab_open` dan `read_page` sampai `click`, `type`, dan `run` yang bisa ngejalanin sampai 100 langkah dalam satu panggilan. Waktu lu minta agent ngecek sebuah halaman, urutannya kayak gini.",
                 ],
                 steps: [
                     "Agent milih tool `tab_open` dan nulis alamatnya.",
@@ -147,7 +147,7 @@ export const ID: readonly Guide[] = [
                 h2: "Yang perlu dicek sebelum masang",
                 p: [
                     "Server MCP lokal jalan dengan hak akses akun lu, jadi perlakuin kayak program lain. Pasang dari sumber yang bisa lu percaya, baca tool apa aja yang dia kasih, dan biarin aplikasi AI lu nanya dulu sebelum ngejalanin hal yang penting.",
-                    "Daftar tool yang tetap bikin pengecekan ini gampang. Di Harbor nggak ada tool yang ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent di browser cuma 20 perintah yang tertulis di daftarnya.",
+                    'Daftar tool yang tetap bikin pengecekan ini gampang. Di Harbor, 20 perintah biasanya nggak pernah ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent ya yang tertulis di daftarnya. Pengecualiannya cuma `evaluate`, yang ngejalanin JavaScript di halaman. Dia mati dari awal dan baru jalan kalau lu nyalain "Let agents run scripts" di menu toolbar Harbor.',
                 ],
             },
         ],
@@ -212,7 +212,7 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Posisi Harbor",
                 p: [
-                    "Harbor masuk kelompok agent, dengan bentuk yang beda dari kebanyakan ekstensi AI. Sampai versi 0.7 dia punya side panel buat ngobrol, dan di versi 0.8 (18 Desember 2026) panel itu dihapus. Sekarang lu ngobrol di harness yang udah lu pakai, misalnya T3 Code, Claude Code di terminal, Codex, atau OpenCode, dan agentnya kerja di browser asli lu lewat 20 perintah tetap. Di browser cuma ada menu kecil di toolbar.",
+                    "Harbor masuk kelompok agent, dengan bentuk yang beda dari kebanyakan ekstensi AI. Sampai versi 0.7 dia punya side panel buat ngobrol, dan di versi 0.8 (18 Desember 2026) panel itu dihapus. Sekarang lu ngobrol di harness yang udah lu pakai, misalnya T3 Code, Claude Code di terminal, Codex, atau OpenCode, dan agentnya kerja di browser asli lu lewat daftar perintah tetap. Di browser cuma ada menu kecil di toolbar.",
                     'Agent cuma bisa lihat tab di group "Agent". Sebelum dia pakai situs baru, Harbor nanya lu dulu, dan situs yang lu blokir nggak pernah kebaca. Harbor nggak bawa model sendiri, nggak punya server, dan kodenya berlisensi MIT.',
                 ],
             },
@@ -266,7 +266,7 @@ export const ID: readonly Guide[] = [
                     'Agent cuma bisa lihat tab di group "Agent". Geser tabnya keluar dan akses ke sana langsung putus.',
                     "Sebelum agent pakai situs yang belum pernah dikasih di profil browser itu, Harbor nanya lu di harness. Pilihannya izinin sampai browser ditutup, selalu izinin, atau tolak, dan penolakan berlaku sampai browser ditutup. Misalnya agent mau ngisi pendaftaran di `oss.go.id`, dia nggak bisa buka situs itu sampai lu bilang iya.",
                     "Situs di daftar blokir nggak pernah ditanyain dan nggak bisa dilihat atau dibuka agent.",
-                    "Agent cuma bisa ngirim 20 perintah tetap. Nggak ada perintah buat ngejalanin kode yang ditulis agent, dan tiap perintah dicek dua kali, di server MCP dan di ekstensi.",
+                    'Agent cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak pernah ngejalanin kode yang ditulis agent, dan `evaluate`, yang ngejalanin JavaScript di halaman, mati kecuali lu nyalain "Let agents run scripts" di menu toolbar Harbor. Biarin mati waktu agent ngurus akun, duit, atau pendaftaran. Tiap perintah dicek dua kali, di server MCP dan di ekstensi.',
                     "Isi kolom password, kode OTP, dan nomor kartu disembunyiin waktu agent baca halaman.",
                     "Aksi terakhir kelihatan di menu Harbor di toolbar, dan satu saklar matiin semuanya.",
                 ],
