@@ -8,40 +8,44 @@
   </head>
   <body class="menu">
     <header class="head">
-      <div class="row">
-        <strong>Harbor</strong>
-        <span id="version" class="muted"></span>
+      <div class="row brand">
+        <img src="icons/32.png" alt="" />
+        <span>Harbor</span>
+        <span id="version" class="ver"></span>
       </div>
       <div class="row">
+        <span id="dot" class="dot"></span>
         <span id="status" class="muted grow"></span>
         <button id="retry" class="btn plain small hidden" type="button">Retry</button>
       </div>
     </header>
 
-    <section>
+    <main>
+    <section class="card">
       <label class="switch">
         <span class="grow">Let agents use this browser</span>
         <input id="control" type="checkbox" role="switch" />
       </label>
       <p class="muted">Agents only see tabs in the Agent group, and ask in your harness before they use a new site.</p>
-      <button id="tabButton" class="btn plain" type="button" disabled>Hand this tab to agents</button>
+      <button id="tabButton" class="btn" type="button" disabled>Hand this tab to agents</button>
       <p id="tabError" class="bad hidden"></p>
     </section>
 
-    <section>
+    <section class="card">
       <h2>Sites</h2>
       <ul id="sites" class="list"></ul>
     </section>
 
-    <section>
+    <section class="card">
       <h2><label for="blocked">Blocked sites</label></h2>
       <textarea id="blocked" class="input" rows="3" spellcheck="false" placeholder="bank.com"></textarea>
       <p class="muted">Agents can never open or read these. Example: bank.com</p>
     </section>
 
-    <section>
+    <section class="card">
       <h2>Recent actions</h2>
       <ul id="activity" class="list"></ul>
     </section>
+    </main>
   </body>
 </html>
