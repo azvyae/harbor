@@ -57,6 +57,12 @@ async function onToolCall(p, msg) {
   try {
     if (name === "_grant") reply = await grantCall(args);
     else if (name === "_ask") reply = await askCall(args);
+    else if (name === "reload_extension") {
+      // Answer first, then reload: the port closes with this script and the alarm connects the new one.
+      reply = { ok: true, result: { content: [{ type: "text", text: `Reloading Harbor ${api.runtime.getManifest().version} from disk. Wait a few seconds before the next call.` }] } };
+      logActivity({ name, summary: "reload", ok: true });
+      setTimeout(() => api.runtime.reload(), 300);
+    }
     else {
       reply = await callTool(name, args);
       logTool(name, args, reply);

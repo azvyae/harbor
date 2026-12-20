@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { INSTRUCTIONS, parseKey, PROTOCOL, RUN_STEPS, replyTimeout, TOOLS, validate } from "../extension/protocol.js";
 
-test("the command set is fixed: 21 tools, evaluate but no javascript, internal names hidden", () => {
+test("the command set is fixed: 23 tools, evaluate but no javascript, internal names hidden", () => {
   expect(PROTOCOL).toBe(1);
   const names = TOOLS.map((t) => t.name);
-  expect(names.length).toBe(21);
+  expect(names.length).toBe(23);
+  expect(names).toContain("allow_site");
+  expect(names).toContain("reload_extension");
   expect(names).toContain("evaluate");
   expect(names).not.toContain("javascript");
   expect(names).not.toContain("_grant");

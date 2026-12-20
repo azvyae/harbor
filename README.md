@@ -132,6 +132,11 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - `run` does up to 100 steps (was 20).
 - `read_page`, `get_text` and `find` no longer wait for frames that never finish loading: a frame that doesn't answer within 4 s is left out.
 
+## What changed in 0.8.3
+
+- When your harness can't show Harbor's question and no one answers the browser window within 20 s, the agent asks you in the harness itself and passes your answer with the new `allow_site` command. It only works for the site Harbor just asked about, once, within 15 minutes.
+- New command `reload_extension`: the agent can reload Harbor from disk when you ask, for example after pulling new code.
+
 ## Development
 
 ```sh
