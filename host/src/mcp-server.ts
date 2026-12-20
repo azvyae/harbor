@@ -17,6 +17,10 @@ const ASK_TIMEOUT_MS = 130_000;
 const ELICIT_TIMEOUT_MS = 120_000;
 /** A decline faster than this came from a client with no one to ask. */
 const TOO_QUICK_MS = 1_500;
+/** How long the call waits on the browser's question before it hands the question to the agent (allow_site). */
+const ASK_WAIT_MS = Number(process.env.HARBOR_ASK_WAIT_MS) || 20_000;
+/** How long the agent has to bring the user's answer through allow_site. */
+const PENDING_MS = 15 * 60_000;
 
 /** Set by the user, per project or harness: this agent may use no other profile. */
 const PINNED = process.env.HARBOR_PROFILE || process.env.HARBOR_BROWSER || ""; // HARBOR_BROWSER: name used before 0.6
@@ -107,7 +111,8 @@ const DECISION = {
   enum: ["session", "always", "reject"],
   enumNames: ["Allow until the browser closes", "Always allow", "Reject"],
 };
-type Decision = "session" | "always" | "reject" | "none";
+/** "harness": no answer yet; the agent asks the user in its harness and calls allow_site. */
+type Decision = "session" | "always" | "reject" | "none" | "harness";
 const isDecision = (d: unknown): d is "session" | "always" | "reject" => d === "session" || d === "always" || d === "reject";
 
 /** Asks the user about a site: in the harness when it can, else in the browser. */
@@ -130,10 +135,49 @@ async function decide(p: Profile, needs: Needs): Promise<Decision | { error: str
       if (e?.timeout) return "none"; // the user was asked and let it be
     }
   }
-  const asked = await relay(p, "_ask", { site: needs.site, url: needs.url }, ASK_TIMEOUT_MS);
-  if (!asked.ok) return { error: String(asked.error ?? "Harbor couldn't ask the user.") };
-  const d = asked.result?.decision;
-  return isDecision(d) ? d : "none";
+  // The browser asks too. If no one answers there soon, the agent asks in its harness while the window stays open;
+  // an answer in the window still counts then.
+  const asking = relay(p, "_ask", { site: needs.site, url: needs.url }, ASK_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const first = await Promise.race([asking, new Promise<null>((r) => (timer = setTimeout(() => r(null), ASK_WAIT_MS)))]);
+  clearTimeout(timer);
+  if (!first) {
+    asking.then((late) => {
+      const d = late.ok ? late.result?.decision : undefined;
+      if (isDecision(d) && pending.has(needs.site)) {
+        pending.delete(needs.site);
+        void relay(p, "_grant", { site: needs.site, decision: d });
+      }
+    });
+    return "harness";
+  }
+  const d = first.ok ? first.result?.decision : undefined;
+  return isDecision(d) ? d : "harness";
+}
+
+/** Sites Harbor handed to the agent to ask about, by site: profile id and when the offer ends. */
+const pending = new Map<string, { profile: string; until: number }>();
+
+function handToAgent(p: Profile, needs: Needs): ToolResult {
+  pending.set(needs.site, { profile: p.id, until: Date.now() + PENDING_MS });
+  const where = needs.done ? ` The action already happened and the tab is on ${needs.url}; read the page once it is allowed.` : " Then repeat your call.";
+  return errorResult(
+    `Harbor needs the user's permission for ${needs.site} in the ${browserOf(p)} profile "${p.name}". Ask the user now in your harness (a question card if you have one): allow until the browser closes, always allow, or reject. Pass their answer to allow_site with site "${needs.site}" and decision session, always or reject; never decide for them.${where}`,
+  );
+}
+
+async function allowSite(site: string, decision: "session" | "always" | "reject"): Promise<ToolResult> {
+  const offer = pending.get(site);
+  if (!offer || offer.until < Date.now())
+    return errorResult(`Harbor didn't ask about ${site}, or the question expired. Call the tool that needs the site again; Harbor will say when it needs the user's answer.`);
+  const all = await listProfiles();
+  const p = all.find((x) => x.id === offer.profile && x.open);
+  if (!p) return errorResult("The browser profile Harbor asked about isn't open anymore.");
+  pending.delete(site);
+  const granted = await relay(p, "_grant", { site, decision });
+  if (!granted.ok) return asResult(granted);
+  if (decision === "reject") return text(`Recorded: the user rejected ${site} for this session. Don't ask again and don't look for another way to reach it.`);
+  return text(`Allowed ${site} ${decision === "always" ? "from now on" : "until the browser closes"}. Repeat the call that needed it.`);
 }
 
 async function onNeeds(p: Profile, name: string, args: Record<string, unknown>, first: Reply): Promise<ToolResult> {
@@ -141,6 +185,7 @@ async function onNeeds(p: Profile, name: string, args: Record<string, unknown>, 
   const decision = await decide(p, needs);
   if (typeof decision === "object") return errorResult(decision.error);
   if (decision === "none") return errorResult(`The user didn't answer the question about ${needs.site}.`);
+  if (decision === "harness") return handToAgent(p, needs);
   const granted = await relay(p, "_grant", { site: needs.site, decision });
   if (!granted.ok) return asResult(granted);
   if (decision === "reject") return errorResult(`The user rejected ${needs.site} for this session. Don't ask again and don't look for another way to reach it.`);
@@ -152,6 +197,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<To
   const bad = validate(name, args);
   if (bad) return errorResult(bad);
   if (name === "profile") return profileTool(args.name);
+  if (name === "allow_site") return allowSite(String(args.site), args.decision as "session" | "always" | "reject");
   const p = await currentProfile();
   const reply = await relay(p, name, args, replyTimeout(name, args));
   if (reply.needs && !reply.ok) return onNeeds(p, name, args, reply);

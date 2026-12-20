@@ -13,7 +13,7 @@ flowchart LR
 
 ## Principles
 
-1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 20 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
+1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 22 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
 2. **Checked twice.** `validate(name, args)` runs in the MCP server before a call leaves, and again in the extension when it arrives, because another local program could write to the socket.
 3. **One site at a time.** Before an agent touches a site it has not been given in this profile, the user is asked, in the harness: allow until the browser closes, always allow, or reject.
 4. **The Agent tab group stays the boundary.** Agents only see tabs in the "Agent" group. Blocked sites are never asked about and never reachable.
@@ -55,6 +55,8 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | Tool | Arguments | Does |
 | --- | --- | --- |
 | `profile` | `name?` | Lists the browser profiles that run Harbor, or switches to one; a closed profile is opened. Answered by the MCP server itself |
+| `allow_site` | `site`, `decision` | The user's answer, brought from the harness, about a site Harbor handed to the agent (step 3 above). Answered by the MCP server itself |
+| `reload_extension` | | Reloads the extension from disk (`runtime.reload()`), after answering. Sites allowed until the browser closes are forgotten |
 | `tabs_list` | | Tabs in the Agent group. A tab on a site that is not yet allowed shows only its id and site |
 | `tab_open` | `url` | New tab in the Agent group |
 | `tab_close` | `tabId` | |
@@ -118,9 +120,10 @@ Answers: `blocked` → the error "The user blocked this site for agents. Don't l
 The MCP server, on `needs`:
 
 1. If the client supports elicitation, it sends `elicitation/create` with the message `Harbor: the agent wants to use <site> in the <Chrome|Firefox> profile "<name>".` and one required field `decision`, an enum of `session`, `always`, `reject` with the titles "Allow until the browser closes", "Always allow", "Reject". It waits up to 120 s.
-2. If the client does not support elicitation, the request fails, or it is declined or cancelled within 1.5 s (a client with no one to ask), the server calls `_ask`, and the extension opens `ask.html` in a small window with the same three choices. Closing it or 120 s without an answer is no answer: the tool fails with "The user didn't answer the question about <site>."
-3. A decline or cancel after 1.5 s counts as `reject`.
-4. The server sends `_grant` with the decision. For `session` or `always`: when `done` was false it repeats the original call once; when `done` was true it answers "Access to <site> granted. The tab is on <url>. Read the page to go on." For `reject`: the tool fails with the `denied` sentence.
+2. If the client does not support elicitation, the request fails, or it is declined or cancelled within 1.5 s (a client with no one to ask), the server calls `_ask`, and the extension opens `ask.html` in a small window with the same three choices. The call waits up to 20 s (`HARBOR_ASK_WAIT_MS`) for it.
+3. With no answer in the window by then (or the window closed), the question goes to the agent: the tool fails with a sentence telling it to ask the user in its harness and pass their answer to `allow_site` with the site and `session`, `always` or `reject`. The server remembers the site for 15 minutes and for the one profile; `allow_site` refuses any other site, and works once. The window stays open meanwhile; an answer there is still granted if `allow_site` has not been used yet. Since 0.8.3.
+4. A decline or cancel after 1.5 s counts as `reject`.
+5. The server sends `_grant` with the decision. For `session` or `always`: when `done` was false it repeats the original call once; when `done` was true it answers "Access to <site> granted. The tab is on <url>. Read the page to go on." For `reject`: the tool fails with the `denied` sentence.
 
 A tab the user hands over from the toolbar menu gets its site allowed for the session.
 

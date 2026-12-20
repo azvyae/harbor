@@ -9,11 +9,11 @@ const EXT = "jakhaiahmgnoakgcloldbnheighfnkga";
 type Env = Record<string, string | undefined>;
 
 /** A fresh home: Harbor's data folder, and a Chrome user data folder to put profiles in. */
-function sandbox() {
+function sandbox(extra: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hb-"));
   const userData = join(dir, "config/google-chrome");
   mkdirSync(userData, { recursive: true });
-  const env: Env = { ...process.env, HARBOR_HOME: join(dir, "harbor"), XDG_CONFIG_HOME: join(dir, "config"), HARBOR_PROFILE: undefined, HARBOR_BROWSER: undefined };
+  const env: Env = { ...process.env, HARBOR_HOME: join(dir, "harbor"), XDG_CONFIG_HOME: join(dir, "config"), HARBOR_PROFILE: undefined, HARBOR_BROWSER: undefined, ...extra };
   return { dir, userData, env, socket: (id: string) => join(dir, "harbor/profiles", `${id}.sock`), record: (id: string) => join(dir, "harbor/profiles", `${id}.json`) };
 }
 
@@ -31,7 +31,7 @@ function addProfile(userData: string, dir: string, name: string) {
 }
 
 type Reply = { ok: boolean; result?: unknown; error?: string; needs?: { site: string; url: string; done: boolean } };
-type Handler = (msg: { name: string; args: any }) => Reply | undefined;
+type Handler = (msg: { name: string; args: any }) => Reply | Promise<Reply> | undefined;
 
 /** Starts the native host the way the browser does and plays the extension's side. A handler may answer tools its own way. */
 async function fakeChrome(env: Env, marker = "", opts: { args?: string[]; browser?: string; handler?: Handler } = {}) {
@@ -55,7 +55,8 @@ async function fakeChrome(env: Env, marker = "", opts: { args?: string[]; browse
         seen.push(msg);
         if (msg.type !== "tool") continue;
         const own = opts.handler?.(msg);
-        if (own) send({ type: "result", id: msg.id, ...own });
+        if (own instanceof Promise) own.then((r) => send({ type: "result", id: msg.id, ...r }));
+        else if (own) send({ type: "result", id: msg.id, ...own });
         else if (msg.name === "click") send({ type: "result", id: msg.id, ok: false, error: "No element r9" });
         // As large as a screenshot, so a reply cut by a full socket buffer would show.
         else send({ type: "result", id: msg.id, ok: true, result: { content: [{ type: "text", text: `did ${msg.name}${msg.name === "screenshot" ? "é".repeat(900_000) : ""}` }] } });
@@ -332,12 +333,45 @@ test("without elicitation, or with a client that declines at once, the browser a
   const again = sandbox();
   const quiet = await fakeChrome(again.env, "", { handler: gated(false, "none") });
   const quick = await client(again.env, { elicitation: true, answer: () => ({ action: "cancel" }) });
-  expect(await quick.call("tab_open", { url: "https://example.com/" })).toEqual({
-    content: [{ type: "text", text: "The user didn't answer the question about example.com." }],
-    isError: true,
-  });
+  const handed = await quick.call("tab_open", { url: "https://example.com/" });
+  expect(handed.isError).toBe(true);
+  expect(textOf(handed)).toContain('Ask the user now in your harness');
+  expect(textOf(handed)).toContain('allow_site with site "example.com"');
   expect(quick.asked.length).toBe(1);
   expect(quiet.calls().map(([n]) => n)).toEqual(["tab_open", "_ask"]);
   await quick.close();
   await quiet.close();
+}, 20_000);
+
+test("the agent brings the user's answer from its harness with allow_site, only for a site Harbor asked about", async () => {
+  const { env } = sandbox();
+  const chrome = await fakeChrome(env, "", { handler: gated(false, "none") });
+  const c = await client(env, { elicitation: false });
+  const unasked = await c.call("allow_site", { site: "other.com", decision: "always" });
+  expect(unasked.isError).toBe(true);
+  expect(textOf(unasked)).toContain("didn't ask about other.com");
+  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toContain("needs the user's permission for example.com");
+  expect(textOf(await c.call("allow_site", { site: "example.com", decision: "session" }))).toBe("Allowed example.com until the browser closes. Repeat the call that needed it.");
+  expect((await c.call("allow_site", { site: "example.com", decision: "session" })).isError).toBe(true); // used once
+  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toBe("did tab_open");
+  expect(chrome.calls().map(([n, a]) => (n === "_grant" ? `_grant:${a.decision}` : n))).toEqual(["tab_open", "_ask", "_grant:session", "tab_open"]);
+  await c.close();
+  await chrome.close();
+}, 20_000);
+
+test("an answer in the browser window after the hand-off still counts", async () => {
+  const { env } = sandbox({ HARBOR_ASK_WAIT_MS: "50" });
+  let answer: (d: string) => void = () => {};
+  const late = new Promise<string>((r) => (answer = r));
+  const base = gated(false);
+  const chrome = await fakeChrome(env, "", {
+    handler: (msg) => (msg.name === "_ask" ? late.then((decision) => ({ ok: true, result: { decision } })) : base(msg)),
+  });
+  const c = await client(env, { elicitation: false });
+  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toContain("allow_site");
+  answer("always");
+  await Bun.sleep(300);
+  expect(chrome.calls().map(([n, a]) => (n === "_grant" ? `_grant:${a.decision}` : n))).toEqual(["tab_open", "_ask", "_grant:always"]);
+  await c.close();
+  await chrome.close();
 }, 20_000);
