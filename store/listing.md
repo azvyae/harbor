@@ -21,7 +21,7 @@ Copy these into the Developer Dashboard. Upload `dist/harbor-<version>-chrome.zi
 > Harbor lets the coding agent in your harness work in this browser, with the sites you are already signed in to. You give the order in your harness, as always. The browser only shows a small toolbar menu.
 >
 > ONE SITE AT A TIME
-> • Before an agent uses a new site, Harbor asks you in your harness, or in a small window here: allow until the browser closes, always allow, or reject.
+> • Before an agent uses a new site, Harbor asks you in your harness, never in a popup: allow until the browser closes, always allow, or reject.
 > • Agents only see tabs in the "Agent" tab group: the ones they open and the ones you hand over from the toolbar menu.
 > • Block the sites agents must stay off. They are never asked about and never reachable.
 > • One switch stops everything, and the menu lists the last actions.

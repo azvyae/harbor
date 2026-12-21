@@ -254,7 +254,7 @@ async function main() {
 
   const list = await mcp.request("tools/list");
   const names: string[] = (list?.tools ?? []).map((t: any) => t.name);
-  check("tools/list has 21 tools with evaluate and no javascript", names.length === 21 && names.includes("evaluate") && !names.includes("javascript"), names.join(", "));
+  check("tools/list has 24 tools with request_sites, evaluate and no javascript", names.length === 24 && names.includes("request_sites") && names.includes("evaluate") && !names.includes("javascript"), names.join(", "));
 
   const bogus = await mcp.call("tab_open", { url: siteOne, bogus: 1 });
   check("an unknown argument is refused", bogus.isError, bogus.text);
@@ -274,6 +274,13 @@ async function main() {
   check("tab_open asks about 127.0.0.1", mcp.asked.length === 1 && mcp.asked[0].includes("127.0.0.1"), mcp.asked.join(" | "));
   check("tab_open opens site one after the answer", !opened.isError && /Opened tab \d+/.test(opened.text), opened.text);
   const tabId = Number(/Opened tab (\d+)/.exec(opened.text)?.[1]);
+
+  // Sites listed up front: only the new one is asked about; allow_site only takes a site Harbor asked about.
+  mcp.decisions.push("always");
+  const req = await mcp.call("request_sites", { sites: ["https://example.org/x", siteOne] });
+  check("request_sites asks only about the new site and stores the answer", !req.isError && /Allowed example\.org from now on/.test(req.text) && /Already allowed: 127\.0\.0\.1/.test(req.text) && mcp.asked.length === 2, req.text);
+  const unasked = await mcp.call("allow_site", { site: "example.net", decision: "always" });
+  check("allow_site refuses a site Harbor didn't ask about", unasked.isError && /didn't ask about example\.net/.test(unasked.text), unasked.text);
 
   const late = await mcp.call("wait_for", { text: "Late text arrived" });
   check("wait_for waits for the late text", !late.isError && /Waited \d+ ms/.test(late.text), late.text);
@@ -346,11 +353,11 @@ async function main() {
   // Site two: asked about, rejected; the tab is then off limits without asking again.
   mcp.decisions.push("reject");
   const toTwo = await mcp.call("click", { ref: link });
-  check("a click onto site two asks about localhost", mcp.asked.length === 2 && mcp.asked[1].includes("localhost"), mcp.asked.join(" | "));
+  check("a click onto site two asks about localhost", mcp.asked.length === 3 && mcp.asked[2].includes("localhost"), mcp.asked.join(" | "));
   check("the rejected site fails with the rejected sentence", toTwo.isError && /rejected localhost/.test(toTwo.text), toTwo.text);
 
   const again = await mcp.call("read_page");
-  check("read_page on the rejected site fails without asking again", again.isError && /rejected localhost/.test(again.text) && mcp.asked.length === 2, again.text);
+  check("read_page on the rejected site fails without asking again", again.isError && /rejected localhost/.test(again.text) && mcp.asked.length === 3, again.text);
 
   const back = await mcp.call("navigate", { url: siteOne });
   check("navigate back to site one works", !back.isError && back.text.includes(siteOne), back.text);

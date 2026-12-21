@@ -40,7 +40,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         'Tab di group "Agent", di situs yang udah lu izinin. Agent bisa baca teks dan strukturnya, ngambil screenshot, ngeklik, dan ngetik di sana. Harbor juga baca alamat dan judul tab itu. Group ini isinya tab yang dibuka agent dan tab yang lu serahin lewat "Hand this tab to agents".',
                         "Halaman di luar group itu nggak dibaca. Situs yang lu blokir nggak pernah dibaca.",
-                        'Sebelum agent make situs yang baru di profil browser itu, Harbor nanya lu dulu di harness, atau di jendela kecil di browser kalau harness lu nggak bisa nanya. Pilihannya "Allow until the browser closes", "Always allow", atau "Reject".',
+                        'Sebelum agent make situs yang baru di profil browser itu, Harbor nanya lu dulu di harness. Kalau harness lu nggak bisa nampilin pertanyaan Harbor, agent-nya sendiri yang nanya lu di sana. Nggak ada jendela yang kebuka di browser. Pilihannya "Allow until the browser closes", "Always allow", atau "Reject".',
                         "Nama dan folder tiap profil browser yang dipasangi Harbor, di Chrome atau Firefox, supaya agent bisa milih profil. Isi lain dari profil lu nggak dibaca.",
                     ],
                 },
@@ -305,7 +305,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         'Tabs in the "Agent" group, on sites you allowed. Agents can read their text and structure, take screenshots, click and type there. Harbor also reads the address and title of those tabs. The group holds the tabs agents opened and the tabs you handed over with "Hand this tab to agents".',
                         "Pages outside that group are not read. Sites you block are never read.",
-                        'Before an agent uses a site that is new in that browser profile, Harbor asks you in your harness, or in a small window in the browser when your harness cannot ask. The choices are "Allow until the browser closes", "Always allow" and "Reject".',
+                        'Before an agent uses a site that is new in that browser profile, Harbor asks you in your harness. When your harness cannot show the question from Harbor, the agent asks you there itself. Nothing opens in the browser to ask. The choices are "Allow until the browser closes", "Always allow" and "Reject".',
                         "The name and folder of each browser profile that runs Harbor, in Chrome or Firefox, so agents can pick one. Nothing else in your profiles is read.",
                     ],
                 },

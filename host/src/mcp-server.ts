@@ -3,7 +3,8 @@
  * MCP stdio server that an agent harness (T3 Code, OpenCode, Claude Code, Codex…) spawns for each agent. It answers
  * initialize/tools/list itself, checks every tools/call, and sends it to the native host of the browser profile this
  * agent uses. That host exists only while the profile is open. When the extension says a site needs the user's
- * permission, it asks the user through the harness (elicitation), or through the browser when the harness can't.
+ * permission, it asks the user through the harness (elicitation), or hands the question to the agent, which asks in
+ * its harness and brings the answer with allow_site. Nothing opens in the browser to ask.
  */
 import { connect } from "node:net";
 import { createInterface } from "node:readline";
@@ -12,15 +13,9 @@ import { createMcp, errorResult, type ToolResult } from "./mcp";
 import { listProfiles, matchProfile, openProfile, type Profile, socketPath } from "./profiles";
 
 const TIMEOUT_MS = 90_000;
-/** The question in the browser closes itself after 120 s; leave room for the reply. */
-const ASK_TIMEOUT_MS = 130_000;
 const ELICIT_TIMEOUT_MS = 120_000;
 /** A decline faster than this came from a client with no one to ask. */
 const TOO_QUICK_MS = 1_500;
-/** How long the call waits on the browser's question before it hands the question to the agent (allow_site). */
-const ASK_WAIT_MS = Number(process.env.HARBOR_ASK_WAIT_MS) || 20_000;
-/** How long the agent has to bring the user's answer through allow_site. */
-const PENDING_MS = 15 * 60_000;
 
 /** Set by the user, per project or harness: this agent may use no other profile. */
 const PINNED = process.env.HARBOR_PROFILE || process.env.HARBOR_BROWSER || ""; // HARBOR_BROWSER: name used before 0.6
@@ -111,81 +106,71 @@ const DECISION = {
   enum: ["session", "always", "reject"],
   enumNames: ["Allow until the browser closes", "Always allow", "Reject"],
 };
-/** "harness": no answer yet; the agent asks the user in its harness and calls allow_site. */
-type Decision = "session" | "always" | "reject" | "none" | "harness";
-const isDecision = (d: unknown): d is "session" | "always" | "reject" => d === "session" || d === "always" || d === "reject";
+type Choice = "session" | "always" | "reject";
+const isDecision = (d: unknown): d is Choice => d === "session" || d === "always" || d === "reject";
+const where = (p: Profile) => `the ${browserOf(p)} profile "${p.name}"`;
 
-/** Asks the user about a site: in the harness when it can, else in the browser. */
-async function decide(p: Profile, needs: Needs): Promise<Decision | { error: string }> {
-  if (mcp.supports("elicitation")) {
-    const started = Date.now();
-    try {
-      const r = await mcp.request(
-        "elicitation/create",
-        {
-          message: `Harbor: the agent wants to use ${needs.site} in the ${browserOf(p)} profile "${p.name}".`,
-          requestedSchema: { type: "object", properties: { decision: DECISION }, required: ["decision"] },
-        },
-        ELICIT_TIMEOUT_MS,
-      );
-      if (r?.action === "accept" && isDecision(r.content?.decision)) return r.content.decision;
-      if ((r?.action === "decline" || r?.action === "cancel") && Date.now() - started >= TOO_QUICK_MS) return "reject";
-      // A quick decline, or an accept without a decision: no one answered there. Ask in the browser.
-    } catch (e: any) {
-      if (e?.timeout) return "none"; // the user was asked and let it be
-    }
+/**
+ * Asks the user in the harness (elicitation): one field per site. "harness" when the client can't ask (no elicitation,
+ * an error, or a decline faster than anyone could answer): the agent then asks in its harness. "none" when the user
+ * let the question time out. A slow decline rejects every site.
+ */
+async function elicit(message: string, sites: string[]): Promise<Record<string, Choice> | "none" | "harness"> {
+  if (!mcp.supports("elicitation")) return "harness";
+  const key = (i: number) => (sites.length === 1 ? "decision" : `site${i + 1}`);
+  const properties = Object.fromEntries(sites.map((s, i) => [key(i), sites.length === 1 ? DECISION : { ...DECISION, title: s }]));
+  const started = Date.now();
+  try {
+    const r = await mcp.request("elicitation/create", { message, requestedSchema: { type: "object", properties, required: sites.map((_, i) => key(i)) } }, ELICIT_TIMEOUT_MS);
+    if (r?.action === "accept" && sites.every((_, i) => isDecision(r.content?.[key(i)])))
+      return Object.fromEntries(sites.map((s, i) => [s, r.content[key(i)] as Choice]));
+    if ((r?.action === "decline" || r?.action === "cancel") && Date.now() - started >= TOO_QUICK_MS)
+      return Object.fromEntries(sites.map((s) => [s, "reject" as Choice]));
+  } catch (e: any) {
+    if (e?.timeout) return "none";
   }
-  // The browser asks too. If no one answers there soon, the agent asks in its harness while the window stays open;
-  // an answer in the window still counts then.
-  const asking = relay(p, "_ask", { site: needs.site, url: needs.url }, ASK_TIMEOUT_MS);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const first = await Promise.race([asking, new Promise<null>((r) => (timer = setTimeout(() => r(null), ASK_WAIT_MS)))]);
-  clearTimeout(timer);
-  if (!first) {
-    asking.then((late) => {
-      const d = late.ok ? late.result?.decision : undefined;
-      if (isDecision(d) && pending.has(needs.site)) {
-        pending.delete(needs.site);
-        void relay(p, "_grant", { site: needs.site, decision: d });
-      }
-    });
-    return "harness";
-  }
-  const d = first.ok ? first.result?.decision : undefined;
-  return isDecision(d) ? d : "harness";
+  return "harness";
 }
 
-/** Sites Harbor handed to the agent to ask about, by site: profile id and when the offer ends. */
-const pending = new Map<string, { profile: string; until: number }>();
+/** Stores the user's answers in the extension. Only sites it handed out for a question in the last 15 minutes. */
+async function grantAll(p: Profile, decisions: Record<string, Choice>) {
+  const done: Record<Choice, string[]> = { session: [], always: [], reject: [] };
+  const failed: string[] = [];
+  for (const [site, decision] of Object.entries(decisions)) {
+    const r = await relay(p, "_grant", { site, decision });
+    if (r.ok) done[decision].push(site);
+    else failed.push(String(r.error ?? `Couldn't store the answer for ${site}.`));
+  }
+  return { done, failed };
+}
+
+function grantedText({ done, failed }: Awaited<ReturnType<typeof grantAll>>, after: string): ToolResult {
+  const lines = [];
+  if (done.session.length) lines.push(`Allowed ${done.session.join(", ")} until the browser closes.`);
+  if (done.always.length) lines.push(`Allowed ${done.always.join(", ")} from now on.`);
+  if (done.reject.length) lines.push(`The user rejected ${done.reject.join(", ")} for this session. Don't ask again and don't look for another way to reach ${done.reject.length > 1 ? "them" : "it"}.`);
+  lines.push(...failed);
+  if (done.session.length || done.always.length) lines.push(after);
+  const result = text(lines.join("\n"));
+  return failed.length && !done.session.length && !done.always.length && !done.reject.length ? { ...result, isError: true } : result;
+}
+
+const SUBAGENT = (p: Profile, sites: string[]) =>
+  `If you are a subagent and can't ask the user yourself, stop and report to the agent that started you: "Harbor needs the user's permission for ${sites.join(", ")} in ${where(p)}." That agent asks the user and calls allow_site; the question stays open for 15 minutes, for any agent on this browser profile.`;
 
 function handToAgent(p: Profile, needs: Needs): ToolResult {
-  pending.set(needs.site, { profile: p.id, until: Date.now() + PENDING_MS });
-  const where = needs.done ? ` The action already happened and the tab is on ${needs.url}; read the page once it is allowed.` : " Then repeat your call.";
+  const then = needs.done ? ` The action already happened and the tab is on ${needs.url}; read the page once it is allowed.` : " Then repeat your call.";
   return errorResult(
-    `Harbor needs the user's permission for ${needs.site} in the ${browserOf(p)} profile "${p.name}". Ask the user now in your harness (a question card if you have one): allow until the browser closes, always allow, or reject. Pass their answer to allow_site with site "${needs.site}" and decision session, always or reject; never decide for them.${where}`,
+    `Harbor needs the user's permission for ${needs.site} in ${where(p)}. Ask the user now in your harness with a question card: allow until the browser closes, always allow, or reject. Pass their answer to allow_site with site "${needs.site}" and decision session, always or reject; never decide for them.${then} ${SUBAGENT(p, [needs.site])} If the task needs more sites, list them all with request_sites so the user answers once.`,
   );
-}
-
-async function allowSite(site: string, decision: "session" | "always" | "reject"): Promise<ToolResult> {
-  const offer = pending.get(site);
-  if (!offer || offer.until < Date.now())
-    return errorResult(`Harbor didn't ask about ${site}, or the question expired. Call the tool that needs the site again; Harbor will say when it needs the user's answer.`);
-  const all = await listProfiles();
-  const p = all.find((x) => x.id === offer.profile && x.open);
-  if (!p) return errorResult("The browser profile Harbor asked about isn't open anymore.");
-  pending.delete(site);
-  const granted = await relay(p, "_grant", { site, decision });
-  if (!granted.ok) return asResult(granted);
-  if (decision === "reject") return text(`Recorded: the user rejected ${site} for this session. Don't ask again and don't look for another way to reach it.`);
-  return text(`Allowed ${site} ${decision === "always" ? "from now on" : "until the browser closes"}. Repeat the call that needed it.`);
 }
 
 async function onNeeds(p: Profile, name: string, args: Record<string, unknown>, first: Reply): Promise<ToolResult> {
   const needs: Needs = { site: String(first.needs!.site), url: String(first.needs!.url ?? ""), done: !!first.needs!.done };
-  const decision = await decide(p, needs);
-  if (typeof decision === "object") return errorResult(decision.error);
-  if (decision === "none") return errorResult(`The user didn't answer the question about ${needs.site}.`);
-  if (decision === "harness") return handToAgent(p, needs);
+  const answer = await elicit(`Harbor: the agent wants to use ${needs.site} in ${where(p)}.`, [needs.site]);
+  if (answer === "none") return errorResult(`The user didn't answer the question about ${needs.site}.`);
+  if (answer === "harness") return handToAgent(p, needs);
+  const decision = answer[needs.site];
   const granted = await relay(p, "_grant", { site: needs.site, decision });
   if (!granted.ok) return asResult(granted);
   if (decision === "reject") return errorResult(`The user rejected ${needs.site} for this session. Don't ask again and don't look for another way to reach it.`);
@@ -193,11 +178,51 @@ async function onNeeds(p: Profile, name: string, args: Record<string, unknown>, 
   return asResult(await relay(p, name, args, replyTimeout(name, args))); // once: a second question would be a new site, for the next call
 }
 
+type SiteState = { site: string; url: string; state: "allowed" | "blocked" | "denied" | "ask" };
+
+async function requestSites(sites: string[], reason?: string): Promise<ToolResult> {
+  const p = await currentProfile();
+  const r = await relay(p, "_request", { sites });
+  if (!r.ok) return asResult(r);
+  const all: SiteState[] = Array.isArray(r.result?.sites) ? r.result.sites : [];
+  const of = (state: SiteState["state"]) => all.filter((s) => s.state === state).map((s) => s.site);
+  const known = [
+    of("allowed").length ? `Already allowed: ${of("allowed").join(", ")}.` : "",
+    of("blocked").length ? `Blocked by the user, never reachable: ${of("blocked").join(", ")}. Don't look for another way to reach them.` : "",
+    of("denied").length ? `Rejected by the user for this session: ${of("denied").join(", ")}. Don't ask again.` : "",
+  ].filter(Boolean);
+  const ask = of("ask");
+  if (!ask.length) return text(known.join("\n") || "Nothing to ask.");
+  const why = reason ? ` (${reason.trim()})` : "";
+  const answer = await elicit(`Harbor: the agent wants to use ${ask.length > 1 ? "these sites" : ask[0]} in ${where(p)}${why}.`, ask);
+  if (answer === "none") return errorResult(`The user didn't answer the question about ${ask.join(", ")}.`);
+  if (answer !== "harness") {
+    const res = grantedText(await grantAll(p, answer), "Go on with the task.");
+    return known.length ? text([...(res.content as any[]).map((c) => c.text), ...known].join("\n")) : res;
+  }
+  const listed = all.filter((s) => s.state === "ask").map((s) => `- ${s.site} (${s.url})`).join("\n");
+  const how =
+    ask.length > 1
+      ? `Ask the user now in your harness with one question card: a checklist (multi-select) of these sites${why}, and a second question: allow until the browser closes, or always. Then call allow_site with the checked sites in "sites" and decision session or always, and once more with the unchecked sites and decision reject.`
+      : `Ask the user now in your harness with a question card${why}: allow until the browser closes, always allow, or reject. Then call allow_site with site "${ask[0]}" and their decision.`;
+  return text(
+    [`These sites need the user's answer in ${where(p)}:`, listed, `${how} Never decide for them.`, SUBAGENT(p, ask), ...known].join("\n"),
+  );
+}
+
+async function allowSite(args: Record<string, unknown>): Promise<ToolResult> {
+  const sites = (Array.isArray(args.sites) ? args.sites : [args.site]).map((s) => String(s).trim().toLowerCase());
+  const decision = args.decision as Choice;
+  const p = await currentProfile();
+  return grantedText(await grantAll(p, Object.fromEntries(sites.map((s) => [s, decision]))), "Repeat the call that needed it.");
+}
+
 async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
   const bad = validate(name, args);
   if (bad) return errorResult(bad);
   if (name === "profile") return profileTool(args.name);
-  if (name === "allow_site") return allowSite(String(args.site), args.decision as "session" | "always" | "reject");
+  if (name === "allow_site") return allowSite(args);
+  if (name === "request_sites") return requestSites(args.sites as string[], args.reason as string | undefined);
   const p = await currentProfile();
   const reply = await relay(p, name, args, replyTimeout(name, args));
   if (reply.needs && !reply.ok) return onNeeds(p, name, args, reply);

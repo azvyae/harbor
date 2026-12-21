@@ -37,7 +37,7 @@ test("tools/call rejects unknown and internal tools and wraps thrown errors", as
   const { mcp } = make(async () => {
     throw new Error("boom");
   });
-  for (const name of ["rm_rf", "javascript", "_grant", "_ask"]) {
+  for (const name of ["rm_rf", "javascript", "_grant", "_request"]) {
     const unknown: any = await mcp.handle({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name } });
     expect(unknown.error.code).toBe(-32602);
   }

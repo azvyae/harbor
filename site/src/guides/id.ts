@@ -62,7 +62,7 @@ export const ID: readonly Guide[] = [
             {
                 h2: "Soal izin di Harbor",
                 p: [
-                    "Sebelum agent pakai situs yang belum pernah dikasih di profil Chrome itu, Harbor nanya lu di harness dengan tiga pilihan, yaitu izinin sampai browser ditutup, selalu izinin, atau tolak. Kalau harness-nya nggak bisa nampilin pertanyaan itu, jendela kecil Harbor di browser yang nanya.",
+                    "Sebelum agent pakai situs yang belum pernah dikasih di profil Chrome itu, Harbor nanya lu di harness dengan tiga pilihan, yaitu izinin sampai browser ditutup, selalu izinin, atau tolak. Kalau harness-nya nggak bisa nampilin pertanyaan itu, agent-nya sendiri yang nanya lu, dan kalau situsnya banyak, ditanyain sekaligus jadi satu checklist.",
                     'Klik dan ketikan dikirim sebagai mouse dan keyboard asli lewat debugger Chrome, jadi Chrome nampilin bar "started debugging this browser" selama agent kerja. Approval perintah terminal tetap diurus Claude Code sendiri.',
                 ],
             },

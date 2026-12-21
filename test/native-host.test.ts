@@ -260,20 +260,35 @@ async function client(env: Env, opts: { elicitation: boolean; answer?: (req: any
   };
 }
 
-/** An extension that has not been given example.com yet: the first call needs the user's answer. */
-function gated(done: boolean, ask: string = "none") {
+/**
+ * An extension that has not been given example.com yet: the first call needs the user's answer. Like the real one, it
+ * keeps the sites it handed out for a question and stores an answer only for those, once.
+ */
+function gated(done: boolean, known: Record<string, string> = {}) {
   let granted = false;
+  const pending = new Set<string>();
   return (msg: { name: string; args: any }): Reply | undefined => {
     if (msg.name === "_grant") {
-      granted = msg.args.decision !== "reject";
-      return { ok: true, result: { content: [] } };
+      if (!pending.delete(msg.args.site)) return { ok: false, error: `Harbor didn't ask about ${msg.args.site}, or the question expired.` };
+      if (msg.args.site === "example.com") granted = msg.args.decision !== "reject";
+      return { ok: true, result: { decision: msg.args.decision } };
     }
-    if (msg.name === "_ask") return { ok: true, result: { decision: ask } };
+    if (msg.name === "_request") {
+      const sites = msg.args.sites.map((s: string) => {
+        const site = s.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+        const state = known[site] ?? "ask";
+        if (state === "ask") pending.add(site);
+        return { site, url: `https://${site}/`, state };
+      });
+      return { ok: true, result: { sites } };
+    }
     if (granted) return undefined;
+    pending.add("example.com");
     return { ok: false, error: "Harbor needs the user's permission for example.com.", needs: { site: "example.com", url: "https://example.com/after", done } };
   };
 }
 const accept = (decision: string) => () => ({ action: "accept", content: { decision } });
+const grants = (calls: [string, any][]) => calls.map(([n, a]) => (n === "_grant" ? `_grant:${a.site}:${a.decision}` : n));
 
 test("allowed in the harness: the call is repeated once and succeeds", async () => {
   const { env } = sandbox();
@@ -316,62 +331,79 @@ test("rejected in the harness, or declined after a while: the call fails for goo
   await chrome.close();
 }, 20_000);
 
-test("without elicitation, or with a client that declines at once, the browser asks", async () => {
+test("without elicitation, or with a client that declines at once, the agent asks in its harness; nothing opens in the browser", async () => {
   const { env } = sandbox();
-  const chrome = await fakeChrome(env, "", { handler: gated(false, "session") });
+  const chrome = await fakeChrome(env, "", { handler: gated(false) });
   const plain = await client(env, { elicitation: false });
-  expect(textOf(await plain.call("navigate", { url: "https://example.com/" }))).toBe("did navigate");
+  const handed = await plain.call("navigate", { url: "https://example.com/" });
+  expect(handed.isError).toBe(true);
+  expect(textOf(handed)).toContain("Ask the user now in your harness");
+  expect(textOf(handed)).toContain('allow_site with site "example.com"');
+  expect(textOf(handed)).toContain("If you are a subagent");
   await plain.close();
-  expect(chrome.calls()).toEqual([
-    ["navigate", { url: "https://example.com/" }],
-    ["_ask", { site: "example.com", url: "https://example.com/after" }],
-    ["_grant", { site: "example.com", decision: "session" }],
-    ["navigate", { url: "https://example.com/" }],
-  ]);
+  expect(chrome.calls().map(([n]) => n)).toEqual(["navigate"]);
   await chrome.close();
 
   const again = sandbox();
-  const quiet = await fakeChrome(again.env, "", { handler: gated(false, "none") });
+  const quiet = await fakeChrome(again.env, "", { handler: gated(false) });
   const quick = await client(again.env, { elicitation: true, answer: () => ({ action: "cancel" }) });
-  const handed = await quick.call("tab_open", { url: "https://example.com/" });
-  expect(handed.isError).toBe(true);
-  expect(textOf(handed)).toContain('Ask the user now in your harness');
-  expect(textOf(handed)).toContain('allow_site with site "example.com"');
+  expect(textOf(await quick.call("tab_open", { url: "https://example.com/" }))).toContain("allow_site");
   expect(quick.asked.length).toBe(1);
-  expect(quiet.calls().map(([n]) => n)).toEqual(["tab_open", "_ask"]);
+  expect(quiet.calls().map(([n]) => n)).toEqual(["tab_open"]);
   await quick.close();
   await quiet.close();
 }, 20_000);
 
-test("the agent brings the user's answer from its harness with allow_site, only for a site Harbor asked about", async () => {
+test("allow_site brings the user's answer, only for a site Harbor asked about, once, from any agent on the profile", async () => {
   const { env } = sandbox();
-  const chrome = await fakeChrome(env, "", { handler: gated(false, "none") });
-  const c = await client(env, { elicitation: false });
-  const unasked = await c.call("allow_site", { site: "other.com", decision: "always" });
+  const chrome = await fakeChrome(env, "", { handler: gated(false) });
+  const child = await client(env, { elicitation: false });
+  const unasked = await child.call("allow_site", { site: "other.com", decision: "always" });
   expect(unasked.isError).toBe(true);
   expect(textOf(unasked)).toContain("didn't ask about other.com");
-  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toContain("needs the user's permission for example.com");
-  expect(textOf(await c.call("allow_site", { site: "example.com", decision: "session" }))).toBe("Allowed example.com until the browser closes. Repeat the call that needed it.");
-  expect((await c.call("allow_site", { site: "example.com", decision: "session" })).isError).toBe(true); // used once
-  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toBe("did tab_open");
-  expect(chrome.calls().map(([n, a]) => (n === "_grant" ? `_grant:${a.decision}` : n))).toEqual(["tab_open", "_ask", "_grant:session", "tab_open"]);
+  expect(textOf(await child.call("tab_open", { url: "https://example.com/" }))).toContain("needs the user's permission for example.com");
+  // The subagent reports it; the agent that started it, in its own MCP server, brings the answer.
+  const parent = await client(env, { elicitation: false });
+  expect(textOf(await parent.call("allow_site", { site: "example.com", decision: "session" }))).toBe(
+    "Allowed example.com until the browser closes.\nRepeat the call that needed it.",
+  );
+  expect((await parent.call("allow_site", { site: "example.com", decision: "session" })).isError).toBe(true); // used once
+  expect(textOf(await child.call("tab_open", { url: "https://example.com/" }))).toBe("did tab_open");
+  expect(grants(chrome.calls())).toEqual(["_grant:other.com:always", "tab_open", "_grant:example.com:session", "_grant:example.com:session", "tab_open"]);
+  await child.close();
+  await parent.close();
+  await chrome.close();
+}, 20_000);
+
+test("request_sites: one checklist in the harness, then allow_site for the checked and the unchecked sites", async () => {
+  const { env } = sandbox();
+  const chrome = await fakeChrome(env, "", { handler: gated(false, { "known.com": "allowed", "bank.com": "blocked" }) });
+  const c = await client(env, { elicitation: false });
+  const asked = textOf(await c.call("request_sites", { sites: ["https://a.com/x", "b.com", "c.com", "known.com", "bank.com"], reason: "compare prices" }));
+  expect(asked).toContain("- a.com (https://a.com/)");
+  expect(asked).toContain("checklist (multi-select)");
+  expect(asked).toContain("(compare prices)");
+  expect(asked).toContain("If you are a subagent");
+  expect(asked).toContain("Already allowed: known.com.");
+  expect(asked).toContain("Blocked by the user, never reachable: bank.com.");
+  expect(textOf(await c.call("allow_site", { sites: ["a.com", "b.com"], decision: "always" }))).toBe("Allowed a.com, b.com from now on.\nRepeat the call that needed it.");
+  expect(textOf(await c.call("allow_site", { sites: ["c.com"], decision: "reject" }))).toContain("The user rejected c.com for this session.");
+  expect(grants(chrome.calls())).toEqual(["_request", "_grant:a.com:always", "_grant:b.com:always", "_grant:c.com:reject"]);
   await c.close();
   await chrome.close();
 }, 20_000);
 
-test("an answer in the browser window after the hand-off still counts", async () => {
-  const { env } = sandbox({ HARBOR_ASK_WAIT_MS: "50" });
-  let answer: (d: string) => void = () => {};
-  const late = new Promise<string>((r) => (answer = r));
-  const base = gated(false);
-  const chrome = await fakeChrome(env, "", {
-    handler: (msg) => (msg.name === "_ask" ? late.then((decision) => ({ ok: true, result: { decision } })) : base(msg)),
-  });
-  const c = await client(env, { elicitation: false });
-  expect(textOf(await c.call("tab_open", { url: "https://example.com/" }))).toContain("allow_site");
-  answer("always");
-  await Bun.sleep(300);
-  expect(chrome.calls().map(([n, a]) => (n === "_grant" ? `_grant:${a.decision}` : n))).toEqual(["tab_open", "_ask", "_grant:always"]);
+test("request_sites asks in the harness with one field per site when it can", async () => {
+  const { env } = sandbox();
+  const chrome = await fakeChrome(env, "", { handler: gated(false) });
+  const c = await client(env, { elicitation: true, answer: () => ({ action: "accept", content: { site1: "session", site2: "reject" } }) });
+  const out = textOf(await c.call("request_sites", { sites: ["a.com", "b.com"] }));
+  expect(c.asked[0].params.message).toBe('Harbor: the agent wants to use these sites in the Chrome profile "Chrome".');
+  expect(c.asked[0].params.requestedSchema.properties.site1.title).toBe("a.com");
+  expect(c.asked[0].params.requestedSchema.required).toEqual(["site1", "site2"]);
+  expect(out).toContain("Allowed a.com until the browser closes.");
+  expect(out).toContain("The user rejected b.com for this session.");
+  expect(grants(chrome.calls())).toEqual(["_request", "_grant:a.com:session", "_grant:b.com:reject"]);
   await c.close();
   await chrome.close();
 }, 20_000);

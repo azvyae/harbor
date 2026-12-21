@@ -408,8 +408,8 @@
         "en": "Blocked sites are still a list you write yourself, such as your bank and mail. Harbor never asks about them, and agents never reach them."
     },
     "allow.window": {
-        "id": "Kalau harness lu nggak bisa nampilin pertanyaan, jendela kecil Harbor kebuka di browser dengan tiga pilihan yang sama.",
-        "en": "If your harness can't show the question, a small Harbor window opens in the browser with the same three choices."
+        "id": "Kalau harness lu nggak bisa nampilin pertanyaan, agent-nya yang nanya lu langsung dengan tiga pilihan yang sama. Situs yang banyak ditanyain sekaligus, tinggal centang.",
+        "en": "If your harness can't show the question, the agent asks you itself with the same three choices. Several sites come as one checklist."
     },
     "commands.title": {
         "id": "Dua puluh perintah tetap, plus satu yang lu nyalain sendiri",
@@ -764,8 +764,8 @@
         "en": "Do I have to list every site first?"
     },
     "faq.9.a": {
-        "id": "Nggak. Pertama kali agent mau pakai sebuah situs di profil browser itu, Harbor nanya ke lu di harness, atau lewat jendela kecil kalau harness-nya nggak bisa nanya. Yang lu tulis sendiri cuma daftar situs yang diblokir, dan situs itu nggak pernah ditanyain.",
-        "en": "No. The first time an agent wants a site in a browser profile, Harbor asks you in the harness, or in a small window when the harness can't ask. The only list you write is the blocked sites, and Harbor never asks about those."
+        "id": "Nggak. Pertama kali agent mau pakai sebuah situs di profil browser itu, Harbor nanya ke lu di harness, langsung atau lewat agent-nya. Yang lu tulis sendiri cuma daftar situs yang diblokir, dan situs itu nggak pernah ditanyain.",
+        "en": "No. The first time an agent wants a site in a browser profile, Harbor asks you in the harness, itself or through the agent. The only list you write is the blocked sites, and Harbor never asks about those."
     },
     "guides.title": {
         "id": "Baca lebih lanjut",

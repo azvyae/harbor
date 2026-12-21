@@ -5,7 +5,7 @@ Harbor 0.8 is a protocol that lets a coding agent in any MCP harness (T3 Code, C
 ```mermaid
 flowchart LR
   AG[Agent in a harness] -- "MCP stdio" --> MS[host/src/mcp-server.ts]
-  MS -- "elicitation: may I use this site?" --> AG
+  MS -- "elicitation, or a question the agent asks in its harness" --> AG
   MS -- "unix socket, one per browser profile" --> NH[host/src/native-host.ts]
   NH -- "native messaging<br/>(the browser starts and stops it)" --> BG[extension/background.js]
   BG -- "fixed commands, isolated world" --> TAB[Tabs in the Agent group]
@@ -13,9 +13,9 @@ flowchart LR
 
 ## Principles
 
-1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 22 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
+1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 23 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
 2. **Checked twice.** `validate(name, args)` runs in the MCP server before a call leaves, and again in the extension when it arrives, because another local program could write to the socket.
-3. **One site at a time.** Before an agent touches a site it has not been given in this profile, the user is asked, in the harness: allow until the browser closes, always allow, or reject.
+3. **Asked in the harness, never in a popup.** Before an agent touches a site it has not been given in this profile, the user is asked in the harness: allow until the browser closes, always allow, or reject. An agent can list every site a task needs up front (`request_sites`), so the user answers once with a checklist. Since 0.8.4 nothing opens in the browser to ask.
 4. **The Agent tab group stays the boundary.** Agents only see tabs in the "Agent" group. Blocked sites are never asked about and never reachable.
 5. **Nothing in the background.** The browser starts the native host and stops it. No server, no analytics.
 
@@ -28,10 +28,9 @@ flowchart LR
 | `extension/shared.js` | `api`, `isFirefox`, `BROWSER`, settings helpers; re-exports `isBlocked` |
 | `extension/background.js` | Native port, the gate, the tools |
 | `extension/popup.html`, `popup.js` | Toolbar menu |
-| `extension/ask.html`, `ask.js` | The question window, used when the harness cannot ask |
 | `host/src/tools.ts` | Re-exports `TOOLS`, `INSTRUCTIONS` from `protocol.js`; `SERVER_INFO`, `TOOL_NAMES` |
 | `host/src/mcp.ts` | JSON-RPC: requests from the client, and requests to the client (elicitation) |
-| `host/src/mcp-server.ts` | Profile choice, validation, the permission question, relays calls |
+| `host/src/mcp-server.ts` | Profile choice, validation, the permission question (elicitation or hand-off to the agent), relays calls |
 | `host/src/native-host.ts` | Relay between the socket and the browser. No harness code |
 | `host/src/profiles.ts` | Chrome-family and Firefox profiles |
 
@@ -55,7 +54,8 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | Tool | Arguments | Does |
 | --- | --- | --- |
 | `profile` | `name?` | Lists the browser profiles that run Harbor, or switches to one; a closed profile is opened. Answered by the MCP server itself |
-| `allow_site` | `site`, `decision` | The user's answer, brought from the harness, about a site Harbor handed to the agent (step 3 above). Answered by the MCP server itself |
+| `request_sites` | `sites` (1 to 20 addresses or host names), `reason?` | Asks about every site a task needs at once; see [Sites listed up front](#sites-listed-up-front) |
+| `allow_site` | `site` or `sites` (1 to 20), `decision` | The user's answer, brought from the harness, about sites Harbor handed out for a question in this profile in the last 15 minutes. Each site once |
 | `reload_extension` | | Reloads the extension from disk (`runtime.reload()`), after answering. Sites allowed until the browser closes are forgotten |
 | `tabs_list` | | Tabs in the Agent group. A tab on a site that is not yet allowed shows only its id and site |
 | `tab_open` | `url` | New tab in the Agent group |
@@ -86,7 +86,7 @@ Reply timeouts: the MCP server waits 90 s for the browser's answer to a call. `e
 
 **Harness ↔ MCP server:** MCP over stdio (newline-delimited JSON-RPC). The server answers `initialize`, `ping`, `tools/list`, `tools/call`. It remembers whether the client's `initialize` listed `capabilities.elicitation`. It sends `elicitation/create` requests with ids of the form `harbor-<n>` and matches the client's response by id.
 
-**MCP server ↔ native host:** newline-delimited JSON on the profile's unix socket. Request `{ id, name, args }`, reply `{ id, ok, result?, error?, needs? }`. Two internal names are not MCP tools and can never be called by a client (`tools/call` refuses names outside `TOOLS`): `_grant` with `{ site, decision }` and `_ask` with `{ site, url }`.
+**MCP server ↔ native host:** newline-delimited JSON on the profile's unix socket. Request `{ id, name, args }`, reply `{ id, ok, result?, error?, needs? }`. Two internal names are not MCP tools and can never be called by a client (`tools/call` refuses names outside `TOOLS`): `_grant` with `{ site, decision }` and `_request` with `{ sites }`. (`_ask`, the browser question window, is gone since 0.8.4.)
 
 **Native host ↔ extension:** native messaging.
 
@@ -117,13 +117,24 @@ Where it is checked:
 
 Answers: `blocked` → the error "The user blocked this site for agents. Don't look for another way to reach it."; `denied` → the error "The user rejected <site> for this session. Don't ask again and don't look for another way to reach it."; `ask` → `{ ok: false, needs: { site, url, done }, error }`, with `done: true` when the action already happened.
 
+The extension remembers every site it answered `ask` for in `storage.session.pendingSites` (site → when the offer ends, 15 minutes later). `_grant` stores a decision only for a pending site, and uses the offer up. The offer lives in the extension, not in the MCP server, so the answer may come from any agent on the same browser profile: a subagent hits the site, and the agent that started it, through its own MCP server process, brings the user's answer.
+
 The MCP server, on `needs`:
 
-1. If the client supports elicitation, it sends `elicitation/create` with the message `Harbor: the agent wants to use <site> in the <Chrome|Firefox> profile "<name>".` and one required field `decision`, an enum of `session`, `always`, `reject` with the titles "Allow until the browser closes", "Always allow", "Reject". It waits up to 120 s.
-2. If the client does not support elicitation, the request fails, or it is declined or cancelled within 1.5 s (a client with no one to ask), the server calls `_ask`, and the extension opens `ask.html` in a small window with the same three choices. The call waits up to 20 s (`HARBOR_ASK_WAIT_MS`) for it.
-3. With no answer in the window by then (or the window closed), the question goes to the agent: the tool fails with a sentence telling it to ask the user in its harness and pass their answer to `allow_site` with the site and `session`, `always` or `reject`. The server remembers the site for 15 minutes and for the one profile; `allow_site` refuses any other site, and works once. The window stays open meanwhile; an answer there is still granted if `allow_site` has not been used yet. Since 0.8.3.
-4. A decline or cancel after 1.5 s counts as `reject`.
-5. The server sends `_grant` with the decision. For `session` or `always`: when `done` was false it repeats the original call once; when `done` was true it answers "Access to <site> granted. The tab is on <url>. Read the page to go on." For `reject`: the tool fails with the `denied` sentence.
+1. If the client supports elicitation, it sends `elicitation/create` with the message `Harbor: the agent wants to use <site> in the <Chrome|Firefox> profile "<name>".` and one required field `decision`, an enum of `session`, `always`, `reject` with the titles "Allow until the browser closes", "Always allow", "Reject". It waits up to 120 s. An answer goes to `_grant`; a decline or cancel after 1.5 s counts as `reject`; no answer in 120 s fails the call.
+2. If the client does not support elicitation, the request fails, or it is declined or cancelled within 1.5 s (a client with no one to ask, such as a harness that runs Claude Code or Codex without showing MCP questions), the question goes to the agent at once: the tool fails with a sentence telling it to ask the user in its harness with a question card and pass their answer to `allow_site`, and, if it is a subagent that can't ask, to stop and report the site to the agent that started it.
+3. After `_grant` with `session` or `always`: when `done` was false the server repeats the original call once; when `done` was true it answers "Access to <site> granted. The tab is on <url>. Read the page to go on." For `reject`: the tool fails with the `denied` sentence.
+
+### Sites listed up front
+
+`request_sites` takes up to 20 addresses or host names (`https://mail.google.com/`, `reddit.com`; a name without a scheme is read as `https://<name>/`). The extension (`_request`) reduces each to its site, drops repeats, and answers `{ sites: [{ site, url, state }] }` with `state` one of `allowed`, `blocked`, `denied`, `ask`; the `ask` ones become pending. Then:
+
+- With elicitation, the server sends one form with a field per site (`site1`, `site2`… titled with the site, the same three choices; a single site uses `decision`), and stores the answers.
+- Without it, the tool answers with the list and tells the agent to ask the user with one question card: a multi-select checklist of the sites, and a second question, until the browser closes or always. The agent then calls `allow_site` with the checked sites and `session` or `always`, and once more with the unchecked ones and `reject`. A subagent that can't ask reports the list to the agent that started it.
+
+Sites already allowed, blocked or rejected are reported and never asked about. This is also how an agent that starts subagents learns which sites they will open: it asks them, or calls `request_sites` itself with the list, before they start.
+
+Trust: `allow_site` and the hand-off rely on the agent passing the user's own answer, as in 0.8.3. A harness that asks before each MCP tool call can make `allow_site` need the user's approval too.
 
 A tab the user hands over from the toolbar menu gets its site allowed for the session.
 
