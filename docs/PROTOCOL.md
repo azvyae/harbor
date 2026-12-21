@@ -58,7 +58,7 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | `allow_site` | `site` or `sites` (1 to 20), `decision` | The user's answer, brought from the harness, about sites Harbor handed out for a question in this profile in the last 15 minutes. Each site once |
 | `reload_extension` | | Reloads the extension from disk (`runtime.reload()`), after answering. Sites allowed until the browser closes are forgotten |
 | `tabs_list` | | Tabs in the Agent group. A tab on a site that is not yet allowed shows only its id and site |
-| `tab_open` | `url` | New tab in the Agent group |
+| `tab_open` | `url` | New tab in the Agent group, in Harbor's own window that opens behind the user's (since 0.8.5) |
 | `tab_close` | `tabId` | |
 | `navigate` | `url` (or `back`, `forward`), `tabId?` | |
 | `read_page` | `tabId?`, `filter?` (`interactive`, `all`), `maxChars?` | Outline with refs, across frames |

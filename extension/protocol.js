@@ -83,7 +83,7 @@ export const TOOLS = [
   {
     name: "tab_open",
     description:
-      "Open a new tab in the Agent tab group and make it your current tab. If the site is new to this profile, the user may be asked to allow it first; a rejection is final.",
+      "Open a new tab in the Agent tab group and make it your current tab. It opens in Harbor's own window behind the user's, so the user keeps their tab. If the site is new to this profile, the user may be asked to allow it first; a rejection is final.",
     inputSchema: obj({ url: { ...url, description: "Full address, such as https://example.com." } }, ["url"]),
   },
   {
@@ -188,7 +188,7 @@ export const TOOLS = [
   },
   {
     name: "screenshot",
-    description: "Take a JPEG screenshot of the visible part of a tab (brings the tab to the front of its window).",
+    description: "Take a JPEG screenshot of the visible part of a tab. In Chrome a tab behind another one is captured without bringing it to the front; in Firefox it is brought to the front of its window.",
     inputSchema: obj({ tabId }),
   },
   {
