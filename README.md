@@ -21,7 +21,7 @@ The full list, with arguments and limits, is in [docs/PROTOCOL.md](docs/PROTOCOL
 
 ## The permission question
 
-The first time an agent wants a site in a browser profile, Harbor asks you. The question shows up in your harness (through MCP elicitation). If your harness can't ask, a small window opens in the browser instead. You pick one of three answers:
+The first time an agent wants a site in a browser profile, Harbor asks you, always in your harness and never in a popup. If the harness can show MCP questions (elicitation), the question shows up there. Otherwise the agent asks you itself, with a question card, and passes your answer to `allow_site`. A subagent that can't ask hands the question to the agent that started it, which asks you. When a task needs several sites, the agent lists them with `request_sites` and you tick the ones to allow in one checklist. You pick one of three answers:
 
 - **Allow until the browser closes**
 - **Always allow**
@@ -131,6 +131,12 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - New command `evaluate`, off until you turn on **Let agents run scripts** in the toolbar menu. See [Running scripts](#running-scripts).
 - `run` does up to 100 steps (was 20).
 - `read_page`, `get_text` and `find` no longer wait for frames that never finish loading: a frame that doesn't answer within 4 s is left out.
+
+## What changed in 0.8.4
+
+- No more question window in the browser. Harbor always asks in your harness: through MCP elicitation when the harness supports it, otherwise the agent asks you with a question card right away (no 20 s wait).
+- New command `request_sites`: the agent lists every site a task needs and you answer once, as a checklist, until the browser closes or always. `allow_site` takes several sites.
+- Subagents: Harbor keeps its question in the extension for 15 minutes, so a subagent can report the sites to the agent that started it, and that agent brings your answer from its own session.
 
 ## What changed in 0.8.3
 

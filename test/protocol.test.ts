@@ -1,16 +1,17 @@
 import { expect, test } from "bun:test";
 import { INSTRUCTIONS, parseKey, PROTOCOL, RUN_STEPS, replyTimeout, TOOLS, validate } from "../extension/protocol.js";
 
-test("the command set is fixed: 23 tools, evaluate but no javascript, internal names hidden", () => {
+test("the command set is fixed: 24 tools, evaluate but no javascript, internal names hidden", () => {
   expect(PROTOCOL).toBe(1);
   const names = TOOLS.map((t) => t.name);
-  expect(names.length).toBe(23);
+  expect(names.length).toBe(24);
+  expect(names).toContain("request_sites");
   expect(names).toContain("allow_site");
   expect(names).toContain("reload_extension");
   expect(names).toContain("evaluate");
   expect(names).not.toContain("javascript");
   expect(names).not.toContain("_grant");
-  expect(names).not.toContain("_ask");
+  expect(names).not.toContain("_request");
   for (const t of TOOLS) {
     expect(t.inputSchema.type).toBe("object");
     expect(t.description.length).toBeGreaterThan(10);
@@ -45,7 +46,10 @@ test("good calls pass", () => {
     ["dialog", { accept: true, text: "yes" }],
     ["run", { tabId: 1, steps: [{ do: "click", ref: "r3" }, { do: "type", text: "x" }, { do: "press_key", key: "Enter" }, { do: "wait", ms: 100 }] }],
     ["_grant", { site: "example.com", decision: "always" }],
-    ["_ask", { site: "example.com", url: "https://example.com/a" }],
+    ["_request", { sites: ["https://example.com/a"] }],
+    ["request_sites", { sites: ["a.com", "https://b.com/x"], reason: "compare prices" }],
+    ["allow_site", { site: "a.com", decision: "session" }],
+    ["allow_site", { sites: ["a.com", "b.com"], decision: "reject" }],
   ];
   for (const [name, args] of good) expect([name, validate(name, args)]).toEqual([name, null]);
 });
@@ -77,7 +81,12 @@ test("bad calls get one sentence", () => {
   expect(validate("dialog", { accept: "yes" })).toContain("true or false");
   expect(validate("find", { query: "" })).toContain("can't be empty");
   expect(validate("_grant", { site: "a.com", decision: "maybe" })).toContain("one of session, always, reject");
-  expect(validate("_ask", { site: "a.com" })).toBe('_ask needs "url".');
+  expect(validate("_ask", { site: "a.com" })).toContain("no tool");
+  expect(validate("allow_site", { decision: "always" })).toBe("allow_site needs site or sites, not both.");
+  expect(validate("allow_site", { site: "a.com", sites: ["b.com"], decision: "always" })).toBe("allow_site needs site or sites, not both.");
+  expect(validate("allow_site", { sites: ["a.com", 3], decision: "always" })).toContain("item 2");
+  expect(validate("request_sites", { sites: [] })).toContain("1 to 20 items");
+  expect(validate("request_sites", { sites: [" "] })).toContain("item 1");
 });
 
 test("press_key keys must parse", () => {

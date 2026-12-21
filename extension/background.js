@@ -56,7 +56,7 @@ async function onToolCall(p, msg) {
   let reply;
   try {
     if (name === "_grant") reply = await grantCall(args);
-    else if (name === "_ask") reply = await askCall(args);
+    else if (name === "_request") reply = await requestCall(args);
     else if (name === "reload_extension") {
       // Answer first, then reload: the port closes with this script and the alarm connects the new one.
       reply = { ok: true, result: { content: [{ type: "text", text: `Reloading Harbor ${api.runtime.getManifest().version} from disk. Wait a few seconds before the next call.` }] } };
@@ -65,6 +65,7 @@ async function onToolCall(p, msg) {
     }
     else {
       reply = await callTool(name, args);
+      if (reply.needs) await addPending([reply.needs.site]);
       logTool(name, args, reply);
     }
   } catch (e) {
@@ -167,67 +168,60 @@ async function grant(site, decision) {
 
 const validSite = (site) => typeof site === "string" && site.length > 0 && site.length <= 253 && siteOf(`http://${site}/`) === site;
 
+// Sites Harbor handed to an agent to ask the user about, with when the offer ends. Kept here, not in the MCP server,
+// so the answer may come from any agent on this profile: a subagent hits the site, the agent that started it brings
+// the user's answer. Since 0.8.4 nothing opens in the browser to ask: the question is always in the harness.
+const PENDING_MS = 15 * 60_000;
+
+async function addPending(sites) {
+  await serial(async () => {
+    const { pendingSites = {} } = await api.storage.session.get("pendingSites");
+    const now = Date.now();
+    const next = Object.fromEntries(Object.entries(pendingSites).filter(([, until]) => until > now));
+    for (const site of sites) next[site] = now + PENDING_MS;
+    await api.storage.session.set({ pendingSites: next });
+  });
+}
+
+/** True once for a site Harbor asked about within the last 15 minutes; the offer is used up. */
+function takePending(site) {
+  return serial(async () => {
+    const { pendingSites = {} } = await api.storage.session.get("pendingSites");
+    const ok = pendingSites[site] > Date.now();
+    delete pendingSites[site];
+    await api.storage.session.set({ pendingSites });
+    return ok;
+  });
+}
+
 async function grantCall(a) {
-  if (!validSite(a?.site)) return { ok: false, error: "_grant needs a site such as example.com." };
+  if (!validSite(a?.site)) return { ok: false, error: `${JSON.stringify(String(a?.site ?? ""))} isn't a site such as example.com. Use the site exactly as Harbor named it.` };
   if (!DECISIONS.has(a.decision)) return { ok: false, error: "decision must be session, always or reject." };
+  if (!(await takePending(a.site)))
+    return { ok: false, error: `Harbor didn't ask about ${a.site}, or the question expired. Call request_sites with it, or the tool that needs it; Harbor says when it needs the user's answer.` };
   await grant(a.site, a.decision);
   return { ok: true, result: { decision: a.decision } };
 }
 
-// The question window, for harnesses that can't ask (ask.html). Two asks for one site share one window.
-const asking = new Map(); // site -> Promise<decision>
-const answers = new Map(); // ask id -> finish(decision)
-
-async function askCall(a) {
-  if (!validSite(a?.site)) return { ok: false, error: "_ask needs a site such as example.com." };
-  let pending = asking.get(a.site);
-  if (!pending) {
-    pending = askUser(a.site, String(a.url ?? "").slice(0, 2048)).finally(() => asking.delete(a.site));
-    asking.set(a.site, pending);
+/** request_sites: what each address's site needs. Sites that need the user's answer become pending. */
+async function requestCall(a) {
+  const list = Array.isArray(a?.sites) ? a.sites.slice(0, 20) : [];
+  const known = await lists();
+  const seen = new Map();
+  for (const entry of list) {
+    const raw = String(entry).trim();
+    const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}/`;
+    const site = siteOf(url);
+    if (!site) return { ok: false, error: `${JSON.stringify(raw.slice(0, 80))} isn't a web address or site such as example.com.` };
+    if (!seen.has(site)) seen.set(site, { site, url, state: access(url, known) });
   }
-  return { ok: true, result: { decision: await pending } };
-}
-
-async function askUser(site, url) {
-  const id = crypto.randomUUID();
-  const { profile = "" } = await api.storage.session.get("profile");
-  await serial(async () => {
-    const { asks = {} } = await api.storage.session.get("asks");
-    await api.storage.session.set({ asks: { ...asks, [id]: { site, url, profile } } });
-  });
-  let win = null;
-  let finish;
-  const answered = new Promise((resolve) => {
-    let over = false;
-    const onRemoved = (windowId) => windowId === win?.id && finish("none");
-    const timer = setTimeout(() => {
-      if (win) api.windows.remove(win.id).catch(() => {});
-      finish("none");
-    }, 120_000);
-    finish = (decision) => {
-      if (over) return;
-      over = true;
-      clearTimeout(timer);
-      answers.delete(id);
-      api.windows.onRemoved.removeListener(onRemoved);
-      resolve(decision);
-    };
-    answers.set(id, finish);
-    api.windows.onRemoved.addListener(onRemoved);
-  });
-  try {
-    win = await api.windows.create({ url: api.runtime.getURL(`ask.html?id=${id}`), type: "popup", width: 440, height: 300, focused: true });
-  } catch {
-    finish("none");
+  const sites = [...seen.values()];
+  const asked = sites.filter((s) => s.state === "ask").map((s) => s.site);
+  if (asked.length) {
+    await addPending(asked);
+    logActivity({ name: "site", summary: `asked ${asked.join(", ")}`.slice(0, 80), ok: true });
   }
-  const decision = await answered;
-  await serial(async () => {
-    const { asks = {} } = await api.storage.session.get("asks");
-    delete asks[id];
-    await api.storage.session.set({ asks });
-  });
-  if (decision !== "none") await grant(site, decision);
-  return decision;
+  return { ok: true, result: { sites } };
 }
 
 // ---------- tab scope ----------
@@ -1223,13 +1217,6 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await api.tabs.ungroup([msg.tabId]);
         await releaseTab(msg.tabId);
         return { ok: true };
-      case "answer": {
-        const finish = answers.get(msg.id);
-        if (!finish) return { error: "This question has expired." };
-        if (!DECISIONS.has(msg.decision)) return { error: "Unknown answer." };
-        finish(msg.decision);
-        return { ok: true };
-      }
       case "forget-site":
         if (typeof msg.site !== "string" || !msg.site) return { error: "No site given." };
         await grant(msg.site, "forget");

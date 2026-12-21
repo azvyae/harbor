@@ -264,7 +264,7 @@ args = ["${SERVER}"]`,
                 p: ["Harbor starts from what an agent must not reach."],
                 list: [
                     'Agents see only tabs in the "Agent" group. Drag a tab out and the connection to it ends at once.',
-                    'Before an agent uses a site it hasn\'t been given in this browser profile, Harbor asks you in your harness, with "Allow until the browser closes", "Always allow" or "Reject". If the harness can\'t show the question, a small Harbor window in the browser asks.',
+                    'Before an agent uses a site it hasn\'t been given in this browser profile, Harbor asks you in your harness, with "Allow until the browser closes", "Always allow" or "Reject". If the harness can\'t show the question, the agent asks you itself, and several sites come as one checklist.',
                     "A rejection holds until the browser closes, and the agent is told not to look for another way in.",
                     "Sites on your block list are never asked about and cannot be seen or opened.",
                     'An agent has a fixed set of commands. The 20 regular ones never run code it wrote, and `evaluate`, which runs JavaScript in the page, is off unless you turn on "Let agents run scripts" in Harbor\'s toolbar menu. Keep it off while an agent handles accounts, money or registrations. Each command is checked in the MCP server and again in the extension.',
