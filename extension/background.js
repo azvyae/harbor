@@ -246,6 +246,37 @@ async function addToGroup(tab) {
   return groupId;
 }
 
+// Tabs the agent opens go to a window of their own that opens behind the user's, so the user's window keeps its tab and focus.
+async function agentWindowId() {
+  const { agentWindowId: id } = await api.storage.session.get("agentWindowId");
+  if (id !== undefined) {
+    const win = await api.windows.get(id).catch(() => null);
+    if (win && win.type === "normal") return id;
+  }
+  // Otherwise a window that already holds the Agent group, as long as the user isn't working in it.
+  for (const g of await api.tabGroups.query({ title: GROUP_TITLE })) {
+    const win = await api.windows.get(g.windowId).catch(() => null);
+    if (win && !win.focused) {
+      await api.storage.session.set({ agentWindowId: win.id });
+      return win.id;
+    }
+  }
+  return undefined;
+}
+
+async function openAgentTab(url) {
+  const id = await agentWindowId();
+  if (id !== undefined) return api.tabs.create({ url, active: true, windowId: id });
+  let win;
+  try {
+    win = await api.windows.create({ url, focused: false, type: "normal" });
+  } catch {
+    win = await api.windows.create({ url, type: "normal" }); // a browser that refuses focused: false
+  }
+  await api.storage.session.set({ agentWindowId: win.id });
+  return win.tabs?.[0] ?? (await api.tabs.query({ windowId: win.id }))[0];
+}
+
 async function setCurrent(tabId) {
   await api.storage.session.set({ currentTabId: tabId });
 }
@@ -975,8 +1006,7 @@ async function runTool(name, a, ctx) {
     case "tab_open": {
       const url = checkUrl(a.url);
       await gate(url, false);
-      const win = await api.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
-      const tab = await api.tabs.create({ url, active: true, ...(win ? { windowId: win.id } : {}) });
+      const tab = await openAgentTab(url);
       ctx.tabId = tab.id;
       await addToGroup(tab);
       await setCurrent(tab.id);
@@ -1109,6 +1139,17 @@ async function runTool(name, a, ctx) {
     }
     case "screenshot": {
       const tab = await useTab(ctx, a.tabId);
+      // A tab behind another one in its window: Chrome draws it through the debugger without bringing it to the front.
+      if (!tab.active && hasDebugger) {
+        const shot = await Promise.race([cdp(tab.id, "Page.captureScreenshot", { format: "jpeg", quality: 60 }).catch(() => null), sleep(4000).then(() => null)]);
+        if (shot?.data)
+          return {
+            content: [
+              { type: "image", mimeType: "image/jpeg", data: shot.data },
+              { type: "text", text: `${tab.title}\n${tab.url}` },
+            ],
+          };
+      }
       if (!tab.active) {
         await api.tabs.update(tab.id, { active: true });
         await sleep(300);

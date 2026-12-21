@@ -132,6 +132,11 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - `run` does up to 100 steps (was 20).
 - `read_page`, `get_text` and `find` no longer wait for frames that never finish loading: a frame that doesn't answer within 4 s is left out.
 
+## What changed in 0.8.5
+
+- Agents no longer take your tab. `tab_open` puts new tabs in a window of Harbor's own that opens behind yours, so the window you are working in keeps its tab and focus. Close that window and the next `tab_open` makes a new one.
+- `screenshot` in Chrome captures a tab that is behind another one through the debugger, without bringing it to the front. Firefox still brings it to the front of its window.
+
 ## What changed in 0.8.4
 
 - No more question window in the browser. Harbor always asks in your harness: through MCP elicitation when the harness supports it, otherwise the agent asks you with a question card right away (no 20 s wait).
