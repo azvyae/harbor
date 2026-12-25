@@ -11,7 +11,8 @@
  */
 import { rmSync, statSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
-import { type Browser, registerProfile, socketPath } from "./profiles";
+import { openBehind, repairBehind } from "./behind";
+import { type Browser, DATA, registerProfile, socketPath } from "./profiles";
 
 const pending = new Map<string, { client: Socket; id: unknown }>();
 let nextCall = 1;
@@ -42,6 +43,8 @@ process.stdin.on("end", shutdown); // the extension disconnected or the browser 
 
 function fromBrowser(msg: any) {
   if (msg.type === "hello") return listen(String(msg.marker ?? ""), String(msg.browser ?? ""));
+  // The extension is about to open a window that must not take the focus.
+  if (msg.type === "open-behind") return void openBehind(2000, DATA).then(() => toBrowser({ type: "open-behind" }));
   if (msg.type !== "result") return;
   const p = pending.get(msg.id);
   if (!p) return;
@@ -105,6 +108,7 @@ function listen(marker: string, hello: string) {
   server.listen(path, () => {
     inode = statSync(path).ino;
     toBrowser({ type: "ready", profile: profile.name });
+    repairBehind(DATA);
   });
 }
 

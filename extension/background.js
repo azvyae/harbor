@@ -32,6 +32,7 @@ function connectHost() {
   p.onMessage.addListener((msg) => {
     if (msg.type === "ready") setBrowserLink("connected", "", msg.profile);
     else if (msg.type === "tool") onToolCall(p, msg);
+    else if (msg.type === "open-behind") behindReady();
   });
   p.onDisconnect.addListener((gone) => {
     const reason = gone?.error?.message || api.runtime.lastError?.message || "Native host stopped";
@@ -76,13 +77,17 @@ async function onToolCall(p, msg) {
   } catch {}
 }
 
-/** Runs storage read-modify-writes one after another. */
-let queue = Promise.resolve();
-function serial(fn) {
-  const run = queue.then(fn);
-  queue = run.catch(() => {});
-  return run;
+/** Runs what it is given one after another. */
+function makeQueue() {
+  let queue = Promise.resolve();
+  return (fn) => {
+    const run = queue.then(fn);
+    queue = run.catch(() => {});
+    return run;
+  };
 }
+const serial = makeQueue(); // storage read-modify-writes
+const inFront = makeQueue(); // steps that need a certain tab in front of its window, of all agents together
 
 function logActivity(entry) {
   return serial(async () => {
@@ -246,36 +251,144 @@ async function addToGroup(tab) {
   return groupId;
 }
 
-// Tabs the agent opens go to a window of their own that opens behind the user's, so the user's window keeps its tab and focus.
-async function agentWindowId() {
-  const { agentWindowId: id } = await api.storage.session.get("agentWindowId");
-  if (id !== undefined) {
-    const win = await api.windows.get(id).catch(() => null);
-    if (win && win.type === "normal") return id;
+let behindReady = () => {};
+/** Has the native host make the desktop open the next window behind the others (host/src/behind.ts). An older host doesn't answer. */
+function openBehind() {
+  return new Promise((resolve) => {
+    behindReady = resolve;
+    setTimeout(resolve, 500);
+    try {
+      port?.postMessage({ type: "open-behind" });
+    } catch {}
+  });
+}
+
+// Some things agents do still bring the window they work in to the front: a link that opens a new tab, and a click in a
+// tab the user handed over that is in front of its window. If the user was in another window of this browser, that one
+// gets the focus back. The user may also switch to the agent's window on their own, and then must stay there.
+const returnTo = new Map(); // window an agent works in -> { to, raised, opened }: the user's window, and until when a raise and a new tab are the agent's doing
+let lastFocus = { id: undefined, at: 0 };
+
+/** Called before an agent does something in a window. raises: whether that itself brings the window to the front. */
+async function keepFocus(windowId, raises) {
+  const user = await api.windows.getLastFocused().catch(() => null);
+  if (!user?.focused || user.id === windowId) return void returnTo.delete(windowId);
+  const now = Date.now();
+  returnTo.set(windowId, { to: user.id, raised: raises ? now + 300 : (returnTo.get(windowId)?.raised ?? 0), opened: now + 5000 });
+}
+
+async function returnFocus(windowId) {
+  const { to } = returnTo.get(windowId);
+  returnTo.delete(windowId);
+  // The browser can take the window for focused before the desktop has moved the focus, so one try may come too early.
+  for (const end = Date.now() + 400; Date.now() < end; await sleep(10)) {
+    const win = await api.windows.get(windowId).catch(() => null);
+    if (win?.focused) await api.windows.update(to, { focused: true }).catch(() => {}); // closed meanwhile
   }
-  // Otherwise a window that already holds the Agent group, as long as the user isn't working in it.
-  for (const g of await api.tabGroups.query({ title: GROUP_TITLE })) {
-    const win = await api.windows.get(g.windowId).catch(() => null);
-    if (win && !win.focused) {
-      await api.storage.session.set({ agentWindowId: win.id });
-      return win.id;
-    }
+}
+
+api.windows.onFocusChanged.addListener((id) => {
+  if (id === api.windows.WINDOW_ID_NONE) return;
+  lastFocus = { id, at: Date.now() };
+  if (Date.now() < (returnTo.get(id)?.raised ?? 0)) returnFocus(id);
+});
+api.tabs.onCreated.addListener(async (tab) => {
+  if (tab.openerTabId === undefined) return;
+  const { windowId } = tab;
+  const entry = returnTo.get(windowId);
+  if (tab.active && entry && Date.now() < entry.opened) {
+    // The events of the new tab and of the focus come in either order, so nothing is awaited in between.
+    if (lastFocus.id !== windowId) entry.raised = Date.now() + 1000;
+    else if (Date.now() - lastFocus.at < 300) returnFocus(windowId);
+  }
+  // Chrome puts a tab opened from a page in the group of the tab in front, which may be the cover, so in none.
+  if (!(await isAgentWindow(windowId))) return;
+  const groups = await agentGroupIds();
+  const [opener, opened] = await Promise.all([tab.openerTabId, tab.id].map((id) => api.tabs.get(id).catch(() => null)));
+  if (opened && !groups.has(opened.groupId) && groups.has(opener?.groupId)) await addToGroup(opened).catch(() => {});
+});
+
+// Tabs the agent opens go to a window of their own that opens behind the user's, so the user's window keeps its tab and
+// focus. A window that isn't drawn (minimized, or on another workspace) is not used: pages stand still there and
+// screenshots hang. On Wayland the browser often can't tell, so a screenshot that hangs marks the window too.
+let undrawnWindowId;
+const isDrawn = (win) => win.state !== "minimized" && win.id !== undrawnWindowId;
+
+async function agentWindows() {
+  return (await api.storage.session.get("agentWindows")).agentWindows ?? [];
+}
+const isAgentWindow = async (windowId) => (await agentWindows()).includes(windowId);
+const addAgentWindow = async (windowId) => api.storage.session.set({ agentWindows: [windowId, ...(await agentWindows())].slice(0, 10) });
+
+async function agentWindowId() {
+  for (const id of await agentWindows()) {
+    const win = await api.windows.get(id).catch(() => null);
+    if (win && isDrawn(win)) return id;
+  }
+  // One the browser restored after a restart, as long as the user isn't in it.
+  for (const { windowId } of (await api.tabs.query({})).filter(isCover)) {
+    const win = await api.windows.get(windowId);
+    if (win.focused || !isDrawn(win) || (await isAgentWindow(windowId))) continue;
+    await addAgentWindow(windowId);
+    return windowId;
   }
   return undefined;
 }
 
 async function openAgentTab(url) {
   const id = await agentWindowId();
-  if (id !== undefined) return api.tabs.create({ url, active: true, windowId: id });
+  if (id !== undefined) {
+    // Created in front, the tab would bring the window to the front too when the user is in another window of this browser.
+    const tab = await api.tabs.create({ url, active: false, windowId: id });
+    return api.tabs.update(tab.id, { active: true });
+  }
+  await openBehind();
   let win;
   try {
     win = await api.windows.create({ url, focused: false, type: "normal" });
   } catch {
     win = await api.windows.create({ url, type: "normal" }); // a browser that refuses focused: false
   }
-  await api.storage.session.set({ agentWindowId: win.id });
+  await addAgentWindow(win.id);
   return win.tabs?.[0] ?? (await api.tabs.query({ windowId: win.id }))[0];
 }
+
+// Chrome focuses the window of a tab that is in front of it before a click lands there, so a user typing in another
+// window of the browser would lose the focus on every click of an agent. It doesn't for a tab behind another one. So
+// once an agent clicks, a page of Harbor's own stays in front of Harbor's window and agents work in the tabs behind
+// it; keepAwake and agent.js have those tabs run as if they were in front.
+const COVER = api.runtime.getURL("agent.html");
+const isCover = (tab) => (tab.url || tab.pendingUrl) === COVER;
+
+/** Puts the cover in front of a window of Harbor's own. True when it is there: not in the user's windows, nor while they are in this one. */
+const cover = (windowId) =>
+  inFront(async () => {
+    if (!(await isAgentWindow(windowId))) return false;
+    const groups = await agentGroupIds();
+    const tabs = await api.tabs.query({ windowId });
+    if (!tabs.every((t) => groups.has(t.groupId) || isCover(t))) return false; // the user put a tab of theirs in it
+    const front = tabs.find((t) => t.active);
+    if (!front) return false;
+    if (!isCover(front)) {
+      if ((await api.windows.get(windowId)).focused) return false; // the tab they look at stays
+      // Goes on as if it were in front, unless it is on a site agents may not touch.
+      if (access(front.url, await lists()) === "allowed") await attach(front.id).catch(() => {});
+      const page = tabs.find(isCover) ?? (await api.tabs.create({ windowId, url: COVER, active: false, pinned: true, index: 0 }));
+      await api.tabs.update(page.id, { active: true });
+    }
+    api.runtime.sendMessage({ type: "draw" }).catch(() => {}); // still loading, and then it starts by itself
+    return true;
+  });
+
+/** The cover doesn't stay without agents' tabs, and doesn't keep the window open. */
+async function removeIdleCover(windowId) {
+  const groups = await agentGroupIds();
+  const tabs = await api.tabs.query({ windowId });
+  if (!tabs.some((t) => groups.has(t.groupId))) await api.tabs.remove(tabs.filter(isCover).map((t) => t.id)).catch(() => {});
+}
+api.tabs.onRemoved.addListener((_id, { windowId, isWindowClosing }) => {
+  if (!isWindowClosing) removeIdleCover(windowId);
+});
 
 async function setCurrent(tabId) {
   await api.storage.session.set({ currentTabId: tabId });
@@ -309,6 +422,8 @@ async function useTab(ctx, tabId) {
   ctx.tabId = tab.id;
   if (!NO_SITE_CHECK.has(ctx.name)) await gate(tab.url, false);
   const d = dialogs.get(tab.id);
+  if (!tab.active && attached.has(tab.id)) await cover(tab.windowId); // draws it
+  await keepFocus(tab.windowId, false);
   if (d && !DIALOG_OK.has(ctx.name)) throw new Error(`A ${d.type} dialog is open: "${d.message}". Answer it with the dialog tool.`);
   return tab;
 }
@@ -395,18 +510,34 @@ api.storage.onChanged.addListener(async (changes, area) => {
   if (area === "local" && changes.controlEnabled?.newValue === false) for (const t of await api.tabs.query({})) releaseTab(t.id);
 });
 
-async function cdp(tabId, method, params = {}) {
-  if (!attached.has(tabId)) {
-    try {
-      await api.debugger.attach({ tabId }, "1.3");
-    } catch (e) {
-      if (!/already attached/i.test(e.message)) throw new Error(`Can't control this tab: ${e.message}`);
-    }
-    attached.add(tabId);
-    // Page events tell us about dialogs.
-    await Promise.race([api.debugger.sendCommand({ tabId }, "Page.enable").catch(() => {}), sleep(1000)]);
+async function attach(tabId) {
+  if (attached.has(tabId)) return;
+  try {
+    await api.debugger.attach({ tabId }, "1.3");
+  } catch (e) {
+    if (!/already attached/i.test(e.message)) throw new Error(`Can't control this tab: ${e.message}`);
   }
+  attached.add(tabId);
+  // Page events tell us about dialogs. A page that is stuck, or has a dialog open, doesn't answer.
+  const ready = api.debugger.sendCommand({ tabId }, "Page.enable").catch(() => {}).then(() => keepAwake(tabId, true));
+  await Promise.race([ready, sleep(1000)]);
+}
+
+async function cdp(tabId, method, params = {}) {
+  await attach(tabId);
   return api.debugger.sendCommand({ tabId }, method, params);
+}
+
+/**
+ * On: the page takes itself for visible and focused, whichever tab or window the user is in. Chrome slows a page down to
+ * one frame a second when its frames are never shown, and a screencast counts as showing them; nobody looks at this one,
+ * so it is tiny and its frames are never acknowledged, which stops them after the first few.
+ */
+async function keepAwake(tabId, on) {
+  const send = (method, params) => api.debugger.sendCommand({ tabId }, method, params).catch(() => {});
+  if (!on) await send("Page.stopScreencast");
+  await send("Emulation.setFocusEmulationEnabled", { enabled: on });
+  if (on) await send("Page.startScreencast", { format: "jpeg", quality: 1, maxWidth: 16, maxHeight: 16 });
 }
 
 /** A page dialog opened in the middle of an action; the action stops there and the tool says so. */
@@ -432,6 +563,16 @@ function input(tabId, method, params) {
   });
 }
 const mouse = (tabId, params) => input(tabId, "Input.dispatchMouseEvent", params);
+/** Moves and the wheel wait for the page's next frame, and a window that isn't drawn has none for seconds. What comes next pushes them through. */
+const drift = (tabId, params) => Promise.race([mouse(tabId, params), sleep(250)]);
+
+/** Presses the mouse button without the window taking the focus, or keeping it (see cover and keepFocus). */
+async function press(tabId, params) {
+  const { windowId } = await api.tabs.get(tabId);
+  const covered = await cover(windowId);
+  await keepFocus(windowId, !covered && (await api.tabs.get(tabId)).active);
+  return mouse(tabId, { type: "mousePressed", ...params });
+}
 
 const COMMANDS = { a: "selectAll", c: "copy", x: "cut", v: "paste", z: "undo", y: "redo" };
 
@@ -449,16 +590,16 @@ async function pressKey(tabId, combo, frameId = 0) {
 /** p: { x, y, frameId }. With the debugger x and y are in the tab's viewport; without it, in frameId's. */
 async function clickAt(tabId, p, button = "left", clickCount = 1) {
   if (!hasDebugger) return void (await inFrame(tabId, p.frameId, pageClick, p.x, p.y, button, clickCount));
-  await mouse(tabId, { type: "mouseMoved", x: p.x, y: p.y });
+  await drift(tabId, { type: "mouseMoved", x: p.x, y: p.y });
   for (let i = 1; i <= clickCount; i++) {
-    await mouse(tabId, { type: "mousePressed", x: p.x, y: p.y, button, clickCount: i });
+    await press(tabId, { x: p.x, y: p.y, button, clickCount: i });
     await mouse(tabId, { type: "mouseReleased", x: p.x, y: p.y, button, clickCount: i });
   }
 }
 
 async function hoverAt(tabId, p) {
   if (!hasDebugger) return void (await inFrame(tabId, p.frameId, pageHover, p.x, p.y));
-  await mouse(tabId, { type: "mouseMoved", x: p.x, y: p.y });
+  await drift(tabId, { type: "mouseMoved", x: p.x, y: p.y });
 }
 
 async function dragFromTo(tabId, from, to) {
@@ -466,11 +607,11 @@ async function dragFromTo(tabId, from, to) {
     if (from.frameId !== to.frameId) throw new Error("In Firefox a drag has to start and end in the same frame.");
     return void (await inFrame(tabId, from.frameId, pageDrag, from.x, from.y, to.x, to.y, 12));
   }
-  await mouse(tabId, { type: "mouseMoved", x: from.x, y: from.y });
-  await mouse(tabId, { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+  await drift(tabId, { type: "mouseMoved", x: from.x, y: from.y });
+  await press(tabId, { x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
   for (let i = 1; i <= 12; i++) {
     await sleep(16);
-    await mouse(tabId, { type: "mouseMoved", x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12, button: "left", buttons: 1 });
+    await drift(tabId, { type: "mouseMoved", x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12, button: "left", buttons: 1 });
   }
   await mouse(tabId, { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
 }
@@ -550,6 +691,7 @@ function within(promise, ms, message) {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(message)), ms)))]).finally(() => clearTimeout(timer));
 }
+const NOT_DRAWN = "The browser isn't drawing this tab, because its window is minimized or on another workspace. Open the page again with tab_open: it uses a window that is drawn, without disturbing the user. read_page and get_text still work here.";
 const BUSY = "The page didn't answer in time; it may still be loading or busy. Try again, or take a screenshot.";
 
 // injectImmediately: without it the browser waits for each frame to finish loading, and an ad frame that never does would hold the call forever.
@@ -1006,7 +1148,7 @@ async function runTool(name, a, ctx) {
     case "tab_open": {
       const url = checkUrl(a.url);
       await gate(url, false);
-      const tab = await openAgentTab(url);
+      const tab = await serial(() => openAgentTab(url)); // agents that start together share one window
       ctx.tabId = tab.id;
       await addToGroup(tab);
       await setCurrent(tab.id);
@@ -1121,7 +1263,7 @@ async function runTool(name, a, ctx) {
       }
       if (typeof a.x === "number" && typeof a.y === "number") {
         const deltaY = (a.direction === "up" ? -1 : 1) * (a.amount || 400);
-        if (hasDebugger) await mouse(tab.id, { type: "mouseWheel", x: a.x, y: a.y, deltaX: 0, deltaY });
+        if (hasDebugger) await drift(tab.id, { type: "mouseWheel", x: a.x, y: a.y, deltaX: 0, deltaY });
         else await inFrame(tab.id, 0, pageWheel, a.x, a.y, deltaY);
         await sleep(150);
         return text(`Turned the wheel by ${deltaY} at (${Math.round(a.x)}, ${Math.round(a.y)}).`);
@@ -1139,9 +1281,17 @@ async function runTool(name, a, ctx) {
     }
     case "screenshot": {
       const tab = await useTab(ctx, a.tabId);
+      if ((await api.windows.get(tab.windowId)).state === "minimized") throw new Error(NOT_DRAWN);
       // A tab behind another one in its window: Chrome draws it through the debugger without bringing it to the front.
       if (!tab.active && hasDebugger) {
-        const shot = await Promise.race([cdp(tab.id, "Page.captureScreenshot", { format: "jpeg", quality: 60 }).catch(() => null), sleep(4000).then(() => null)]);
+        const d = dialogs.get(tab.id); // the page is stopped, so nothing draws it
+        if (d) throw new Error(`A ${d.type} dialog is open: "${d.message}". Answer it with the dialog tool, then take the screenshot.`);
+        await attach(tab.id);
+        const covered = await cover(tab.windowId);
+        // Behind a tab of the user's nothing draws it, and a page that takes itself for visible would wait for that.
+        if (!covered) await keepAwake(tab.id, false);
+        const shot = await Promise.race([cdp(tab.id, "Page.captureScreenshot", { format: "jpeg", quality: 60 }).catch(() => null), sleep(covered ? 6000 : 4000).then(() => null)]);
+        if (!covered) await keepAwake(tab.id, true);
         if (shot?.data)
           return {
             content: [
@@ -1149,12 +1299,22 @@ async function runTool(name, a, ctx) {
               { type: "text", text: `${tab.title}\n${tab.url}` },
             ],
           };
+        if (covered) {
+          undrawnWindowId = tab.windowId;
+          throw new Error(NOT_DRAWN);
+        }
       }
-      if (!tab.active) {
-        await api.tabs.update(tab.id, { active: true });
-        await sleep(300);
-      }
-      const dataUrl = await api.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 });
+      const dataUrl = await inFront(async () => {
+        if (!(await api.tabs.get(tab.id)).active) {
+          await api.tabs.update(tab.id, { active: true });
+          await sleep(300);
+        }
+        return within(api.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 }), 6000, NOT_DRAWN);
+      }).catch((e) => {
+        if (e.message === NOT_DRAWN) undrawnWindowId = tab.windowId;
+        throw e;
+      });
+      if (undrawnWindowId === tab.windowId) undrawnWindowId = undefined; // the user brought it back
       // Chrome captures whichever tab is in front, so drop the image if the user switched meanwhile.
       if (!(await api.tabs.get(tab.id)).active) throw new Error("The user switched tabs during the screenshot. Try again.");
       return {
@@ -1257,6 +1417,7 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "release-tab":
         await api.tabs.ungroup([msg.tabId]);
         await releaseTab(msg.tabId);
+        await removeIdleCover((await api.tabs.get(msg.tabId)).windowId);
         return { ok: true };
       case "forget-site":
         if (typeof msg.site !== "string" || !msg.site) return { error: "No site given." };

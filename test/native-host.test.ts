@@ -13,7 +13,7 @@ function sandbox(extra: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hb-"));
   const userData = join(dir, "config/google-chrome");
   mkdirSync(userData, { recursive: true });
-  const env: Env = { ...process.env, HARBOR_HOME: join(dir, "harbor"), XDG_CONFIG_HOME: join(dir, "config"), HARBOR_PROFILE: undefined, HARBOR_BROWSER: undefined, ...extra };
+  const env: Env = { ...process.env, HARBOR_HOME: join(dir, "harbor"), XDG_CONFIG_HOME: join(dir, "config"), HARBOR_PROFILE: undefined, HARBOR_BROWSER: undefined, XDG_CURRENT_DESKTOP: "", ...extra };
   return { dir, userData, env, socket: (id: string) => join(dir, "harbor/profiles", `${id}.sock`), record: (id: string) => join(dir, "harbor/profiles", `${id}.json`) };
 }
 
