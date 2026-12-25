@@ -58,7 +58,7 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | `allow_site` | `site` or `sites` (1 to 20), `decision` | The user's answer, brought from the harness, about sites Harbor handed out for a question in this profile in the last 15 minutes. Each site once |
 | `reload_extension` | | Reloads the extension from disk (`runtime.reload()`), after answering. Sites allowed until the browser closes are forgotten |
 | `tabs_list` | | Tabs in the Agent group. A tab on a site that is not yet allowed shows only its id and site |
-| `tab_open` | `url` | New tab in the Agent group, in Harbor's own window that opens behind the user's (since 0.8.5) |
+| `tab_open` | `url` | New tab in the Agent group, in Harbor's own window that opens behind the user's (since 0.8.5; on GNOME with Wayland since 0.8.6) |
 | `tab_close` | `tabId` | |
 | `navigate` | `url` (or `back`, `forward`), `tabId?` | |
 | `read_page` | `tabId?`, `filter?` (`interactive`, `all`), `maxChars?` | Outline with refs, across frames |
@@ -94,6 +94,16 @@ Reply timeouts: the MCP server waits 90 s for the browser's answer to a call. `e
 - host → extension `{ type: "ready", profile }`
 - host → extension `{ type: "tool", id, name, args }`
 - extension → host `{ type: "result", id, ok, result?, error?, needs? }`, where `needs` is `{ site, url, done }`
+- extension → host `{ type: "open-behind" }`, just before it opens a window; host → extension `{ type: "open-behind" }` once new windows open without focus (`host/src/behind.ts`). The extension waits at most 500 ms, so an older host only costs that
+
+## Harbor's window
+
+Agents work without taking the user's tab, window or focus:
+
+- `tab_open` puts tabs in a window Harbor opened for agents (`storage.session.agentWindows`), never in a window of the user's. It opens behind the user's; on GNOME with Wayland the native host arranges that (`open-behind` above). A minimized window, or one whose screenshots hang because the desktop doesn't draw it, is not used again.
+- Chrome gives a window the focus before a click lands in the tab in front of it. So from the first click on, Harbor's own page (`agent.html`, a pinned tab) stays in front of that window and agents work in the tabs behind it. While the user is in the window, the tab they look at stays in front. A tab opened from an agent's page there joins the Agent group. A tab on a site that isn't allowed is never attached to.
+- Tabs Harbor has attached the debugger to are kept running as if they were in front: focus emulation, and a 16 pixel screencast whose frames Harbor ignores, because Chrome slows a page whose frames are never shown to one frame a second. `agent.js` changes its page a little until 30 s after the last command, so the window keeps drawing.
+- What still brings a window to the front (a link that opens a new tab, a click in the front tab of a window of the user's) is undone at once: the window of this profile that had the focus gets it back. A user who switches to the agent's window on their own stays there. A pop-up window a page opens keeps the focus.
 
 ## The gate
 

@@ -228,7 +228,7 @@ async function main() {
   );
 
   const { siteOne, siteTwo } = startServers();
-  const env = { ...process.env, HARBOR_HOME: harborHome, HARBOR_PROFILE: "", HARBOR_BROWSER: "" };
+  const env = { ...process.env, HARBOR_HOME: harborHome, HARBOR_PROFILE: "", HARBOR_BROWSER: "", XDG_CURRENT_DESKTOP: "" }; // headless: leave the desktop's focus setting alone
 
   chrome = Bun.spawn(
     [

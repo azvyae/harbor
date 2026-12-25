@@ -132,6 +132,14 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - `run` does up to 100 steps (was 20).
 - `read_page`, `get_text` and `find` no longer wait for frames that never finish loading: a frame that doesn't answer within 4 s is left out.
 
+## What changed in 0.8.6
+
+- On GNOME with Wayland, Harbor's window now really opens behind yours. Wayland ignores a browser that asks for a window without focus, so 0.8.5 still took it there. Harbor sets GNOME's `focus-new-windows` to `strict` for up to 2 seconds while its window opens (up to 15 while it starts a closed browser), then puts `smart` back. If you changed that setting yourself, Harbor leaves it alone.
+- Agents' clicks no longer take the focus. Chrome brings a window to the front when a click lands in it, so while you typed in another window of the same browser every click pulled you away. Harbor now keeps a page of its own (a pinned tab) in front of its window and agents work in the tabs behind it. To watch an agent, open its tab.
+- New agent tabs no longer bring Harbor's window to the front. A link that opens a new tab still does for a moment, and Harbor gives the focus back at once.
+- You can minimize Harbor's window or leave it on another workspace. The browser doesn't draw it there, so `screenshot` tells the agent instead of hanging, and the next `tab_open` uses a new window behind yours.
+- Agents that open their first tab at the same moment share one window.
+
 ## What changed in 0.8.5
 
 - Agents no longer take your tab. `tab_open` puts new tabs in a window of Harbor's own that opens behind yours, so the window you are working in keeps its tab and focus. Close that window and the next `tab_open` makes a new one.

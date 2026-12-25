@@ -11,6 +11,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSy
 import { connect } from "node:net";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { openBehind } from "./behind";
 
 export type Browser = "chrome" | "firefox";
 
@@ -43,7 +44,7 @@ const FIREFOX_ROOTS = process.env.HARBOR_FIREFOX_HOME
   : mac
     ? [join(homedir(), "Library/Application Support/Firefox")]
     : [".mozilla/firefox", "snap/firefox/common/.mozilla/firefox", ".var/app/org.mozilla.firefox/.mozilla/firefox"].map((d) => join(homedir(), d));
-const DATA = process.env.HARBOR_HOME || (mac ? join(config, "harbor") : join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "harbor"));
+export const DATA = process.env.HARBOR_HOME || (mac ? join(config, "harbor") : join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "harbor"));
 const FOLDER = join(DATA, "profiles");
 
 export const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 24).replace(/^-|-$/g, "");
@@ -185,7 +186,7 @@ export function registerProfile(extensionId: string, marker: string, browserName
   }
   for (const p of savedProfiles()) if (p.id !== id && sameProfile(p, place)) unlinkSync(recordPath(p.id)); // renamed
   const env = Object.fromEntries(
-    ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"].flatMap((k) => (process.env[k] ? [[k, process.env[k]!]] : [])),
+    ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "XDG_CURRENT_DESKTOP", "DBUS_SESSION_BUS_ADDRESS"].flatMap((k) => (process.env[k] ? [[k, process.env[k]!]] : [])),
   );
   const profile: Profile = { id, name: found.name, browser: browserName, dir: found.dir, userData: found.userData, bin: parent.bin, env };
   writeFileSync(recordPath(id), JSON.stringify(profile, null, 2), { mode: 0o600 });
@@ -228,17 +229,23 @@ export function matchProfile<T extends Profile>(profiles: T[], wanted: string): 
   return starts.length === 1 ? starts[0] : undefined;
 }
 
-/** Opens a profile's window and waits until Harbor answers there. Its name, and so its id, may be new by then. */
+/** Opens a profile's window, behind the user's where the desktop allows it, and waits until Harbor answers there. Its name, and so its id, may be new by then. */
 export async function openProfile(p: Profile, timeoutMs = 25_000): Promise<Profile | undefined> {
   if (!p.dir || !p.bin) return undefined;
   const custom = USER_DATA.includes(p.userData) ? [] : [`--user-data-dir=${p.userData}`];
   const args = p.browser === "firefox" ? ["--profile", join(p.userData, p.dir)] : [...custom, `--profile-directory=${p.dir}`];
-  const child = spawn(p.bin, args, { detached: true, stdio: "ignore", env: { ...p.env, ...process.env } });
+  const env = { ...p.env, ...process.env };
+  const release = await openBehind(15_000, DATA, env);
+  const child = spawn(p.bin, args, { detached: true, stdio: "ignore", env });
   child.on("error", () => {});
   child.unref();
-  for (const end = Date.now() + timeoutMs; Date.now() < end; ) {
-    const opened = (await listProfiles()).find((o) => o.open && sameProfile(o, p));
-    if (opened) return opened;
-    await Bun.sleep(300);
+  try {
+    for (const end = Date.now() + timeoutMs; Date.now() < end; ) {
+      const opened = (await listProfiles()).find((o) => o.open && sameProfile(o, p));
+      if (opened) return opened;
+      await Bun.sleep(300);
+    }
+  } finally {
+    release();
   }
 }

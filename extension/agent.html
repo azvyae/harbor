@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harbor</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      main { max-width: 32rem; margin: 20vh auto 0; padding: 0 24px; font-size: 15px; }
+      h1 { font-size: 24px; margin-bottom: 8px; }
+      #beat { width: 6px; height: 6px; margin-top: 16px; border-radius: 50%; background: var(--brand); }
+    </style>
+    <script type="module" src="agent.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Your agents work in this window</h1>
+      <p>Leave it behind your other windows. Harbor keeps this page in front, so agents' clicks in the tabs behind it don't take the focus from you. To watch an agent, open its tab; this page comes back when you leave the window and the agent goes on. The window closes with the last agent tab.</p>
+      <div id="beat"></div>
+    </main>
+  </body>
+</html>
