@@ -94,6 +94,7 @@ function sitemap(lang: Lang): string {
         ),
     ];
     return `<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/css" href="/sitemap.css"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entries.join("\n")}
 </urlset>
@@ -143,6 +144,7 @@ export async function render(): Promise<Map<string, string | Uint8Array>> {
     }
     for (const name of readdirSync(join(SRC, "og")))
         files.set(`/og/${name}`, readFileSync(join(SRC, "og", name)));
+    files.set("/sitemap.css", readFileSync(join(SRC, "sitemap.css")));
     files.set("/robots.txt", ROBOTS);
     files.set("/llms.txt", LLMS);
     files.set("/_headers", HEADERS);

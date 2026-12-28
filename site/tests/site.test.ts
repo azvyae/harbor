@@ -189,6 +189,13 @@ describe("crawlers", () => {
         );
         expect(listed.sort()).toEqual(ALL.map((path) => ORIGIN + path).sort());
     });
+
+    test("the sitemaps are readable in a browser", () => {
+        // Chrome shows bare text when a sitemap has xhtml:link and no stylesheet.
+        for (const path of ["/sitemap.xml", "/en/sitemap.xml"])
+            expect(read(path)).toContain('<?xml-stylesheet type="text/css" href="/sitemap.css"?>');
+        expect(read("/sitemap.css")).toContain("loc");
+    });
 });
 
 test("headers refuse framing, sniffing and every other origin except the form's", () => {

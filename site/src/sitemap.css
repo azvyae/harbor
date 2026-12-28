@@ -1,0 +1,33 @@
+/* How a browser shows sitemap.xml. Without it, Chrome runs every address together as plain text,
+   because the xhtml:link elements turn off its own XML viewer. Search engines ignore this file. */
+urlset {
+    color-scheme: light dark;
+    display: block;
+    font: 15px/1.6 system-ui, sans-serif;
+    margin: 0 auto;
+    max-width: 960px;
+    overflow-wrap: anywhere;
+    padding: 32px 20px;
+}
+
+url {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    display: block;
+    padding: 12px 0;
+}
+
+loc {
+    display: block;
+    font-weight: 600;
+}
+
+lastmod,
+link {
+    display: block;
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+link::after {
+    content: attr(hreflang) ": " attr(href);
+}
