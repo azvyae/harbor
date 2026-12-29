@@ -96,7 +96,8 @@ The engines are real ones, running on your computer without a window; the tab sh
 - **Safari** is WebKit, the engine Safari runs on, in the build Playwright makes for Linux and Mac. It is not Apple's Safari app: outside a Mac it has no HLS video, no Apple Pay and no iOS keyboard.
 - **Chrome** is the Google Chrome you have installed. **Firefox** is Playwright's build of Firefox; on a phone or tablet it gets the screen size, touch and name of Firefox for Android.
 - **Real Safari** on a Mac, iPhone or iPad shows up when [device-lab](https://github.com/azvyae/device-lab) is installed. It starts one of GitHub's Macs for you.
-- **One engine at a time.** Switching ends the one before it as soon as the new one shows its first picture. Your address, login and place on the page are kept while the tab is open. An engine takes about 350 to 600 MB; out of sight it stops drawing at once and ends after a minute, and closing the tab ends everything.
+- **One engine at a time.** Switching ends the one before it as soon as the new one shows its first picture. Your address, login and place on the page are kept while the tab is open. An engine takes about 300 to 620 MB; out of sight it stops drawing at once and ends after a minute, and closing the tab ends everything.
+- **Speed.** You see pictures of a real engine, not the engine's own window. On Linux, Safari's engine and Chrome draw on the graphics card when there is one. On a 2560x1440 screen Safari gives about 30 pictures a second, Chrome 50 and Firefox 23, and a click shows after about 0.1 second. Measure yours with `HARBOR_SIZE=1920x1010 HARBOR_DPR=1.33 bun scripts/e2e-tools.ts speed`.
 - **First use** downloads the engines (about 200 MB) into Harbor's data folder and Playwright's cache. On Linux an engine may need a few system libraries; the page then shows the command.
 
 ## Several profiles

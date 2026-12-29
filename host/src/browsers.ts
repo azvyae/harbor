@@ -10,7 +10,7 @@
  * The engines come from Playwright, which is downloaded into Harbor's data folder the first time, on a click.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DATA } from "./profiles";
@@ -63,6 +63,21 @@ function engines() {
   };
 }
 
+/**
+ * Whether Safari's engine and Chrome are told to use the graphics card. On Linux they don't by themselves without a
+ * window, and on a large screen the processor can't keep up. Off once Safari's engine went down with it.
+ */
+let graphics = (() => {
+  try {
+    const card = process.platform === "linux" && readdirSync("/dev/dri").find((f) => f.startsWith("renderD"));
+    if (!card) return false;
+    accessSync(join("/dev/dri", card), constants.R_OK | constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 /** One running engine with one page in view. */
 class Session {
   browser: any;
@@ -70,14 +85,11 @@ class Session {
   pages: any[] = [];
   casting = false;
   private last = Buffer.alloc(0);
-  private waiting: Buffer | null = null;
+  private makeRoom = () => {};
   private inFlight = 0;
+  private newest: Buffer | null = null;
   private stillTimer: ReturnType<typeof setTimeout> | undefined;
-  private calmTimer: ReturnType<typeof setTimeout> | undefined;
   private starting = Promise.resolve();
-  private light = false;
-  private lastFrame = 0;
-  private burst = 0;
   private where = "";
   private select: any;
   private chooser: any;
@@ -87,6 +99,7 @@ class Session {
   private pressed = false;
   private told = 0;
   onFirst = () => {};
+  onRetry = () => {};
   closed = false;
 
   constructor(
@@ -110,9 +123,11 @@ class Session {
     // when that scale isn't a whole number.
     this.browser =
       this.name === "chrome"
-        ? await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: [`--force-device-scale-factor=${Math.ceil(scale)}`] })
-        : await pw[this.name === "safari" ? "webkit" : "firefox"].launch();
-    this.browser.on("disconnected", () => this.closed || this.send({ type: "ended", browser: this.name }));
+        ? await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: [`--force-device-scale-factor=${Math.ceil(scale)}`, ...(graphics ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [])] })
+        : this.name === "safari"
+          ? await pw.webkit.launch({ env: this.safariEnv(scale) })
+          : await pw.firefox.launch();
+    this.browser.on("disconnected", () => this.died());
     const options: any = { acceptDownloads: false, storageState: saved?.storage };
     if (this.shape === "desktop") {
       Object.assign(options, { viewport: { width: this.view.width, height: this.view.height }, deviceScaleFactor: scale });
@@ -134,6 +149,22 @@ class Session {
     await this.add(await this.context.newPage());
     const size = this.page.viewportSize();
     this.send({ type: "opened", browser: this.name, version: this.browser.version(), width: size.width, height: size.height, touch: this.touch, device: this.shape === "desktop" ? "" : DEVICES[this.name][this.shape] });
+  }
+
+  /**
+   * On Linux Safari's engine draws on the processor unless told otherwise, which on a large screen takes several cores
+   * and still lags. With so many pixels it also draws 30 times a second instead of 60, so there is time left for input.
+   */
+  private safariEnv(scale: number) {
+    if (!graphics) return process.env;
+    const pixels = this.shape === "desktop" ? this.view.width * this.view.height * scale * scale : 0;
+    return { ...process.env, LIBGL_ALWAYS_SOFTWARE: "0", ...(pixels > 2.2e6 ? { WEBKIT_DISPLAY_REFRESH_THROTTLE_FPS: "30" } : {}) };
+  }
+
+  private died() {
+    if (this.closed) return;
+    if (this.name === "safari" && graphics) (graphics = false), this.onRetry(); // the graphics card may be what it can't stand
+    else this.send({ type: "ended", browser: this.name });
   }
 
   /** The newest page is the one in view; one that closes gives way to the page before it. */
@@ -167,7 +198,7 @@ class Session {
       this.chooser = c;
       this.send({ type: "files", multiple: c.isMultiple() });
     });
-    page.on("crash", () => here() && this.send({ type: "ended", browser: this.name }));
+    page.on("crash", () => here() && this.died());
     if (before) await before.screencast.stop().catch(() => {});
     await this.cast();
     this.tell();
@@ -187,7 +218,7 @@ class Session {
   /** Pictures as large as they are shown, no larger. */
   private out() {
     const size = this.page.viewportSize();
-    const fit = Math.min(1, this.view.width / size.width, this.view.height / size.height) * (this.light ? 1 : this.view.scale);
+    const fit = Math.min(1, this.view.width / size.width, this.view.height / size.height) * this.view.scale;
     return { width: Math.round(size.width * fit), height: Math.round(size.height * fit) };
   }
 
@@ -199,43 +230,43 @@ class Session {
   private async startCast() {
     if (this.closed || !this.casting || !this.page) return;
     const page = this.page;
+    const size = this.out();
+    // Safari's engine turns pictures into JPEG in the very thread that takes in clicks and scrolling: 5 to 6 ms for a
+    // million pixels, so 18 ms for one of a large, fine screen. Resting longer than that in between keeps it quick.
+    const rest = this.name === "safari" ? (size.width * size.height * 8) / 1e6 : 0;
+    this.makeRoom();
+    this.inFlight = 0;
+    this.newest = null;
     await page.screencast.stop().catch(() => {});
     await page.screencast
-      .start({ size: this.out(), quality: 80, fps: 60, onFrame: ({ data }: { data: Buffer }) => page === this.page && this.frame(data) })
+      .start({ size, quality: 80, fps: 60, onFrame: ({ data }: { data: Buffer }) => (page === this.page ? this.frame(data, rest) : undefined) })
       .catch((e: any) => this.closed || this.send({ type: "error", text: e.message }));
   }
   async stopCast() {
     this.casting = false;
     clearTimeout(this.stillTimer);
-    clearTimeout(this.calmTimer);
+    this.makeRoom();
     await this.starting;
     if (!this.casting) await this.page?.screencast.stop().catch(() => {});
   }
 
   /**
-   * Safari's engine makes its pictures in the same thread that answers clicks, 35 ms for a sharp one. So a page that
-   * keeps moving gets pictures without the extra pixels of a fine screen, and a sharp one as soon as it stands still.
+   * Safari's and Firefox's engines make their next picture only once this has returned, so they never make more than the
+   * page can show: two may be on their way. Chrome's keeps old pictures when it has to wait, and then a click shows late.
+   * So it never waits: only its newest picture is kept until the one before it is on the screen.
    */
-  private pace() {
-    if (this.name !== "safari" || this.view.scale <= 1) return;
-    const now = performance.now();
-    if (now - this.lastFrame > 250) this.burst = now;
-    this.lastFrame = now;
-    if (!this.light && now - this.burst > 400) (this.light = true), this.cast();
-    clearTimeout(this.calmTimer);
-    if (this.light) this.calmTimer = setTimeout(() => ((this.light = false), this.cast()), 350);
-  }
-
-  /** At most two pictures are on their way; of those that come meanwhile only the newest is kept. */
-  private frame(data: Buffer) {
-    if (!this.casting || data.equals(this.last)) return;
-    this.last = data;
-    this.pace();
-    if (this.inFlight < 2) this.post(data);
-    else this.waiting = data;
-    clearTimeout(this.stillTimer);
-    // Firefox's moving picture isn't sharp on fine screens, so once the page stands still it gets a sharp one.
-    if (this.name === "firefox" && this.view.scale > 1) this.stillTimer = setTimeout(() => this.still(data), 350);
+  private async frame(data: Buffer, rest: number) {
+    if (!this.casting) return;
+    if (!data.equals(this.last)) {
+      this.last = data;
+      if (this.name === "chrome") return this.inFlight ? void (this.newest = data) : this.post(data);
+      this.post(data);
+      clearTimeout(this.stillTimer);
+      // Firefox's moving picture isn't sharp on fine screens, so once the page stands still it gets a sharp one.
+      if (this.name === "firefox" && this.view.scale > 1) this.stillTimer = setTimeout(() => this.still(data), 350);
+      if (this.inFlight > 1) await Promise.race([new Promise<void>((resolve) => (this.makeRoom = resolve)), Bun.sleep(1000)]);
+    }
+    if (rest) await Bun.sleep(rest);
   }
   private async still(of: Buffer) {
     const sharp = await this.page?.screenshot({ type: "jpeg", quality: 88, scale: "device", animations: "allow", caret: "initial" }).catch(() => null);
@@ -250,10 +281,10 @@ class Session {
   }
   ack() {
     this.inFlight = Math.max(0, this.inFlight - 1);
-    if (!this.waiting) return;
-    const next = this.waiting;
-    this.waiting = null;
-    this.post(next);
+    this.makeRoom();
+    const newest = this.newest;
+    this.newest = null;
+    if (newest && this.casting) this.post(newest);
   }
 
   async resize(view: View) {
@@ -299,7 +330,7 @@ class Session {
     this.closed = true;
     this.casting = false;
     clearTimeout(this.stillTimer);
-    clearTimeout(this.calmTimer);
+    this.makeRoom();
     await Promise.race([this.browser?.close().catch(() => {}), Bun.sleep(3000)]);
   }
 
@@ -458,6 +489,13 @@ export function serveBrowsers(send: (msg: unknown) => void) {
       starting = undefined;
       if (old && old !== next) retire(old);
     };
+    next.onRetry = () => {
+      if (next === (starting ?? session)) open({ ...m, url: next.page?.url() || m.url });
+    };
+    // No picture at all: the same as a crash.
+    const dark = setTimeout(() => starting === next && next.name === "safari" && graphics && ((graphics = false), next.onRetry()), 10_000);
+    const first = next.onFirst;
+    next.onFirst = () => (clearTimeout(dark), first());
     try {
       await next.start(String(m.ua ?? ""), kept);
       if (starting !== next && session !== next) return void next.close(); // the user went on meanwhile

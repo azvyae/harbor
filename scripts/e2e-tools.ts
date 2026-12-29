@@ -76,11 +76,11 @@ const ms = new MediaSource(); v.src = URL.createObjectURL(ms);
 ms.onsourceopen = async () => { const sb = ms.addSourceBuffer('video/webm; codecs="vp8"'); const data = await (await fetch("/bytes")).arrayBuffer(); sb.onupdateend = () => ms.readyState === "open" && ms.endOfStream(); sb.appendBuffer(data); };</script>`);
     if (pathname === "/bytes") return new Response(Bun.file(webm), { headers: { "content-type": "application/octet-stream" } });
     if (pathname === "/smooth")
-      return page(`<title>Mulus</title><body style="margin:0;background:#fff;font:15px/1.5 sans-serif"><button id=b style="position:absolute;left:20px;top:20px;width:200px;height:60px">klik</button><div id=d style="position:absolute;top:120px;width:120px;height:120px;background:#7c3aed"></div><p style="position:absolute;top:280px;left:20px;width:700px">${"Kapal kayu berlayar dari Bira ke Labuan Bajo, singgah di pulau kecil untuk mengisi air. ".repeat(12)}</p><script>(function f(t){d.style.transform="translateX("+(300+300*Math.sin(t/600))+"px)";requestAnimationFrame(f)})(0);b.onmousedown=()=>document.body.style.background="#0a0"</script>`);
+      return page(`<title>Mulus</title><body style="margin:0;background:#fff;font:15px/1.5 sans-serif"><button id=b style="position:absolute;left:20px;top:20px;width:200px;height:60px">klik</button><div id=d style="position:absolute;top:120px;width:120px;height:120px;background:#7c3aed"></div><p style="position:absolute;top:280px;left:20px;width:700px">${"Kapal kayu berlayar dari Bira ke Labuan Bajo, singgah di pulau kecil untuk mengisi air. ".repeat(12)}</p><script>(function f(t){d.style.transform="translateX("+(300+300*Math.sin(t/600))+"px)";requestAnimationFrame(f)})(0);let on=0;b.onmousedown=()=>document.body.style.background=(on=!on)?"#0a0":"#fff"</script>`);
     if (pathname === "/two") return page(`<title>Halaman dua</title><body style="background:#0a0"><h1>dua</h1>`);
     if (pathname === "/app")
       return page(`<title>Aplikasi</title><meta name=viewport content="width=device-width"><body style="margin:0;height:3000px;font:16px sans-serif;background:rgb(200,30,30)">
-<input id=i style="position:absolute;left:20px;top:20px;width:200px;height:30px"><select id=s style="position:absolute;left:20px;top:70px;width:200px;height:30px"><option>satu<option>dua<option>tiga</select>
+<div id=who style="position:fixed;right:0;top:0;width:30px;height:30px"></div><script>who.style.background = /Firefox/.test(navigator.userAgent) ? "#ff0" : /Chrome/.test(navigator.userAgent) ? "#00f" : "#0f0"</script><input id=i style="position:absolute;left:20px;top:20px;width:200px;height:30px"><select id=s style="position:absolute;left:20px;top:70px;width:200px;height:30px"><option>satu<option>dua<option>tiga</select>
 <button id=b style="position:absolute;left:20px;top:120px;width:200px;height:40px">tekan</button><a href="/two" style="position:absolute;left:20px;top:180px">ke dua</a>
 <script>const say=(k)=>(...a)=>navigator.sendBeacon("/say?"+new URLSearchParams({k,v:a.join("|")}));
 say("ua")(navigator.userAgent,innerWidth,innerHeight,devicePixelRatio,navigator.maxTouchPoints,document.cookie);
@@ -119,7 +119,8 @@ writeFileSync(join(profile, "NativeMessagingHosts/io.github.azvyae.harbor.json")
 
 const cacheDir = join(homedir(), ".cache/ms-playwright");
 const chromeBin = process.env.HARBOR_CHROME ?? readdirSync(cacheDir).filter((d) => /^chromium-\d+$/.test(d)).sort().flatMap((d) => ["chrome-linux64/chrome", "chrome-linux/chrome"].map((p) => join(cacheDir, d, p))).findLast(existsSync)!;
-const chrome = Bun.spawn([chromeBin, "--headless=new", `--user-data-dir=${profile}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--disable-features=DisableLoadExtensionCommandLineSwitch", "--no-first-run", "--remote-debugging-port=0", "--window-size=1300,900", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdout: "ignore", stderr: "ignore" });
+// Speed is measured with the graphics card on, as in a browser with a window.
+const chrome = Bun.spawn([chromeBin, "--headless=new", `--user-data-dir=${profile}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--disable-features=DisableLoadExtensionCommandLineSwitch", "--no-first-run", "--remote-debugging-port=0", "--window-size=1300,900", "--autoplay-policy=no-user-gesture-required", ...(only.includes("speed") ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : []), "about:blank"], { stdout: "ignore", stderr: "ignore" });
 
 class Tab {
   private id = 1;
@@ -259,8 +260,10 @@ async function browsers() {
   const last = (k: string) => said[k]?.at(-1) ?? "";
   const shown = () => b.eval<boolean>(`!document.getElementById("screen").classList.contains("hidden") && document.getElementById("picture").width > 100`);
   /** The colour in the middle of the picture. */
-  const colour = () => b.eval<string>(`(async () => { const c = new OffscreenCanvas(1, 1).getContext("2d"); const p = document.getElementById("picture"); c.drawImage(p, p.width / 2, p.height * 0.8, 1, 1, 0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join(","); })()`);
+  const colour = (x = "p.width / 2", y = "p.height * 0.8") => b.eval<string>(`(async () => { const c = new OffscreenCanvas(1, 1).getContext("2d"); const p = document.getElementById("picture"); c.drawImage(p, ${x}, ${y}, 1, 1, 0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join(","); })()`);
   const red = async () => { const [r, g, bl] = (await colour()).split(",").map(Number); return r > 160 && g < 70 && bl < 70; };
+  /** Whose picture it is: the corner is green in Safari, blue in Chrome, yellow in Firefox. The old one stays until the new engine has one. */
+  const whose = async () => { const [r, g, bl] = (await colour("p.width - 12", "12")).split(",").map(Number); return bl > 160 ? "chrome" : r > 160 && g > 160 ? "firefox" : g > 160 ? "safari" : ""; };
   const box = () => b.eval<{ x: number; y: number }>(`(({ x, y }) => ({ x, y }))(document.getElementById("picture").getBoundingClientRect())`);
   const pick = (what: string, value: string) => b.eval(`document.querySelector('[data-${what}="${value}"]').click()`);
 
@@ -268,7 +271,7 @@ async function browsers() {
     for (const k of Object.keys(said)) delete said[k];
     const t = Date.now();
     await pick("browser", name);
-    if (!(await until(`${name}'s picture`, 20_000, async () => (await shown()) && ua.test(last("ua")) && (await red())).catch((e) => (check(`${name} shows the page`, false, `${e.message} ua=${last("ua")}`), false)))) continue;
+    if (!(await until(`${name}'s picture`, 20_000, async () => (await shown()) && ua.test(last("ua")) && (await red()) && (await whose()) === name).catch((e) => (check(`${name} shows the page`, false, `${e.message} ua=${last("ua")}`), false)))) continue;
     console.log(`     ${name}: first picture after ${Date.now() - t} ms, ${last("ua")}`);
     check(`${name} shows the page, as itself`, !/Headless/.test(last("ua")), last("ua"));
     const o = await box();
@@ -338,13 +341,17 @@ async function browsers() {
   check("closing the page ends the host and every engine", freed, engineCount());
 }
 
-/** Frames per second that reach the page, the time from a click to its picture, and memory. */
+/**
+ * Frames per second that reach the page, the time from a click to its picture, and memory. Measure it at the size and
+ * scale of a real screen, such as HARBOR_SIZE=1920x1010 HARBOR_DPR=1.3333333: the work grows with the pixels.
+ */
 async function speed() {
   const dpr = Number(process.env.HARBOR_DPR ?? 1);
+  const [width, height] = (process.env.HARBOR_SIZE ?? "1300x900").split("x").map(Number);
   const pss = (pids: number[]) => pids.reduce((sum, pid) => { try { return sum + Number(/^Pss:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))![1]) / 1024; } catch { return sum; } }, 0);
-  for (const name of ["safari", "chrome", "firefox"]) {
+  for (const name of (process.env.HARBOR_ONLY ?? "safari chrome firefox").split(" ")) {
     const b = await openTab(`chrome-extension://${ID}/popup.html`);
-    await b.send("Emulation.setDeviceMetricsOverride", { width: 1300, height: 900, deviceScaleFactor: dpr, mobile: false });
+    await b.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile: false });
     await b.eval(`localStorage.browser = "${name}"; localStorage.shape = "desktop"`);
     await b.send("Page.navigate", { url: `chrome-extension://${ID}/browsers.html?url=${encodeURIComponent(`${base}/smooth`)}` });
     await until("a picture", 20_000, () => b.eval(`!document.getElementById("screen").classList.contains("hidden")`));
@@ -354,15 +361,21 @@ async function speed() {
     await Bun.sleep(4000);
     const fps = ((await b.eval<number>("n")) - from) / 4;
     const o = await b.eval<{ x: number; y: number }>(`(({ x, y }) => ({ x, y }))(document.getElementById("picture").getBoundingClientRect())`);
-    const delay = b.eval<number>(`new Promise((done) => { let t; document.getElementById("picture").addEventListener("mousedown", () => (t = performance.now()), { capture: true, once: true }); const g = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true }); const p = document.getElementById("picture"); (function look() { g.drawImage(p, p.width - 20, 20, 1, 1, 0, 0, 1, 1); const [r, green] = g.getImageData(0, 0, 1, 1).data; if (t && r < 90 && green > 120) done(performance.now() - t); else requestAnimationFrame(look); })(); setTimeout(() => done(-1), 5000); })`);
-    await Bun.sleep(200);
-    await b.click(o.x + 100, o.y + 50);
-    const ms = await delay;
+    // The page turns green or white on each press; the median of nine.
+    const times: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      const green = i % 2 === 0;
+      const delay = b.eval<number>(`new Promise((done) => { let t; document.getElementById("picture").addEventListener("mousedown", () => (t = performance.now()), { capture: true, once: true }); const g = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true }); const p = document.getElementById("picture"); (function look() { if (t) { g.drawImage(p, p.width - 20, 20, 1, 1, 0, 0, 1, 1); if ((g.getImageData(0, 0, 1, 1).data[0] < 128) === ${green}) return done(performance.now() - t); } requestAnimationFrame(look); })(); setTimeout(() => done(5000), 5000); })`);
+      await Bun.sleep(150);
+      await b.click(o.x + 100, o.y + 50);
+      times.push(await delay);
+    }
+    const ms = times.sort((x, y) => x - y)[4];
     const mine = children(chrome.pid).filter((p) => /native-host\.ts/.test(p.args)).map((p) => p.pid);
     const all = new Set(mine.flatMap((pid) => [pid, ...children(pid).map((p) => p.pid)]));
     const pixels = await b.eval<string>(`document.getElementById("picture").width + "x" + document.getElementById("picture").height`);
-    console.log(`     ${name}: ${fps.toFixed(0)} pictures a second, ${pixels}, click to picture ${ms.toFixed(0)} ms, ${pss([...all]).toFixed(0)} MB`);
-    check(`${name} is smooth and quick`, fps > 18 && ms > 0 && ms < 200, { fps, ms });
+    console.log(`     ${name}: ${fps.toFixed(0)} pictures a second, ${pixels}, click to picture ${ms.toFixed(0)} ms (${times[0].toFixed(0)} to ${times[8].toFixed(0)}), ${pss([...all]).toFixed(0)} MB`);
+    check(`${name} is smooth and quick`, fps > 18 && ms < 150, { fps, ms });
     await b.picture(`speed-${name}`);
     await b.close();
     await until("the engine to end", 8000, () => !engineCount().host);
