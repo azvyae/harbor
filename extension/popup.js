@@ -1,14 +1,10 @@
-// Harbor's toolbar menu: connection, the control switch, the tab button, sites, blocked sites, recent actions.
-import { ALL_SITES, BROWSER, GROUP_TITLE, api, getSettings, hasSiteAccess } from "./shared.js";
+// Harbor's toolbar menu: the tools for this page, then what agents may do: connection, the control switch, the tab
+// button, sites, blocked sites, recent actions. A tool's code is only loaded when it is clicked, and all of it is gone
+// again when the menu closes.
+import { ALL_SITES, BROWSER, GROUP_TITLE, api, getSettings, hasSiteAccess, isFirefox } from "./shared.js";
+import { currentTab, make } from "./tools/ui.js";
 
 const $ = (id) => document.getElementById(id);
-
-function make(tag, className, textContent) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (textContent !== undefined) node.textContent = textContent;
-  return node;
-}
 
 $("version").textContent = api.runtime.getManifest().version;
 
@@ -21,7 +17,8 @@ async function renderStatus() {
   const status = $("status");
   status.classList.toggle("bad", browserLink === "disconnected");
   $("dot").className = `dot ${browserLink === "connected" ? "on" : browserLink === "disconnected" ? "off" : ""}`;
-  if (browserLink === "connected") status.textContent = `Connected · ${BROWSER} profile "${profile || "?"}"`;
+  if (browserLink === "off") status.textContent = "Agents are off";
+  else if (browserLink === "connected") status.textContent = `Connected · ${BROWSER} profile "${profile || "?"}"`;
   else if (browserLink === "disconnected") status.textContent = browserError || "Not connected.";
   else status.textContent = "Connecting…";
   $("retry").classList.toggle("hidden", browserLink !== "disconnected");
@@ -61,7 +58,7 @@ let activeTab = null;
 let tabShared = false;
 
 async function renderTab() {
-  [activeTab] = await api.tabs.query({ active: true, currentWindow: true });
+  activeTab = await currentTab();
   tabShared = false;
   if (activeTab?.groupId >= 0) {
     const group = await api.tabGroups.get(activeTab.groupId).catch(() => null);
@@ -141,9 +138,45 @@ async function renderActivity() {
   }
 }
 
+// ---------- tools ----------
+
+const TOOLS = { opengraph: "Open Graph", tech: "Tech on this page", media: "Media on this page" };
+
+async function openTool(name) {
+  const tab = await currentTab();
+  if (name === "browsers") {
+    const url = /^https?:/.test(tab?.url ?? "") ? tab.url : "";
+    await api.tabs.create({ url: api.runtime.getURL(`browsers.html${url && `?url=${encodeURIComponent(url)}`}`), index: tab ? tab.index + 1 : undefined });
+    return window.close();
+  }
+  $("title").textContent = TOOLS[name];
+  for (const id of ["home", "logo", "version"]) $(id).classList.add("hidden");
+  for (const id of ["tool", "back"]) $(id).classList.remove("hidden");
+  $("status").parentElement.classList.add("hidden");
+  const root = $("tool");
+  root.replaceChildren(make("p", "muted busy", "Looking at the page…"));
+  try {
+    if (!/^(https?|file):/.test(tab?.url ?? "")) throw new Error("This only works on web pages.");
+    const { open } = await import(`./tools/${name}.js`);
+    await open(root, tab);
+  } catch (e) {
+    root.replaceChildren(make("p", "card bad", /cannot access|permission/i.test(e?.message) ? "The browser doesn't let extensions look at this page." : e?.message || String(e)));
+  }
+}
+for (const button of document.querySelectorAll("[data-tool]")) button.addEventListener("click", () => openTool(button.dataset.tool));
+$("back").addEventListener("click", () => location.reload());
+if (isFirefox) document.querySelector('[data-tool="media"]').remove(); // needs parts only Chrome has
+
+async function renderTools() {
+  const { media } = await api.storage.session.get("media");
+  const label = document.querySelector('[data-tool="media"] span');
+  if (label) label.textContent = media?.active ? `Saving ${media.active}` : "Media";
+}
+
 // ---------- everything ----------
 
 function render() {
+  renderTools();
   renderStatus();
   renderControl();
   renderScripts();
@@ -154,3 +187,5 @@ function render() {
 }
 api.storage.onChanged.addListener(render);
 render();
+const asked = new URLSearchParams(location.search).get("tool");
+if (asked) openTool(asked);

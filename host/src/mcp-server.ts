@@ -25,7 +25,7 @@ const text = (t: string): ToolResult => ({ content: [{ type: "text", text: t }] 
 const browserOf = (p: Pick<Profile, "browser">) => (p.browser === "firefox" ? "Firefox" : "Chrome");
 const names = (ps: Profile[]) => ps.map((p) => `"${p.name}" (${browserOf(p)})`).join(", ");
 const SETUP =
-  "Ask the user to open Chrome or Firefox with the Harbor extension. If Harbor's toolbar menu says the native host is missing, they need to run host/install.sh once.";
+  "Ask the user to open Chrome or Firefox with the Harbor extension and to turn on \"Let agents use this browser\" in its toolbar menu. If Harbor's toolbar menu says the native host is missing, they need to run host/install.sh once.";
 
 /** The profile this agent's tools go to. It sticks, so a task never moves to another profile halfway. */
 async function currentProfile(): Promise<Profile> {
@@ -58,7 +58,7 @@ async function profileTool(name?: unknown): Promise<ToolResult> {
   if (PINNED && p?.id !== pinned?.id) return errorResult(`The user set this agent to the browser profile "${PINNED}". It can't use another one.`);
   if (!p) return errorResult(`No profile "${name}". Harbor knows: ${names(all) || "none yet"}. ${SETUP}`);
   const open = p.open ? p : await openProfile(p);
-  if (!open) return errorResult(`Couldn't connect to the ${browserOf(p)} profile "${p.name}". Ask the user to open it and check that Harbor is enabled there.`);
+  if (!open) return errorResult(`Couldn't connect to the ${browserOf(p)} profile "${p.name}". Ask the user to open it and check that Harbor is enabled there, with "Let agents use this browser" on in its toolbar menu.`);
   // A pinned agent keeps the user's own words, which still match if the profile is renamed later.
   if (!PINNED) chosen = open.id;
   return text(`Using the ${browserOf(open)} profile "${open.name}".`);

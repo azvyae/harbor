@@ -21,7 +21,10 @@ const variants: Record<string, (m: any) => void> = {
     // Firefox has no extension service workers: it runs the same module as an event page.
     m.background = { scripts: [m.background.service_worker], type: "module" };
     delete m.minimum_chrome_version;
-    m.permissions = m.permissions.filter((p: string) => p !== "debugger");
+    // Media (extension/media) needs Chrome's hidden page, so its menu entry isn't shown and its permissions go.
+    const chromeOnly = ["debugger", "offscreen", "declarativeNetRequestWithHostAccess", "webRequest", "unlimitedStorage"];
+    m.permissions = m.permissions.filter((p: string) => !chromeOnly.includes(p));
+    delete m.optional_permissions;
     m.browser_specific_settings = {
       gecko: {
         id: "harbor@azvya.dev",

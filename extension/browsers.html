@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Browsers · Harbor</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="browsers.css" />
+    <script type="module" src="browsers.js"></script>
+  </head>
+  <body class="browsers">
+    <header>
+      <div id="engines" class="seg" role="group" aria-label="Browser">
+        <button type="button" data-browser="safari">Safari <span class="mono"></span></button>
+        <button type="button" data-browser="chrome">Chrome <span class="mono"></span></button>
+        <button type="button" data-browser="firefox">Firefox <span class="mono"></span></button>
+      </div>
+      <div class="row">
+        <button class="iconbtn" type="button" data-go="back" aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg></button>
+        <button class="iconbtn" type="button" data-go="forward" aria-label="Forward"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" /></svg></button>
+        <button class="iconbtn" type="button" data-go="reload" aria-label="Reload"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7.500A6 6 0 1 0 16 11M16 4v4h-4" /></svg></button>
+      </div>
+      <form id="address" class="grow"><input id="url" class="input" type="text" inputmode="url" spellcheck="false" autocomplete="off" aria-label="Address" placeholder="localhost:5173 or example.com" /></form>
+      <div id="shapes" class="seg" role="group" aria-label="Screen">
+        <button type="button" data-shape="desktop" aria-label="Desktop" title="Desktop"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5" /><path d="M7 17h6" /></svg></button>
+        <button type="button" data-shape="tablet" aria-label="Tablet" title="Tablet"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12" height="15" rx="2" /></svg></button>
+        <button type="button" data-shape="phone" aria-label="Phone" title="Phone"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="2" /></svg></button>
+      </div>
+      <button id="consoleButton" class="btn plain small" type="button" aria-expanded="false" aria-controls="console">Console</button>
+      <select id="mac" class="input hidden" aria-label="Real Apple devices">
+        <option value="">Real Safari…</option>
+        <option value="mac">On a Mac</option>
+        <option value="ios">On an iPhone</option>
+        <option value="ipad">On an iPad</option>
+      </select>
+    </header>
+    <div id="bar" class="hidden"></div>
+    <main id="stage">
+      <div id="screen" class="hidden">
+        <canvas id="picture" tabindex="0" aria-label="The page in the chosen browser"></canvas>
+        <div id="select" class="hidden" role="listbox"></div>
+      </div>
+      <iframe id="frame" class="hidden" title="Real Safari" allow="clipboard-read; clipboard-write"></iframe>
+      <section id="note" class="card" aria-live="polite"></section>
+    </main>
+    <section id="console" class="hidden" aria-label="Console"><ul></ul></section>
+  </body>
+</html>

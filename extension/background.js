@@ -2,8 +2,11 @@
 // Firefox). It holds the native-messaging port that lets coding agents in any
 // MCP harness (T3 Code, Claude Code, Codex, OpenCode…) use this browser, and
 // runs their tool calls. The browser starts the native host when we connect and
-// stops it when we disconnect: no background service.
+// stops it when we disconnect: no background service. We only connect while the
+// user lets agents use this browser; otherwise this script and the host are both
+// out of memory. The other tools (tools/, media/, browsers.html) start on a click.
 // Agents can only touch tabs in the "Agent" tab group, and only on sites the user allowed (docs/PROTOCOL.md).
+import "./media/media.js";
 import { access, siteOf } from "./policy.js";
 import { EVALUATE_MAX_MS, EVALUATE_MS, PROTOCOL, RUN_STEPS, parseKey, validate } from "./protocol.js";
 import { BROWSER, GROUP_TITLE, NATIVE_HOST, api, getSettings, hasSiteAccess, isBlocked } from "./shared.js";
@@ -32,6 +35,7 @@ function connectHost() {
   p.onMessage.addListener((msg) => {
     if (msg.type === "ready") setBrowserLink("connected", "", msg.profile);
     else if (msg.type === "tool") onToolCall(p, msg);
+    else if (msg.type === "file") pieces.get(`${msg.id} ${msg.offset}`)?.(msg);
     else if (msg.type === "open-behind") behindReady();
   });
   p.onDisconnect.addListener((gone) => {
@@ -47,9 +51,19 @@ function connectHost() {
     .catch(() => {});
 }
 
-// The browser stops this script when the host is gone, so a timer wouldn't survive to reconnect; an alarm does.
-api.alarms.create("connect", { periodInMinutes: 0.5 });
-api.alarms.onAlarm.addListener(connectHost);
+/** Connected while agents may use this browser, and not a moment longer. */
+async function syncHost() {
+  if ((await getSettings()).controlEnabled) {
+    // The browser stops this script when the host is gone, so a timer wouldn't survive to reconnect; an alarm does.
+    if (!(await api.alarms.get("connect"))) api.alarms.create("connect", { periodInMinutes: 0.5 });
+    return connectHost();
+  }
+  await api.alarms.clear("connect");
+  port?.disconnect();
+  port = null;
+  await setBrowserLink("off");
+}
+api.alarms.onAlarm.addListener(({ name }) => void (name === "connect" && syncHost()));
 
 async function onToolCall(p, msg) {
   const name = String(msg.name ?? "");
@@ -65,7 +79,7 @@ async function onToolCall(p, msg) {
       setTimeout(() => api.runtime.reload(), 300);
     }
     else {
-      reply = await callTool(name, args);
+      reply = await callTool(name, args, undefined, msg.files);
       if (reply.needs) await addPending([reply.needs.site]);
       logTool(name, args, reply);
     }
@@ -100,7 +114,7 @@ function logActivity(entry) {
 function logTool(name, a, reply) {
   const args = a && typeof a === "object" && !Array.isArray(a) ? a : {};
   const summary =
-    (args.expression ? String(args.expression).replace(/\s+/g, " ") : "") || args.url || args.query || args.key || args.ref || args.fromRef || args.label || args.value || (args.steps ? `${args.steps.length} steps` : "") || (args.text ? `${String(args.text).length} characters` : "");
+    (args.expression ? String(args.expression).replace(/\s+/g, " ") : "") || (Array.isArray(args.files) ? args.files.map((f) => String(f).split(/[\\/]/).pop()).join(", ") : "") || args.url || args.query || args.key || args.ref || args.fromRef || args.label || args.value || (args.steps ? `${args.steps.length} steps` : "") || (args.text ? `${String(args.text).length} characters` : "");
   logActivity({ name, summary: String(summary).slice(0, 80), ok: !!reply.ok, error: reply.error });
   if (reply.needs) logActivity({ name: "site", summary: `asked ${reply.needs.site}`, ok: true });
 }
@@ -420,6 +434,7 @@ const DIALOG_OK = new Set(["dialog", "tab_close", "screenshot", "wait"]);
 async function useTab(ctx, tabId) {
   const tab = await resolveTab(tabId ?? ctx.runTabId);
   ctx.tabId = tab.id;
+  if (attached.has(tab.id)) used(tab.id);
   if (!NO_SITE_CHECK.has(ctx.name)) await gate(tab.url, false);
   const d = dialogs.get(tab.id);
   if (!tab.active && attached.has(tab.id)) await cover(tab.windowId); // draws it
@@ -489,6 +504,7 @@ if (hasDebugger) {
       dialogs.set(tabId, { type: params.type, message: String(params.message ?? "").slice(0, 300) });
       for (const fn of dialogWaiters.get(tabId) ?? []) fn();
     } else if (method === "Page.javascriptDialogClosed") dialogs.delete(tabId);
+    else if (method === "Page.fileChooserOpened" && pickers.has(tabId)) pickers.set(tabId, params);
   });
 }
 api.tabs.onRemoved.addListener((tabId) => {
@@ -507,10 +523,32 @@ api.tabs.onUpdated.addListener(async (tabId, info) => {
   if (info.groupId !== undefined && !(await agentGroupIds()).has(info.groupId)) releaseTab(tabId);
 });
 api.storage.onChanged.addListener(async (changes, area) => {
-  if (area === "local" && changes.controlEnabled?.newValue === false) for (const t of await api.tabs.query({})) releaseTab(t.id);
+  if (area !== "local" || !changes.controlEnabled) return;
+  syncHost();
+  if (!changes.controlEnabled.newValue) for (const t of await api.tabs.query({})) releaseTab(t.id);
 });
 
+// A tab under control is kept running as if it were in front, which costs memory and power. One no agent has touched for
+// a while goes back to being an ordinary background tab, which the browser may put to sleep. The next command takes it back.
+const IDLE_MS = 15 * 60_000;
+const lastUsed = new Map();
+let idleTimer = 0;
+function used(tabId) {
+  lastUsed.set(tabId, Date.now());
+  idleTimer ||= setTimeout(letGo, IDLE_MS);
+}
+async function letGo() {
+  idleTimer = 0;
+  for (const tabId of attached) {
+    if (dialogs.has(tabId)) continue; // letting go would answer it
+    if (Date.now() - (lastUsed.get(tabId) ?? 0) >= IDLE_MS) await releaseTab(tabId);
+  }
+  for (const tabId of lastUsed.keys()) if (!attached.has(tabId)) lastUsed.delete(tabId);
+  if (attached.size) idleTimer = setTimeout(letGo, 60_000);
+}
+
 async function attach(tabId) {
+  used(tabId);
   if (attached.has(tabId)) return;
   try {
     await api.debugger.attach({ tabId }, "1.3");
@@ -723,6 +761,94 @@ function composeFrames(results, maxChars) {
   if (out.length > maxChars) out = out.slice(0, maxChars) + `\n… truncated at ${maxChars} chars`;
   return out;
 }
+
+// ---------- uploads ----------
+
+const pickers = new Map(); // tabId -> the file picker that opened while an agent clicked, or null
+
+/** Runs act without a file picker opening on the user's screen. Returns the picker the page asked for, or null. */
+async function withoutPicker(tabId, act) {
+  if (!hasDebugger) return void (await act());
+  pickers.set(tabId, null);
+  const intercept = (enabled) => cdp(tabId, "Page.setInterceptFileChooserDialog", { enabled });
+  try {
+    await intercept(true);
+    await act();
+    return pickers.get(tabId);
+  } finally {
+    pickers.delete(tabId);
+    await Promise.race([intercept(false).catch(() => {}), sleep(500)]); // the tab may be gone
+  }
+}
+
+const pieces = new Map(); // "<file id> <offset>" -> who waits for that piece
+/** One piece of a file the native host opened for this call, as base64; empty past the end. */
+function piece(id, offset) {
+  return within(
+    new Promise((resolve, reject) => {
+      const key = `${id} ${offset}`;
+      pieces.set(key, (msg) => (pieces.delete(key), msg.error ? reject(new Error(msg.error)) : resolve(msg.data)));
+      port.postMessage({ type: "file", id, offset });
+    }),
+    30_000,
+    "Harbor's native host didn't send the file.",
+  );
+}
+
+/** Finds where the files go: a file field, the field behind a button, or an area that takes drops. */
+async function uploadTarget(tabId, frameId, ref, shown, key) {
+  const found = await inFrame(tabId, frameId, pageUploadTarget, ref, shown, key, false);
+  if (found.error) throw new Error(found.error);
+  if (found.field) return { frameId, ...found };
+  const picker = await withoutPicker(tabId, async () => {
+    if (frameId && hasDebugger) return; // a frame of another site opens a picker this debugger can't catch
+    await clickAt(tabId, await refPoint(tabId, shown));
+    await sleep(600);
+  });
+  if (picker?.backendNodeId) {
+    // Often a field the page never puts in the document, so it is lent a place there until it has the files.
+    const { object } = await cdp(tabId, "DOM.resolveNode", { backendNodeId: picker.backendNodeId });
+    await cdp(tabId, "Runtime.callFunctionOn", {
+      objectId: object.objectId,
+      functionDeclaration: `function (key) {
+        if (!this.isConnected) (this.style.display = "none"), this.setAttribute("data-harbor-lent", ""), document.documentElement.append(this);
+        this.setAttribute("data-harbor-upload", key);
+      }`,
+      arguments: [{ value: key }],
+    });
+    for (const { frameId: id, result } of await inAllFrames(tabId, pageUploadMarked, key)) if (result.field) return { frameId: id, ...result };
+  }
+  // No picker opened: a drop on the element if it takes one, or else the only file field in the same frame.
+  return { frameId, ...(await inFrame(tabId, frameId, pageUploadTarget, ref, shown, key, true)) };
+}
+
+async function uploadFiles(tabId, shown, files) {
+  const { frameId, ref } = await frameRef(tabId, shown);
+  const key = crypto.randomUUID();
+  const target = await uploadTarget(tabId, frameId, ref, shown, key);
+  try {
+    if (target.field && !target.multiple && files.length > 1) throw new Error("This field takes one file at a time. Call upload_file once per file.");
+    for (const [i, file] of files.entries()) {
+      let next = file.size ? piece(file.id, 0) : null;
+      for (let offset = 0; next; ) {
+        const data = await next;
+        if (!data) break;
+        offset += (data.length / 4) * 3 - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
+        next = offset < file.size ? piece(file.id, offset) : null; // on its way while the page takes this one
+        next?.catch(() => {});
+        await inFrame(tabId, target.frameId, pageUploadPiece, key, i, data);
+      }
+    }
+    const done = await inFrame(tabId, target.frameId, pageUploadFinish, key, files.map(({ name, type, size }) => ({ name, type, size })));
+    if (done?.error) throw new Error(done.error);
+    return { ...done, dropped: !target.field };
+  } catch (e) {
+    inFrame(tabId, target.frameId, pageUploadFinish, key, null).catch(() => {}); // lets go of what it already has
+    throw e;
+  }
+}
+
+const sizeText = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`);
 
 // ---------- evaluate ----------
 
@@ -946,6 +1072,67 @@ function pageScroll(direction, amount, ref, shown) {
   return `scrolled to ${Math.round(scrollY)} of ${Math.max(0, document.documentElement.scrollHeight - innerHeight)}`;
 }
 
+/** Marks the field or drop area for an upload. settle: nothing better was found, so take what there is. */
+function pageUploadTarget(ref, shown, key, settle) {
+  const el = document.querySelector(`[data-harbor-ref="${ref}"]`);
+  if (!el) return { error: `No element ${shown} on this page. Call read_page or find again.` };
+  const isField = (e) => e?.tagName === "INPUT" && e.type === "file";
+  let field = isField(el) ? el : isField(el.control) ? el.control : el.querySelector("input[type=file]");
+  if (!field && settle) {
+    const over = new DragEvent("dragover", { bubbles: true, cancelable: true, composed: true, dataTransfer: new DataTransfer() });
+    const all = document.querySelectorAll("input[type=file]");
+    if (el.dispatchEvent(over) && all.length === 1) field = all[0]; // it doesn't take drops
+  }
+  if (field?.disabled) return { error: `The file field at ${shown} is disabled.` };
+  if (field || settle) (field ?? el).setAttribute("data-harbor-upload", key);
+  return { field: !!field, multiple: !!field?.multiple || !!field?.webkitdirectory };
+}
+
+function pageUploadMarked(key) {
+  const el = document.querySelector(`[data-harbor-upload="${key}"]`);
+  return { field: !!el, multiple: !!el?.multiple };
+}
+
+/** Keeps a piece as a Blob, so the browser holds it outside the page's memory. */
+function pageUploadPiece(key, i, data) {
+  const all = (window.__harborUploads ??= {});
+  ((all[key] ??= [])[i] ??= []).push(new Blob([Uint8Array.fromBase64 ? Uint8Array.fromBase64(data) : Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]));
+}
+
+function pageUploadFinish(key, files) {
+  const parts = window.__harborUploads?.[key] ?? [];
+  if (window.__harborUploads) delete window.__harborUploads[key];
+  const el = document.querySelector(`[data-harbor-upload="${key}"]`);
+  if (!el) return { error: "The page changed during the upload. Call read_page and try again." };
+  el.removeAttribute("data-harbor-upload");
+  const lent = el.hasAttribute("data-harbor-lent");
+  try {
+    if (!files) return {};
+    const dt = new DataTransfer();
+    for (const [i, f] of files.entries()) {
+      const file = new File(parts[i] ?? [], f.name, { type: f.type, lastModified: Date.now() });
+      if (file.size !== f.size) return { error: `${f.name} didn't arrive whole. Try again.` };
+      dt.items.add(file);
+    }
+    if (el.tagName === "INPUT" && el.type === "file") {
+      el.files = dt.files;
+      el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return { accept: el.accept };
+    }
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    const r = el.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    const goal = document.elementFromPoint(at.clientX, at.clientY) ?? el;
+    goal.dispatchEvent(new DragEvent("dragenter", at));
+    const over = !goal.dispatchEvent(new DragEvent("dragover", at));
+    const took = !goal.dispatchEvent(new DragEvent("drop", at));
+    return over || took ? {} : { error: "No file picker opened there, and the page didn't take the dropped files. Find the file field or the upload button and use its ref." };
+  } finally {
+    if (lent) el.remove(), el.removeAttribute("data-harbor-lent"), (el.style.display = "");
+  }
+}
+
 // The frame probe: the parent waits for a token from one of its frames and reports that <iframe>'s content box.
 function pageFrameRect(token) {
   return new Promise((resolve) => {
@@ -1107,10 +1294,10 @@ async function checkControl() {
  * One tool call: validation, the gate before, the tool, the gate after.
  * runTabId: the tab of the `run` this call is a step of. Returns { ok, result?, error?, needs? }.
  */
-async function callTool(name, a, runTabId) {
+async function callTool(name, a, runTabId, files) {
   const bad = validate(name, a);
   if (bad) return { ok: false, error: bad };
-  const ctx = { name, runTabId, tabId: null };
+  const ctx = { name, runTabId, tabId: null, files };
   try {
     await checkControl();
     let result;
@@ -1194,10 +1381,13 @@ async function runTool(name, a, ctx) {
     case "click": {
       const tab = await useTab(ctx, a.tabId);
       const p = await pointOf(tab.id, a.ref, a.x, a.y);
-      await clickAt(tab.id, p, a.button || "left", Math.min(a.clickCount || 1, 3));
-      await settle(tab.id);
+      const picker = await withoutPicker(tab.id, async () => {
+        await clickAt(tab.id, p, a.button || "left", Math.min(a.clickCount || 1, 3));
+        await settle(tab.id);
+      });
       const t = await api.tabs.get(tab.id);
-      return text(`Clicked ${a.ref ?? `(${Math.round(p.x)}, ${Math.round(p.y)})`}. Page: ${t.title}\n${t.url}`);
+      const hint = picker ? ` It asks for ${picker.mode === "selectMultiple" ? "files" : "a file"}: call upload_file with ${a.ref ? `ref ${a.ref}` : "the ref of this element"} and the paths.` : "";
+      return text(`Clicked ${a.ref ?? `(${Math.round(p.x)}, ${Math.round(p.y)})`}.${hint} Page: ${t.title}\n${t.url}`);
     }
     case "hover": {
       const tab = await useTab(ctx, a.tabId);
@@ -1254,6 +1444,16 @@ async function runTool(name, a, ctx) {
       if (r?.error) throw new Error(r.error);
       await settle(tab.id);
       return text(`Selected "${r.label}" (value "${r.value}") in ${a.ref}.`);
+    }
+    case "upload_file": {
+      const tab = await useTab(ctx, a.tabId);
+      const files = ctx.files;
+      if (!files?.length) throw new Error("Harbor's native host is older than the extension. Ask the user to update Harbor and restart the browser.");
+      const done = await uploadFiles(tab.id, a.ref, files);
+      await settle(tab.id);
+      const what = files.length === 1 ? files[0].name : `${files.length} files (${files.map((f) => f.name).join(", ")})`;
+      const note = done.accept && !done.dropped ? ` The field says it takes ${done.accept}.` : "";
+      return text(`${done.dropped ? "Dropped" : "Put"} ${what}, ${sizeText(files.reduce((n, f) => n + f.size, 0))}, ${done.dropped ? "on" : "into"} ${a.ref}.${note} Check that the page took ${files.length === 1 ? "it" : "them"} before you go on.`);
     }
     case "scroll": {
       const tab = await useTab(ctx, a.tabId);
@@ -1397,11 +1597,11 @@ async function runTool(name, a, ctx) {
 // ---------- toolbar menu and question window ----------
 
 api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!sender.url?.startsWith(api.runtime.getURL(""))) return; // only Harbor's own pages
+  if (msg.to || !sender.url?.startsWith(api.runtime.getURL(""))) return; // the media tool's, or not from Harbor's own pages
   (async () => {
     switch (msg.type) {
       case "connect":
-        connectHost();
+        await syncHost();
         return { ok: true };
       case "share-tab": {
         // The user hands a tab to agents: it joins the Agent group, becomes their current tab, and its site is allowed for the session.
@@ -1438,7 +1638,7 @@ api.permissions.onRemoved.addListener(async () => {
   if (!(await hasSiteAccess())) api.storage.local.set({ controlEnabled: false });
 });
 
-api.runtime.onStartup.addListener(connectHost);
-api.runtime.onInstalled.addListener(connectHost);
+api.runtime.onStartup.addListener(syncHost);
+api.runtime.onInstalled.addListener(syncHost);
 
-connectHost();
+syncHost();

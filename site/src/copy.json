@@ -412,12 +412,12 @@
         "en": "If your harness can't show the question, the agent asks you itself with the same three choices. Several sites come as one checklist."
     },
     "commands.title": {
-        "id": "Dua puluh perintah tetap, plus satu yang lu nyalain sendiri",
-        "en": "Twenty fixed commands, and one you turn on yourself"
+        "id": "Dua puluh satu perintah tetap, plus satu yang lu nyalain sendiri",
+        "en": "Twenty-one fixed commands, and one you turn on yourself"
     },
     "commands.text": {
-        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Dua puluh perintah biasanya nggak pernah ngejalanin kode tulisan agent. Pengecualiannya cuma satu, `evaluate`, yang ngejalanin JavaScript di halaman kayak console DevTools. Dia mati dari awal, dan baru jalan kalau lu nyalain \"Let agents run scripts\" di menu toolbar Harbor, itu pun cuma di situs yang udah lu izinin.",
-        "en": "Harbor is a protocol with a fixed list of commands. The twenty regular ones never run code an agent wrote. The one exception is `evaluate`, which runs JavaScript in the page like the DevTools console. It is off until you turn on \"Let agents run scripts\" in Harbor's toolbar menu, and even then it works only on sites you allowed."
+        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Dua puluh satu perintah biasanya nggak pernah ngejalanin kode tulisan agent. Pengecualiannya cuma satu, `evaluate`, yang ngejalanin JavaScript di halaman kayak console DevTools. Dia mati dari awal, dan baru jalan kalau lu nyalain \"Let agents run scripts\" di menu toolbar Harbor, itu pun cuma di situs yang udah lu izinin.",
+        "en": "Harbor is a protocol with a fixed list of commands. The twenty-one regular ones never run code an agent wrote. The one exception is `evaluate`, which runs JavaScript in the page like the DevTools console. It is off until you turn on \"Let agents run scripts\" in Harbor's toolbar menu, and even then it works only on sites you allowed."
     },
     "commands.1.title": {
         "id": "Dicek dua kali",

@@ -11,13 +11,15 @@ flowchart LR
   BG -- "fixed commands, isolated world" --> TAB[Tabs in the Agent group]
 ```
 
+This document is about agents. The tools in the toolbar menu (Open Graph, Tech, Media, Browsers) are for the user and can't be reached through the protocol; see [The menu's own tools](#the-menus-own-tools).
+
 ## Principles
 
-1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 23 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
+1. **A fixed command set.** An agent can only send the commands in `extension/protocol.js`. The 24 regular commands never run code written by an agent: their page scripts are functions that ship inside the extension and run in the extension's isolated world. The one exception is `evaluate` (since 0.8.2), which runs JavaScript the agent sent; it is refused unless the user turned on "Let agents run scripts" (`allowScripts`, see [Scripts](#scripts)). The old `javascript` tool and the `allowJs` setting are removed.
 2. **Checked twice.** `validate(name, args)` runs in the MCP server before a call leaves, and again in the extension when it arrives, because another local program could write to the socket.
 3. **Asked in the harness, never in a popup.** Before an agent touches a site it has not been given in this profile, the user is asked in the harness: allow until the browser closes, always allow, or reject. An agent can list every site a task needs up front (`request_sites`), so the user answers once with a checklist. Since 0.8.4 nothing opens in the browser to ask.
 4. **The Agent tab group stays the boundary.** Agents only see tabs in the "Agent" group. Blocked sites are never asked about and never reachable.
-5. **Nothing in the background.** The browser starts the native host and stops it. No server, no analytics.
+5. **Nothing in the background.** The browser starts the native host and stops it, and only while the user lets agents use the browser. No server, no analytics.
 
 ## Files and who owns what
 
@@ -33,6 +35,9 @@ flowchart LR
 | `host/src/mcp-server.ts` | Profile choice, validation, the permission question (elicitation or hand-off to the agent), relays calls |
 | `host/src/native-host.ts` | Relay between the socket and the browser. No harness code |
 | `host/src/profiles.ts` | Chrome-family and Firefox profiles |
+| `host/src/files.ts` | Checks and reads the files of `upload_file` |
+| `host/src/browsers.ts`, `extension/browsers.*` | The Browsers page and the engines behind it |
+| `extension/tools/`, `extension/media/` | The menu's own tools |
 
 ## `extension/protocol.js`
 
@@ -69,6 +74,7 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 | `drag` | `fromRef?`, `fromX?`, `fromY?`, `toRef?`, `toX?`, `toY?`, `tabId?` | Press, move in steps, release |
 | `type` | `text`, `ref?`, `clear?`, `submit?`, `tabId?` | Types into the ref, or into what has focus |
 | `press_key` | `key`, `tabId?` | One key or a shortcut such as `Ctrl+B` |
+| `upload_file` | `ref`, `files` (1 to 20 absolute paths), `tabId?` | Puts local files into a file field, through a button that opens a file picker, or onto a drop area; see [Uploads](#uploads) |
 | `select` | `ref`, `value?`, `label?`, `tabId?` | Picks an option of a `<select>` |
 | `scroll` | `direction?`, `amount?`, `ref?`, `x?`, `y?`, `tabId?` | Scrolls the page, a ref into view, or the wheel at a point |
 | `screenshot` | `tabId?` | JPEG of the visible part |
@@ -80,7 +86,7 @@ export function parseKey(combo);      // "Ctrl+Shift+K" -> { key, code, keyCode,
 
 `RUN_STEPS`: navigate, read_page, get_text, find, click, hover, drag, type, press_key, select, scroll, wait, wait_for, dialog, evaluate. A step may not carry its own `tabId`.
 
-Reply timeouts: the MCP server waits 90 s for the browser's answer to a call. `evaluate` adds its `timeoutMs` (30 s when not given). `run` adds 2 s per step plus the timeout of each `evaluate` step, capped at 20 minutes in all (`replyTimeout` in `extension/protocol.js`).
+Reply timeouts: the MCP server waits 90 s for the browser's answer to a call, and 10 minutes for `upload_file`. `evaluate` adds its `timeoutMs` (30 s when not given). `run` adds 2 s per step plus the timeout of each `evaluate` step, capped at 20 minutes in all (`replyTimeout` in `extension/protocol.js`).
 
 ## Messages
 
@@ -92,7 +98,8 @@ Reply timeouts: the MCP server waits 90 s for the browser's answer to a call. `e
 
 - extension → host `{ type: "hello", marker, browser: "Chrome" | "Firefox", version, protocol: 1 }`
 - host → extension `{ type: "ready", profile }`
-- host → extension `{ type: "tool", id, name, args }`
+- host → extension `{ type: "tool", id, name, args, files? }`, with `files` `[{ id, name, type, size }]` for `upload_file`
+- extension → host `{ type: "file", id, offset }`; host → extension `{ type: "file", id, offset, data }` with the piece as base64 (720 kB at most, empty past the end) or `error`. Only for the files of a call that is still running
 - extension → host `{ type: "result", id, ok, result?, error?, needs? }`, where `needs` is `{ site, url, done }`
 - extension → host `{ type: "open-behind" }`, just before it opens a window; host → extension `{ type: "open-behind" }` once new windows open without focus (`host/src/behind.ts`). The extension waits at most 500 ms, so an older host only costs that
 
@@ -161,6 +168,22 @@ A tab the user hands over from the toolbar menu gets its site allowed for the se
 
 The value of the last expression is returned as JSON, cut at `maxChars` (default 20 000). It stops after `timeoutMs` (default 30 s, at most 10 minutes).
 
+## Uploads
+
+The native host checks every path of an `upload_file` call before the extension hears of it: absolute, readable, a file, 1 GB together at most, and not a key, a password file or part of a browser profile (after following links). The extension only gets ids, names, types and sizes, asks for the bytes piece by piece, and collects them in the frame of the target, in its isolated world, as Blobs, so they are not held in memory. Where they go:
+
+1. A file field at `ref`, or the one inside it or behind its label: `files` is set and `input` and `change` are sent.
+2. Otherwise Harbor clicks `ref` with the file picker intercepted (Chrome: `Page.setInterceptFileChooserDialog`). If the page asks for a picker, its field gets the files, also when that field isn't in the document.
+3. Otherwise the files are dropped on `ref`. If the element doesn't take drops and its frame has exactly one file field, that field gets them.
+
+`click` runs with the picker intercepted too, so no picker opens on the user's screen; its answer then tells the agent to use `upload_file`. In Firefox only 1 and 3 work.
+
+## The menu's own tools
+
+- **Open Graph** and **Tech** run one function in the tab on a click, with `activeTab`. The menu does the rest and is gone when it closes; Tech matches in a worker that ends right after.
+- **Media** needs `downloads` and `<all_urls>`, asked for on the first use. `extension/media/media.js` registers no listener or page script until the user has a tab watched or recorded, only for that tab's requests, and removes them afterwards. The hidden page that downloads and joins (`offscreen.html`) is open only while there is work.
+- **Browsers** opens a native host of its own: the first message is `{ type: "browsers" }` instead of `hello`. It then runs one engine through Playwright and sends its picture as JPEG frames (`frame`, answered with `ack`, two on their way at most) and gets `input` back. The process ends with the page.
+
 ## Input
 
 Chrome-family browsers send mouse and keyboard through `chrome.debugger` (trusted events, so canvas editors such as web Word, Canva and CapCut receive them): `Input.dispatchMouseEvent` (moved, pressed, released, wheel), `Input.dispatchKeyEvent` with modifiers and editing commands for Ctrl/Cmd + A, C, X, V, Z, Y, and `Input.insertText`. `Page.javascriptDialogOpening` is recorded so `dialog` can answer, and a tool that finds a dialog open says so.
@@ -180,4 +203,4 @@ Each browser profile that runs Harbor starts its own native host, with its own s
 
 ## One manifest for both browsers
 
-`extension/manifest.json` is the Chrome manifest and loads unpacked in Chrome 121+: `background` has only `service_worker` (with `"type": "module"`), because Chrome flags `background.scripts` in Manifest V3. `bun run firefox` writes `dist/firefox/`, which loads as a temporary add-on in Firefox 140+: there `background` has `scripts` instead, `debugger` is dropped, and `browser_specific_settings.gecko` has the id `harbor@azvya.dev`, `strict_min_version` `140.0` and `data_collection_permissions` `{ "required": ["websiteContent", "browsingActivity"] }`. Permissions: `storage`, `alarms`, `tabs`, `tabGroups`, `scripting`, `webNavigation`, `debugger`, `nativeMessaging`; optional host permission `<all_urls>`. `scripts/build.ts` writes one zip per browser and removes what the other browser needs.
+`extension/manifest.json` is the Chrome manifest and loads unpacked in Chrome 140+: `background` has only `service_worker` (with `"type": "module"`), because Chrome flags `background.scripts` in Manifest V3. `bun run firefox` writes `dist/firefox/`, which loads as a temporary add-on in Firefox 140+: there `background` has `scripts` instead, `debugger` is dropped, and `browser_specific_settings.gecko` has the id `harbor@azvya.dev`, `strict_min_version` `140.0` and `data_collection_permissions` `{ "required": ["websiteContent", "browsingActivity"] }`. Permissions: see `store/listing.md`. The Firefox build has no Media tool and drops the permissions only that needs. `scripts/build.ts` writes one zip per browser and removes what the other browser needs.

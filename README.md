@@ -4,15 +4,18 @@ Harbor lets the coding agent in your MCP harness (T3 Code, Claude Code, Codex, O
 
 Give the order in your harness, as you always do: turn on an API in Google Cloud, add a webhook, check a dashboard. The browser only shows a small toolbar menu.
 
+The same menu has four [tools for yourself](#tools-in-the-menu): check how a page looks when it is shared, see what it is built with, save its video or audio, and open it in the real engines of Safari, Chrome and Firefox. None of them runs until you click it, and nothing stays in memory afterwards.
+
 > Harbor is an independent project. It is not affiliated with or endorsed by T3 Tools, the OpenCode project, Anthropic or OpenAI.
 
 ## What an agent can do
 
-Twenty fixed commands that never run code written by an agent, and one that does, `evaluate`, which stays off until you turn it on.
+Twenty-one fixed commands that never run code written by an agent, and one that does, `evaluate`, which stays off until you turn it on.
 
 - **Profiles and tabs:** `profile`, `tabs_list`, `tab_open`, `tab_close`, `navigate`
 - **Reading:** `read_page`, `get_text`, `find`, `screenshot`
 - **Input:** `click`, `hover`, `drag`, `type`, `press_key`, `select`, `scroll`
+- **Files:** `upload_file` (images, video, documents; see [Uploading files](#uploading-files))
 - **Waiting and dialogs:** `wait`, `wait_for`, `dialog`
 - **Several steps at once:** `run` (up to 100 steps in one call; it stops at the first that fails)
 - **Scripts, off by default:** `evaluate` (runs JavaScript in the page; see [Running scripts](#running-scripts))
@@ -40,11 +43,11 @@ flowchart LR
   BG -- "fixed commands, isolated world" --> TAB[Tabs in the Agent group]
 ```
 
-Nothing runs in the background. While the extension runs, the browser starts a small [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) host, and stops it when the browser closes.
+Nothing runs in the background. While **Let agents use this browser** is on, the browser starts a small [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) host, and stops it when the browser closes.
 
 ## Install
 
-Needs [Bun](https://bun.sh), and Chrome 121+ or another Chromium browser (Brave, Edge, Vivaldi, Chromium), or Firefox 140+. macOS and Linux for now; Windows needs a registry entry for the native host (PRs welcome). Harbor is not on the Chrome Web Store or addons.mozilla.org yet.
+Needs [Bun](https://bun.sh), and Chrome 140+ or another Chromium browser (Brave, Edge, Vivaldi, Chromium), or Firefox 140+. macOS and Linux for now; Windows needs a registry entry for the native host (PRs welcome). Harbor is not on the Chrome Web Store or addons.mozilla.org yet.
 
 1. **Get the code and register the native host** (one time; it writes small JSON files the browsers read, for both browser families, and nothing runs in the background):
    ```sh
@@ -75,6 +78,27 @@ Use the absolute path to `bun` (`bun -e 'console.log(process.execPath)'`) if you
   args = ["/path/to/harbor/host/src/mcp-server.ts"]
   ```
 
+## Tools in the menu
+
+Each tool works on the tab you are looking at, with the access your click gives it. Its code loads on the click and is gone when the menu closes.
+
+| Tool | What it does |
+| --- | --- |
+| **Open Graph** | Previews the page as Facebook, WhatsApp, X, LinkedIn, Slack and Google show it. Checks the tags, the picture's real size and shape, and what search engines read, and whether the tags are in the HTML the server sends (apps don't run JavaScript). Writes the missing tags for you to copy. |
+| **Tech** | Names what the page is built with, with versions, from more than 7,000 technologies. The list is the open one of [webappanalyzer](https://github.com/enthec/webappanalyzer) (GPL-3.0). It isn't part of Harbor: the first use fetches it from GitHub, and again after a month. Pages are matched on your computer. |
+| **Media** (Chrome family) | Saves the video or audio of a page as one normal file: plain files, HLS (`.m3u8`, `.ts`), DASH and `blob:` players, over many connections at once. When a click isn't enough, Harbor reloads the tab and watches or records that tab only. Copy-protected (DRM) video can't be saved. Save only what you're allowed to. |
+| **Browsers** | Opens the page in a tab where you switch between Safari, Chrome and Firefox, on a desktop, tablet or phone screen. |
+
+### Browsers
+
+The engines are real ones, running on your computer without a window; the tab shows their picture and passes your mouse and keys on. Pages on `localhost` work.
+
+- **Safari** is WebKit, the engine Safari runs on, in the build Playwright makes for Linux and Mac. It is not Apple's Safari app: outside a Mac it has no HLS video, no Apple Pay and no iOS keyboard.
+- **Chrome** is the Google Chrome you have installed. **Firefox** is Playwright's build of Firefox; on a phone or tablet it gets the screen size, touch and name of Firefox for Android.
+- **Real Safari** on a Mac, iPhone or iPad shows up when [device-lab](https://github.com/azvyae/device-lab) is installed. It starts one of GitHub's Macs for you.
+- **One engine at a time.** Switching ends the one before it as soon as the new one shows its first picture. Your address, login and place on the page are kept while the tab is open. An engine takes about 350 to 600 MB; out of sight it stops drawing at once and ends after a minute, and closing the tab ends everything.
+- **First use** downloads the engines (about 200 MB) into Harbor's data folder and Playwright's cache. On Linux an engine may need a few system libraries; the page then shows the command.
+
 ## Several profiles
 
 Load Harbor in each browser profile agents should use, in Chrome-family browsers and in Firefox alike. There is nothing to name or configure: Harbor recognises the profile by itself and shows its name in the toolbar menu. Each profile has its own allowed and blocked sites.
@@ -95,6 +119,14 @@ The input commands are made for editors that run in a web page, such as Word on 
 - **Shortcuts.** `press_key` takes a key or a combination such as `Ctrl+B` or `Ctrl+Shift+K`. Copy, cut, paste, undo and redo work as editing commands.
 - **Frames.** `read_page`, `find` and `get_text` look inside the frames of a page, and refs inside a frame can be clicked. A frame that doesn't answer within 4 s, such as an ad that never finishes loading, is left out.
 
+## Uploading files
+
+`upload_file` puts files from your computer into a page: into a file field, through a button that would open the file picker, or onto an area that takes dropped files. No picker opens on your screen. Up to 1 GB per call.
+
+- The agent names absolute paths. The native host reads them, piece by piece; the extension can only ask for the files of the call it is working on.
+- Keys, password files (`.env`, `.pem`, `.kdbx`, ...) and browser profiles are refused, because a page could trick an agent into sending them.
+- Each upload is listed in the menu's recent actions, and only works on sites you allowed.
+
 ## Running scripts
 
 `evaluate` runs JavaScript in the page's main frame, like the DevTools console, and returns the result as JSON. Top-level `await` works. It may run up to 10 minutes (30 s by default), and it can also be a step in `run`. It helps with games and long jobs, where reading the state as data or looping inside the page beats many single clicks.
@@ -110,13 +142,20 @@ Desktop apps are out of reach: a browser extension can only work inside the brow
 - Agents can only see and control tabs in the **"Agent" tab group**: tabs they open with `tab_open`, and tabs you hand over with **Hand this tab to agents** in the toolbar menu. Take a tab back from the same menu.
 - **One site at a time.** An agent can't use a site you haven't allowed in this profile. Harbor checks the site before a command, and again after it, because a click or a redirect can land somewhere else; then the result is withheld until you answer.
 - **Blocked sites** are never asked about, and agents can't see, open or stay on them. Frames on a blocked address are left out of what agents read. Add your bank, mail and anything else an agent has no business in.
-- **A fixed command set.** Agents can only send the commands above. Each call is checked in the MCP server and again in the extension. Page scripts ship inside the extension and run in its isolated world. The twenty regular commands never run code written by an agent; `evaluate` does, and only while **Let agents run scripts** is on.
+- **A fixed command set.** Agents can only send the commands above. Each call is checked in the MCP server and again in the extension. Page scripts ship inside the extension and run in its isolated world. The twenty-one regular commands never run code written by an agent; `evaluate` does, and only while **Let agents run scripts** is on.
 - **One switch**, Let agents use this browser, stops all of it. The toolbar menu shows the last 40 actions, kept in memory until the browser closes.
 - Agents can open web pages only (`http`, `https`), not files on your disk. Passwords, one-time codes and card numbers are hidden in what `read_page` and `find` return (a screenshot still shows what is on screen).
 - A web page can try to give your agent orders. Harbor marks page text as data, but no marking stops every attempt, so keep approvals on in your harness.
 - In Chrome-family browsers, input goes through `chrome.debugger`, so the browser shows its "started debugging this browser" bar while an agent works.
 - The sockets live in Harbor's data folder (`~/.local/share/harbor`, or `~/Library/Application Support/harbor`), which only your user can enter, and are deleted when the browser closes.
 - See [PRIVACY.md](PRIVACY.md). The extension has no servers of its own and no analytics.
+
+## What changed in 0.9
+
+- Four tools in the toolbar menu: Open Graph, Tech, Media and Browsers. See [Tools in the menu](#tools-in-the-menu).
+- New command `upload_file`. A `click` on an upload button no longer opens a file picker on your screen; it tells the agent to use `upload_file`.
+- Less memory. With **Let agents use this browser** off, the native host isn't started any more and Harbor's background script sleeps, so nothing of Harbor is in memory. A tab no agent touched for 15 minutes is let go, so the browser may put it to sleep; the next command takes it back.
+- Harbor needs Chrome 140 or newer.
 
 ## What changed in 0.8
 
@@ -163,6 +202,7 @@ bun test          # protocol validation, MCP server and permission question, nat
 bun run check     # syntax-check the extension
 bun run build     # dist/harbor-<version>-chrome.zip and dist/harbor-<version>-firefox.zip
 bun run e2e       # drives a real browser end to end (local, needs a Chromium)
+bun scripts/e2e-tools.ts   # the menu's tools and the Browsers page, end to end (local, needs a Chromium and ffmpeg)
 bun run icons     # redraw the icons
 ```
 

@@ -407,3 +407,43 @@ test("request_sites asks in the harness with one field per site when it can", as
   await c.close();
   await chrome.close();
 }, 20_000);
+
+test("upload_file: the host checks the paths and sends the pieces the extension asks for", async () => {
+  const { env, dir } = sandbox();
+  const file = join(dir, "photo.png");
+  const bytes = Buffer.alloc(1_000_000, 7);
+  writeFileSync(file, bytes);
+  mkdirSync(join(dir, ".ssh"));
+  writeFileSync(join(dir, ".ssh/config"), "x");
+  let offered: any;
+  const chrome = await fakeChrome(env, "", {
+    handler: async (msg: any) => {
+      offered = msg.files[0];
+      let got = 0;
+      for (;;) {
+        chrome.send({ type: "file", id: offered.id, offset: got });
+        const piece: any = await (async () => {
+          for (let i = 0; i < 100; i++, await Bun.sleep(20)) {
+            const m = chrome.seen.find((s) => s.type === "file" && s.offset === got);
+            if (m) return m;
+          }
+        })();
+        if (!piece?.data) break;
+        got += Buffer.from(piece.data, "base64").length;
+      }
+      return { ok: true, result: { content: [{ type: "text", text: `got ${got}` }] } };
+    },
+  });
+  const r = await mcp(env, [call(1, "upload_file", { ref: "r1", files: [file] }), call(2, "upload_file", { ref: "r1", files: [join(dir, ".ssh/config")] }), call(3, "upload_file", { ref: "r1", files: ["photo.png"] })]);
+  expect(textOf(r[1])).toBe("got 1000000");
+  expect(offered).toMatchObject({ name: "photo.png", type: "image/png", size: 1_000_000 });
+  expect(offered.path).toBeUndefined();
+  expect(r[2].isError).toBe(true);
+  expect(textOf(r[2])).toContain("never uploads");
+  expect(textOf(r[3])).toContain("isn't an absolute path");
+  // Once the call is over the file can't be asked for any more.
+  chrome.send({ type: "file", id: offered.id, offset: 0 });
+  await Bun.sleep(200);
+  expect(chrome.seen.findLast((s) => s.type === "file").error).toBe("Unknown file.");
+  await chrome.close();
+});
