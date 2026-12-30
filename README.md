@@ -97,7 +97,9 @@ The engines are real ones, running on your computer without a window; the tab sh
 - **Chrome** is the Google Chrome you have installed. **Firefox** is Playwright's build of Firefox; on a phone or tablet it gets the screen size, touch and name of Firefox for Android.
 - **Real Safari** on a Mac, iPhone or iPad shows up when [device-lab](https://github.com/azvyae/device-lab) is installed. It starts one of GitHub's Macs for you.
 - **One engine at a time.** Switching ends the one before it as soon as the new one shows its first picture. Your address, login and place on the page are kept while the tab is open. An engine takes about 300 to 620 MB; out of sight it stops drawing at once and ends after a minute, and closing the tab ends everything.
-- **Speed.** You see pictures of a real engine, not the engine's own window. On Linux, Safari's engine and Chrome draw on the graphics card when there is one. On a 2560x1440 screen Safari gives about 30 pictures a second, Chrome 50 and Firefox 23, and a click shows after about 0.1 second. Measure yours with `HARBOR_SIZE=1920x1010 HARBOR_DPR=1.33 bun scripts/e2e-tools.ts speed`.
+- **In a window of its own**, which is how it starts, the engine draws straight to your screen with the graphics card, as often as the screen can: 100 times a second on a screen of 100 Hz, for all three. Mouse, keys, dialogs and lists are the engine's own. Harbor's page is its remote control and keeps the console. A heavy page can still be slower, as it would be in that browser.
+- **In the tab**, one click away, you see pictures of the engine: about 30 a second for Safari, 50 for Chrome and 23 for Firefox on a 2560x1440 screen, and a click shows after about 0.1 second.
+- **Screens with a scale such as 133%.** Safari's engine only draws at whole numbers there: smooth and a little soft, or sharp and slower. Harbor's page has a button for it. Screens at 100% or 200% have both.
 - **First use** downloads the engines (about 200 MB) into Harbor's data folder and Playwright's cache. On Linux an engine may need a few system libraries; the page then shows the command.
 
 ## Several profiles
@@ -204,6 +206,7 @@ bun run check     # syntax-check the extension
 bun run build     # dist/harbor-<version>-chrome.zip and dist/harbor-<version>-firefox.zip
 bun run e2e       # drives a real browser end to end (local, needs a Chromium)
 bun scripts/e2e-tools.ts   # the menu's tools and the Browsers page, end to end (local, needs a Chromium and ffmpeg)
+HIDDEN_SCREEN=2560x1440@100 scripts/hidden-desktop.sh bun scripts/e2e-tools.ts windows   # the engines' own windows, on a GNOME desktop nobody sees
 bun run icons     # redraw the icons
 ```
 

@@ -6,6 +6,7 @@ body.browsers { display: flex; flex-direction: column; height: 100vh; overflow: 
 .browsers > header .iconbtn:hover { background: rgb(255 255 255 / 0.16); color: var(--foam); }
 .browsers > header .iconbtn svg { width: 18px; height: 18px; }
 .browsers > header .input { border: 0; padding: 7px 12px; color: var(--ink); }
+.browsers > header .iconbtn[aria-pressed="true"] { background: var(--foam); color: var(--deep); }
 #address { min-width: 120px; }
 #mac { width: auto; font-family: inherit; font-weight: 600; }
 

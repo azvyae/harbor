@@ -21,6 +21,8 @@ const PACKAGE = join(HOME, "node_modules/playwright-core");
 const SLEEP_MS = Number(process.env.HARBOR_SLEEP_MS) || 60_000; // shorter in the tests
 /** A message to the browser can hold 1 MB. */
 const PART = 900_000;
+/** The height of a browser window's own bars, about. */
+const WINDOW_BARS = 80;
 
 type Name = "safari" | "chrome" | "firefox";
 type Shape = "desktop" | "tablet" | "phone";
@@ -38,7 +40,7 @@ const CHROME = [
 ].find((p) => existsSync(p));
 
 /** The room the page has for the picture, in its own pixels, and how many real pixels each of those is. */
-type View = { width: number; height: number; scale: number };
+type View = { width: number; height: number; scale: number; sharp?: boolean };
 type Saved = { url: string; scroll: number; storage?: any };
 
 /** Playwright, or undefined while it isn't there or is another version. */
@@ -78,7 +80,13 @@ let graphics = (() => {
   }
 })();
 
-/** One running engine with one page in view. */
+/** Whether an engine can open a window of its own here. */
+const canOpenWindows = process.platform !== "linux" || !!(process.env.WAYLAND_DISPLAY || process.env.DISPLAY);
+
+/**
+ * One running engine with one page in view: as pictures in Harbor's page, or in a window of its own (`own`). There the
+ * engine draws straight to the screen, as often as the screen can, and mouse, keys, lists and dialogs are its own.
+ */
 class Session {
   browser: any;
   context: any;
@@ -98,14 +106,20 @@ class Session {
   private hoverAt = 0;
   private pressed = false;
   private told = 0;
+  private url = "";
+  private leaving = false;
+  private scale = 1;
   onFirst = () => {};
   onRetry = () => {};
+  /** The user closed the engine's own window. */
+  onLeave = (_: Saved) => {};
   closed = false;
 
   constructor(
     readonly name: Name,
     readonly shape: Shape,
     private view: View,
+    readonly own: boolean,
     private send: (msg: object) => void,
   ) {}
 
@@ -118,23 +132,28 @@ class Session {
 
   async start(ua: string, saved?: Saved) {
     const pw = playwright();
-    const scale = Math.min(Math.max(this.view.scale || 1, 1), 3);
+    const scale = (this.scale = Math.min(Math.max(this.view.scale || 1, 1), 3));
     // Chrome only draws its pictures sharp when the whole browser is scaled, not just the page, and sends none at all
     // when that scale isn't a whole number.
-    this.browser =
-      this.name === "chrome"
+    this.browser = this.own
+      ? await this.openWindow(pw)
+      : this.name === "chrome"
         ? await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: [`--force-device-scale-factor=${Math.ceil(scale)}`, ...(graphics ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [])] })
         : this.name === "safari"
           ? await pw.webkit.launch({ env: this.safariEnv(scale) })
           : await pw.firefox.launch();
+    if (this.closed) return this.browser.close(); // the user went on while it started
     this.browser.on("disconnected", () => this.died());
     const options: any = { acceptDownloads: false, storageState: saved?.storage };
-    if (this.shape === "desktop") {
+    if (this.own && this.shape === "desktop") options.viewport = null; // the page follows the window
+    else if (this.shape === "desktop") {
       Object.assign(options, { viewport: { width: this.view.width, height: this.view.height }, deviceScaleFactor: scale });
       if (this.name === "chrome") options.userAgent = ua.replace("HeadlessChrome", "Chrome") || undefined;
     } else {
       const { defaultBrowserType, ...device } = pw.devices[DEVICES[this.name][this.shape]];
       Object.assign(options, device);
+      // A tablet is taller than most screens.
+      if (this.own) options.viewport = { width: device.viewport.width, height: Math.min(device.viewport.height, this.view.height) };
       if (this.name === "firefox") {
         // Firefox has no phone mode, so it gets the size, the touch screen and the name of Firefox for Android.
         delete options.isMobile;
@@ -145,10 +164,45 @@ class Session {
     this.context = await this.browser.newContext(options);
     // Safari's engine on Linux and Mac has touch events but says it has no touch screen.
     if (this.touch && this.name === "safari") await this.context.addInitScript(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5, configurable: true }));
-    this.context.on("page", (p: any) => this.pages.includes(p) || this.add(p).catch(() => {}));
-    await this.add(await this.context.newPage());
-    const size = this.page.viewportSize();
-    this.send({ type: "opened", browser: this.name, version: this.browser.version(), width: size.width, height: size.height, touch: this.touch, device: this.shape === "desktop" ? "" : DEVICES[this.name][this.shape] });
+    // The first page comes both ways, and must not be taken in twice.
+    let adding = Promise.resolve();
+    const add = (p: any) => (adding = adding.then(() => (this.pages.includes(p) ? undefined : this.add(p))).catch(() => {}));
+    this.context.on("page", add);
+    await add(await this.context.newPage());
+    const size = this.page.viewportSize() ?? this.view;
+    this.send({ type: "opened", browser: this.name, own: this.own, version: this.browser.version(), width: size.width, height: size.height, touch: this.touch, device: this.shape === "desktop" ? "" : DEVICES[this.name][this.shape] });
+  }
+
+  /** Starts the engine with a window on the user's screen, as large as the room in Harbor's page. Firefox picks its own size. */
+  private openWindow(pw: any) {
+    const wayland = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY;
+    const { width, height } = this.view;
+    if (this.name === "chrome")
+      return pw.chromium.launch({
+        headless: false,
+        ...(CHROME ? { executablePath: CHROME, chromiumSandbox: true } : {}),
+        args: [`--window-size=${width},${height + WINDOW_BARS}`, ...(wayland ? ["--ozone-platform=wayland"] : [])],
+        ignoreDefaultArgs: ["--enable-automation"], // the bar about being controlled
+      });
+    if (this.name === "firefox") return pw.firefox.launch({ headless: false, env: { ...process.env, ...(wayland ? { MOZ_ENABLE_WAYLAND: "1" } : {}) } });
+    // GTK's OpenGL renderer: with its usual one, Vulkan, a full window gets 80 pictures a second on a screen of 100 Hz.
+    // It draws all of the window every time, or thin lines stay behind on a phone's page.
+    return pw.webkit.launch({ headless: false, env: { ...process.env, ...(wayland ? { GDK_BACKEND: "wayland" } : {}), GSK_RENDERER: process.env.GSK_RENDERER || "ngl", GSK_DEBUG: "full-redraw", ...(graphics || process.platform !== "linux" ? {} : { LIBGL_ALWAYS_SOFTWARE: "1" }) } });
+  }
+
+  /**
+   * Sizes a window of Safari's engine, and sets how many pixels it draws on a screen with a scale such as 133%. There the
+   * engine only knows whole numbers: at 200% it is sharp but draws twice what the screen shows, at 30 to 60 pictures a
+   * second. At 100% it is as smooth as the screen and a little soft. (A scale in between leaves lines behind what moves.)
+   * Only Playwright's own protocol can set it, along with a size, which the window then can't go below. So that size is
+   * small, and the page asks for the rest.
+   */
+  private async fitWindow(page: any, first: boolean) {
+    if (this.name !== "safari" || this.shape !== "desktop") return;
+    const [width, height] = first ? [this.view.width, this.view.height + WINDOW_BARS] : await page.evaluate(() => [outerWidth, outerHeight]);
+    if (process.platform === "linux" && this.scale % 1 && this.scale < 1.6 && !this.view.sharp)
+      await playwright()._connection.toImpl(page).delegate._pageProxySession.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 240, fixedLayout: false, deviceScaleFactor: 1 });
+    await page.evaluate(([w, h]: number[]) => resizeTo(w, h), [width, height]);
   }
 
   /**
@@ -163,6 +217,7 @@ class Session {
 
   private died() {
     if (this.closed) return;
+    if (this.own && !this.page) return void this.leave();
     if (this.name === "safari" && graphics) (graphics = false), this.onRetry(); // the graphics card may be what it can't stand
     else this.send({ type: "ended", browser: this.name });
   }
@@ -171,12 +226,14 @@ class Session {
   private async add(page: any) {
     const before = this.page;
     this.pages.push(page);
+    if (this.own) await this.fitWindow(page, !before).catch(() => {}); // it then has the size the engine gave it
     this.where = "";
     const here = () => page === this.page;
     page.on("close", () => {
       const was = here();
       this.pages = this.pages.filter((p) => p !== page);
       if (was && this.page) this.cast(), this.tell();
+      if (this.own && !this.page) this.leave();
     });
     page.on("framenavigated", (f: any) => f === page.mainFrame() && here() && this.tell());
     page.on("request", (r: any) => {
@@ -190,16 +247,21 @@ class Session {
     page.on("pageerror", (e: any) => this.send({ type: "console", level: "error", text: String(e?.stack || e?.message || e).slice(0, 2000), where: "" }));
     page.on("requestfailed", (r: any) => this.send({ type: "console", level: "error", text: `Couldn't load ${r.url().slice(0, 300)}: ${r.failure()?.errorText ?? "failed"}`, where: "" }));
     page.on("dialog", (d: any) => {
+      if (this.own) return; // the window asks by itself; without this listener Playwright would answer
       if (d.type() === "beforeunload") return void d.accept().catch(() => {});
       this.dialog = d;
       this.send({ type: "dialog", kind: d.type(), message: d.message().slice(0, 2000), value: d.defaultValue() });
     });
-    page.on("filechooser", (c: any) => {
-      this.chooser = c;
-      this.send({ type: "files", multiple: c.isMultiple() });
-    });
+    // Chrome and Firefox ask for a file in their own window. Playwright's Safari would only say that nothing was chosen.
+    if (!this.own || this.name === "safari")
+      page.on("filechooser", async (c: any) => {
+        const files = this.own && (await askForFiles(c.isMultiple()));
+        if (files) return void c.setFiles(files).catch(() => {});
+        this.chooser = c;
+        this.send({ type: "files", multiple: c.isMultiple() });
+      });
     page.on("crash", () => here() && this.died());
-    if (before) await before.screencast.stop().catch(() => {});
+    if (before && !this.own) await before.screencast.stop().catch(() => {});
     await this.cast();
     this.tell();
   }
@@ -209,6 +271,7 @@ class Session {
     const page = this.page;
     if (!page) return;
     const turn = ++this.told;
+    this.url = page.url();
     const now = await page.evaluate(() => ({ title: document.title, loading: document.readyState !== "complete" })).catch(() => ({ title: "", loading: true }));
     if (turn === this.told) this.send({ type: "page", url: page.url(), ...now }); // else there is newer news
   }
@@ -224,6 +287,7 @@ class Session {
 
   /** Starts sending pictures, or starts again with another page or size. One at a time. */
   cast() {
+    if (this.own) return Promise.resolve();
     this.casting = true;
     return (this.starting = this.starting.then(() => this.startCast()));
   }
@@ -288,6 +352,7 @@ class Session {
   }
 
   async resize(view: View) {
+    if (this.own) return;
     this.view = view;
     if (this.shape === "desktop") await this.page.setViewportSize({ width: view.width, height: view.height });
     const size = this.page.viewportSize();
@@ -323,6 +388,18 @@ class Session {
     const soon = <T>(p: Promise<T>) => Promise.race([p.catch(() => undefined), Bun.sleep(1500).then(() => undefined)]);
     const [storage, scroll] = await Promise.all([soon(this.context.storageState({ indexedDB: true })), soon(page.evaluate(() => scrollY))]);
     return { url: page.url(), scroll: Number(scroll) || 0, storage };
+  }
+
+  /** The user closed the window: the engine has nothing to show any more. What it stored went with the page, but not its cookies. */
+  private async leave() {
+    if (this.closed || this.leaving) return;
+    this.leaving = true;
+    const cookies = await Promise.race([this.context.cookies().catch(() => []), Bun.sleep(1500).then(() => [])]);
+    if (this.closed) return;
+    // Nobody closes the engine itself, only its window. So then it crashed, and the graphics card may be why.
+    if (this.name === "safari" && graphics && !this.browser.isConnected()) return (graphics = false), this.onRetry();
+    this.onLeave({ url: this.url, scroll: 0, storage: { cookies, origins: [] } });
+    this.close();
   }
 
   async close() {
@@ -433,6 +510,15 @@ class Session {
   }
 }
 
+/** The desktop's own window to choose files, or undefined where there is none to call. */
+async function askForFiles(multiple: boolean): Promise<string[] | undefined> {
+  const zenity = process.platform === "linux" && Bun.which("zenity");
+  if (!zenity) return undefined;
+  const child = Bun.spawn([zenity, "--file-selection", "--title=Choose a file for the page in Safari", "--separator=\n", ...(multiple ? ["--multiple"] : [])], { stdout: "pipe", stderr: "ignore" });
+  const text = await new Response(child.stdout).text();
+  return text.split("\n").filter(Boolean);
+}
+
 /** Runs in the page: scrolls what is under the point, or the page. */
 function scrollAt([x, y, dx, dy]: number[]) {
   let el: Element | null = document.elementFromPoint(x, y);
@@ -460,6 +546,7 @@ export function serveBrowsers(send: (msg: unknown) => void) {
   let starting: Session | undefined;
   let last: any; // the last "open", to start again after a sleep
   let sleep: ReturnType<typeof setTimeout> | undefined;
+  let turns = 0;
   const saved = new Map<Name, Saved>();
   let ended = false;
 
@@ -477,8 +564,10 @@ export function serveBrowsers(send: (msg: unknown) => void) {
     const name: Name = NAMES.includes(m.browser) ? m.browser : "safari";
     const shape: Shape = m.shape in DEVICES.safari ? m.shape : "desktop";
     const before = starting ?? session;
+    const turn = ++turns;
     const kept = before?.name === name && before.page && !before.closed ? await before.save() : saved.get(name);
-    const next: Session = new Session(name, shape, m.view, relay(() => next));
+    if (turn !== turns) return; // the user chose something else meanwhile
+    const next: Session = new Session(name, shape, m.view, !!m.own && canOpenWindows, relay(() => next));
     starting?.close();
     starting = next;
     // The old picture stays until the new engine has one; then the old engine ends and its memory is free.
@@ -492,12 +581,19 @@ export function serveBrowsers(send: (msg: unknown) => void) {
     next.onRetry = () => {
       if (next === (starting ?? session)) open({ ...m, url: next.page?.url() || m.url });
     };
+    next.onLeave = (kept) => {
+      saved.set(name, kept);
+      if (next !== session) return;
+      session = undefined;
+      send({ type: "left", browser: name });
+    };
     // No picture at all: the same as a crash.
     const dark = setTimeout(() => starting === next && next.name === "safari" && graphics && ((graphics = false), next.onRetry()), 10_000);
     const first = next.onFirst;
     next.onFirst = () => (clearTimeout(dark), first());
     try {
       await next.start(String(m.ua ?? ""), kept);
+      if (next.own) next.onFirst(); // its window is there
       if (starting !== next && session !== next) return void next.close(); // the user went on meanwhile
       await next.go(m.url, kept && kept.url === m.url ? kept.scroll : (m.scroll ?? 0));
     } catch (e) {
@@ -547,7 +643,7 @@ export function serveBrowsers(send: (msg: unknown) => void) {
         await run(["add", "--exact", `playwright-core@${PLAYWRIGHT}`]);
       }
       await run([join(PACKAGE, "cli.js"), "install", "webkit", "firefox", ...(CHROME ? [] : ["chromium"])]);
-      send({ type: "engines", engines: engines(), lab: !!lab() });
+      send({ type: "engines", engines: engines(), windows: canOpenWindows, lab: !!lab() });
     } catch (e: any) {
       if (!ended) send({ type: "setup", error: e.message });
     } finally {
@@ -603,7 +699,7 @@ export function serveBrowsers(send: (msg: unknown) => void) {
       const s = session;
       switch (m.type) {
         case "browsers":
-          return send({ type: "engines", engines: engines(), lab: !!lab() });
+          return send({ type: "engines", engines: engines(), windows: canOpenWindows, lab: !!lab() });
         case "setup":
           return void install();
         case "open":
@@ -626,6 +722,7 @@ export function serveBrowsers(send: (msg: unknown) => void) {
         case "files":
           return void s?.giveFiles(m.files ?? []);
         case "hide":
+          if (s?.own && m.after === undefined) return; // out of sight here, but in view in its window
           s?.stopCast();
           clearTimeout(sleep);
           sleep = setTimeout(goToSleep, m.after ?? SLEEP_MS);

@@ -13,7 +13,10 @@ let address = new URLSearchParams(location.search).get("url") ?? "";
 let engines = null;
 let size = { width: 1280, height: 800 }; // of the page in the engine
 let touch = false;
-let running = false; // an engine shows its picture
+let running = false; // an engine shows its page
+let windows = false; // engines can open windows of their own on this computer
+let own = localStorage.own !== "no"; // the chosen place: a window of its own, or this tab
+let apart = false; // the engine that runs now is in its own window
 let onMac = ""; // the real Apple device in view
 
 // ---------- the native host ----------
@@ -33,6 +36,8 @@ send({ type: "browsers" });
 const on = {
   engines(m) {
     engines = m.engines;
+    windows = m.windows;
+    $("own").classList.toggle("hidden", !windows);
     for (const [name, e] of Object.entries(engines)) setVersion(name, e.version);
     $("mac").classList.toggle("hidden", !m.lab);
     if (Object.values(engines).every((e) => e.ready)) {
@@ -51,6 +56,8 @@ const on = {
     touch = m.touch;
     $("screen").classList.remove("tablet", "phone");
     if (touch) $("screen").classList.add(shape);
+    if (m.own) screen(false), (running = apart = true), note();
+    else if (apart) screen(false), note(); // back in this tab: the first picture shows it
     canvas.title = "";
     canvas.setAttribute("aria-label", `The page in ${NAMES[m.browser]}${m.device && ` on ${m.device}`}`);
     fit();
@@ -78,6 +85,12 @@ const on = {
     note(`${NAMES[m.browser]} didn't start`, m.text, m.command && make("pre", "code", m.command), m.command && copyButton("Copy the command", "btn plain", m.command), button("Try again", "btn", () => (note(), open())));
   },
   ended: (m) => m.browser === browser && (screen(false), note(`${NAMES[m.browser]} stopped`, "The page may have been too heavy for it.", button("Start it again", "btn", () => (note(), open())))),
+  left(m) {
+    if (m.browser !== browser) return;
+    screen(false);
+    $("bar").classList.add("hidden");
+    note(`You closed ${NAMES[browser]}'s window`, "It takes no memory any more.", button("Open it again", "btn", () => (note(), open())), button("Show it in this tab", "btn plain", () => place(false)));
+  },
   asleep: () => screen(false),
   error: (m) => log("error", m.text),
   clear: () => $("console").firstElementChild.replaceChildren(),
@@ -113,12 +126,21 @@ const on = {
 // ---------- what is on the page ----------
 
 function note(title, text, ...more) {
+  if (!title && apart) {
+    title = `${NAMES[browser]} is in its own window`;
+    text = "There it is as smooth as your screen. This page is its remote control: pick another browser, screen or address above. Closing this page or that window ends it.";
+    more = [button("Show it in this tab", "btn plain", () => place(false))];
+    // Safari's engine can't draw at a scale such as 133%: it is either smooth or sharp there.
+    if (browser === "safari" && shape === "desktop" && devicePixelRatio % 1 && devicePixelRatio < 1.6) more.unshift(button(sharp() ? "Smoother, less sharp" : "Sharper, less smooth", "btn plain", () => ((localStorage.sharp = sharp() ? "no" : "yes"), open())));
+  }
   $("note").replaceChildren(...(title ? [make("h2", "", title), text && make("p", "", text), ...more].filter(Boolean) : []));
 }
+const sharp = () => localStorage.sharp === "yes";
 const setVersion = (name, version) => (document.querySelector(`[data-browser="${name}"] .mono`).textContent = String(version ?? "").split(".").slice(0, name === "safari" ? 2 : 1).join("."));
 
 function screen(show) {
   running = show;
+  apart = false;
   $("screen").classList.toggle("hidden", !show);
 }
 
@@ -153,13 +175,25 @@ function mark() {
   for (const b of document.querySelectorAll("[data-browser]")) b.setAttribute("aria-pressed", String(b.dataset.browser === browser && !onMac));
   for (const b of document.querySelectorAll("[data-shape]")) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
   $("mac").value = onMac;
+  $("own").setAttribute("aria-pressed", String(own));
+  $("own").title = own ? "In a window of its own, as smooth as your screen. Click to show it in this tab." : "In this tab, as pictures. Click for a window of its own, as smooth as your screen.";
+  $("own").setAttribute("aria-label", "In a window of its own");
+}
+
+/** Moves the page to a window of its own, or back into this tab. */
+function place(inWindow) {
+  localStorage.own = inWindow ? "yes" : "no";
+  own = inWindow;
+  if (running && !apart) screen(false); // the tab would show a picture that stands still
+  note();
+  open();
 }
 
 // ---------- opening ----------
 
 const view = () => {
   const pad = shape === "desktop" ? 0 : 28;
-  return { width: Math.max(320, Math.floor($("stage").clientWidth - pad)), height: Math.max(240, Math.floor($("stage").clientHeight - pad)), scale: devicePixelRatio };
+  return { width: Math.max(320, Math.floor($("stage").clientWidth - pad)), height: Math.max(240, Math.floor($("stage").clientHeight - pad)), scale: devicePixelRatio, sharp: sharp() };
 };
 
 function complete(text) {
@@ -178,7 +212,7 @@ function open() {
   }
   $("bar").classList.remove("hidden");
   closeSelect();
-  send({ type: "open", browser, shape, url: address, view: view(), ua: navigator.userAgent });
+  send({ type: "open", browser, shape, own: own && windows, url: address, view: view(), ua: navigator.userAgent });
 }
 
 for (const b of document.querySelectorAll("[data-browser]"))
@@ -206,6 +240,7 @@ $("address").addEventListener("submit", (e) => {
   else open();
   canvas.focus();
 });
+$("own").addEventListener("click", () => (leaveMac(), place(!own)));
 $("url").addEventListener("focus", () => $("url").select());
 $("consoleButton").addEventListener("click", () => {
   const shut = $("console").classList.toggle("hidden");

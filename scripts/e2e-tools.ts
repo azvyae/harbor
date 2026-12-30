@@ -1,6 +1,7 @@
 // End-to-end check of the tools in Harbor's menu and of the Browsers page, in a real Chromium, headless, with a
 // throwaway profile. Local only. Needs the engines (the Browsers page downloads them) and ffmpeg.
 // Run: bun scripts/e2e-tools.ts [opengraph] [tech] [media] [browsers] [speed] [idle]     (all when none is named)
+//      scripts/hidden-desktop.sh bun scripts/e2e-tools.ts windows
 //      bun scripts/e2e-tools.ts setup     downloads the engines from scratch (200 MB)
 //      bun scripts/e2e-tools.ts mac       a real Mac through the device lab (needs lab; starts a GitHub job)
 //      bun scripts/e2e-tools.ts https://a.page     to look at a real page with every tool and in every browser
@@ -76,7 +77,7 @@ const ms = new MediaSource(); v.src = URL.createObjectURL(ms);
 ms.onsourceopen = async () => { const sb = ms.addSourceBuffer('video/webm; codecs="vp8"'); const data = await (await fetch("/bytes")).arrayBuffer(); sb.onupdateend = () => ms.readyState === "open" && ms.endOfStream(); sb.appendBuffer(data); };</script>`);
     if (pathname === "/bytes") return new Response(Bun.file(webm), { headers: { "content-type": "application/octet-stream" } });
     if (pathname === "/smooth")
-      return page(`<title>Mulus</title><body style="margin:0;background:#fff;font:15px/1.5 sans-serif"><button id=b style="position:absolute;left:20px;top:20px;width:200px;height:60px">klik</button><div id=d style="position:absolute;top:120px;width:120px;height:120px;background:#7c3aed"></div><p style="position:absolute;top:280px;left:20px;width:700px">${"Kapal kayu berlayar dari Bira ke Labuan Bajo, singgah di pulau kecil untuk mengisi air. ".repeat(12)}</p><script>(function f(t){d.style.transform="translateX("+(300+300*Math.sin(t/600))+"px)";requestAnimationFrame(f)})(0);let on=0;b.onmousedown=()=>document.body.style.background=(on=!on)?"#0a0":"#fff"</script>`);
+      return page(`<title>Mulus</title><body style="margin:0;background:#fff;font:15px/1.5 sans-serif"><button id=b style="position:absolute;left:20px;top:20px;width:200px;height:60px">klik</button><div id=d style="position:absolute;top:120px;width:120px;height:120px;background:#7c3aed"></div><p style="position:absolute;top:280px;left:20px;width:700px">${"Kapal kayu berlayar dari Bira ke Labuan Bajo, singgah di pulau kecil untuk mengisi air. ".repeat(12)}</p><script>(function f(t){d.style.transform="translateX("+(300+300*Math.sin(t/600))+"px)";requestAnimationFrame(f)})(0);let n=0,from=performance.now();(function f(){n++;requestAnimationFrame(f)})();setInterval(()=>{const t=performance.now();navigator.sendBeacon("/say?"+new URLSearchParams({k:"fps",v:[Math.round(n*1000/(t-from)),innerWidth,innerHeight,devicePixelRatio.toFixed(2),navigator.userAgent].join("|")}));n=0;from=t},1000);let on=0;b.onmousedown=()=>document.body.style.background=(on=!on)?"#0a0":"#fff"</script>`);
     if (pathname === "/two") return page(`<title>Halaman dua</title><body style="background:#0a0"><h1>dua</h1>`);
     if (pathname === "/app")
       return page(`<title>Aplikasi</title><meta name=viewport content="width=device-width"><body style="margin:0;height:3000px;font:16px sans-serif;background:rgb(200,30,30)">
@@ -113,14 +114,16 @@ const launcher = join(work, "native-host.sh");
 // "setup" starts with nothing downloaded.
 const fresh = only.includes("setup");
 const home = fresh ? join(work, "home") : (process.env.HARBOR_HOME ?? join(homedir(), ".local/share/harbor"));
-writeFileSync(launcher, `#!/bin/sh\nexport HARBOR_HOME='${home}'\nexport HARBOR_SLEEP_MS=4000\n${fresh ? `export PLAYWRIGHT_BROWSERS_PATH='${join(work, "engines")}'\n` : ""}exec '${process.execPath}' '${join(root, "host/src/native-host.ts")}' "$@"\n`);
+// Without a screen the engines can't open windows: only on the one of scripts/hidden-desktop.sh, never on yours. It is
+// taken away here because Chrome finds the screen again by itself.
+writeFileSync(launcher, `#!/bin/sh\nexport HARBOR_HOME='${home}'\nexport HARBOR_SLEEP_MS=4000\n${process.env.HIDDEN_DESKTOP ? "" : "unset WAYLAND_DISPLAY DISPLAY\n"}${process.env.HIDDEN_VBLANK ? `export LD_PRELOAD='${process.env.HIDDEN_VBLANK}'\n` : ""}${fresh ? `export PLAYWRIGHT_BROWSERS_PATH='${join(work, "engines")}'\n` : ""}exec '${process.execPath}' '${join(root, "host/src/native-host.ts")}' "$@"\n`);
 chmodSync(launcher, 0o755);
 writeFileSync(join(profile, "NativeMessagingHosts/io.github.azvyae.harbor.json"), JSON.stringify({ name: "io.github.azvyae.harbor", description: "e2e", path: launcher, type: "stdio", allowed_origins: [`chrome-extension://${ID}/`] }));
 
 const cacheDir = join(homedir(), ".cache/ms-playwright");
 const chromeBin = process.env.HARBOR_CHROME ?? readdirSync(cacheDir).filter((d) => /^chromium-\d+$/.test(d)).sort().flatMap((d) => ["chrome-linux64/chrome", "chrome-linux/chrome"].map((p) => join(cacheDir, d, p))).findLast(existsSync)!;
 // Speed is measured with the graphics card on, as in a browser with a window.
-const chrome = Bun.spawn([chromeBin, "--headless=new", `--user-data-dir=${profile}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--disable-features=DisableLoadExtensionCommandLineSwitch", "--no-first-run", "--remote-debugging-port=0", "--window-size=1300,900", "--autoplay-policy=no-user-gesture-required", ...(only.includes("speed") ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : []), "about:blank"], { stdout: "ignore", stderr: "ignore" });
+const chrome = Bun.spawn([chromeBin, "--headless=new", `--user-data-dir=${profile}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--disable-features=DisableLoadExtensionCommandLineSwitch", "--no-first-run", "--password-store=basic", "--remote-debugging-port=0", "--window-size=1300,900", "--autoplay-policy=no-user-gesture-required", ...(only.includes("speed") ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : []), "about:blank"], { stdout: "ignore", stderr: "ignore" });
 
 class Tab {
   private id = 1;
@@ -307,6 +310,11 @@ async function browsers() {
   check("switching back keeps the login", /login=ya/.test(last("ua")), last("ua"));
   check("switching back keeps the place", await until("the place", 6000, () => Number(last("scroll")) > 300).catch(() => false), said);
 
+  await pick("browser", "chrome");
+  await Bun.sleep(40);
+  await pick("browser", "safari");
+  check("changing one's mind while a browser starts leaves only the last one", await until("one engine", 15_000, async () => (await whose()) === "safari" && engineCount().webkit > 0 && !engineCount().chrome && !engineCount().firefox).catch(() => false), engineCount());
+
   delete said.ua;
   await pick("shape", "phone");
   await until("the phone", 15_000, () => /iPhone/.test(last("ua")) && shown());
@@ -380,6 +388,66 @@ async function speed() {
     await b.close();
     await until("the engine to end", 8000, () => !engineCount().host);
   }
+}
+
+/** Engines in windows of their own. Only on a hidden desktop: scripts/hidden-desktop.sh bun scripts/e2e-tools.ts windows */
+async function windows() {
+  if (!process.env.HIDDEN_DESKTOP) throw new Error("Run this one through scripts/hidden-desktop.sh, it opens windows");
+  const shell = (js: string) => /^\(true, '(.*)'\)$/s.exec(Bun.spawnSync(["gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell", "--method", "org.gnome.Shell.Eval", js]).stdout.toString().trim())?.[1] ?? "";
+  const all = `global.get_window_actors().map((a) => a.meta_window).filter((w) => w.get_title())`;
+  const list = () => JSON.parse(shell(`${all}.map((w) => ({ title: w.get_title(), width: w.get_frame_rect().width, height: w.get_frame_rect().height, front: w.has_focus() }))`) || "[]") as { title: string; width: number; height: number; front: boolean }[];
+  const photo = (name: string) => out && Bun.spawnSync(["gdbus", "call", "--session", "--dest", "org.gnome.Shell.Screenshot", "--object-path", "/org/gnome/Shell/Screenshot", "--method", "org.gnome.Shell.Screenshot.Screenshot", "false", "false", join(out, `${name}.png`)]);
+  const b = await openTab(`chrome-extension://${ID}/popup.html`);
+  await b.send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, deviceScaleFactor: Number(process.env.HIDDEN_SCALE), mobile: false });
+  await b.eval(`localStorage.browser = "safari"; localStorage.shape = "desktop"; delete localStorage.own`);
+  await b.send("Page.navigate", { url: `chrome-extension://${ID}/browsers.html?url=${encodeURIComponent(`${base}/smooth`)}` });
+  const last = (k: string) => said[k]?.at(-1) ?? "";
+  /** How much of the screen is purple, as a part of the moving square. More than 1: lines it left behind. */
+  const purple = async (size = 120) => {
+    const file = join(work, "screen.png");
+    Bun.spawnSync(["gdbus", "call", "--session", "--dest", "org.gnome.Shell.Screenshot", "--object-path", "/org/gnome/Shell/Screenshot", "--method", "org.gnome.Shell.Screenshot.Screenshot", "false", "false", file]);
+    const n = await b.eval<number>(`(async () => { const i = await createImageBitmap(new Blob([Uint8Array.fromBase64("${readFileSync(file).toString("base64")}")])); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 2] > 200 && d[k + 2] > d[k + 1] + 12) n++; return n; })()`);
+    return n / (size * Number(process.env.HIDDEN_SCALE)) ** 2;
+  };
+  for (const [name, ua] of [["safari", /Version\/[\d.]+ Safari/], ["chrome", / Chrome\/\d+[\d.]* Safari/], ["firefox", /Firefox\/\d+/]] as [string, RegExp][]) {
+    await until("the page", 10_000, () => b.eval(`!!document.querySelector('[data-browser="${name}"]') && document.getElementById("own").title !== ""`));
+    if (name !== "safari") await b.eval(`document.querySelector('[data-browser="${name}"]').click()`);
+    const there = await until(`${name}'s window`, 15_000, () => ua.test(last("fps")) && list().length === 1 && list()[0].front && list()[0]).catch(() => null);
+    check(`${name} opens in a window of its own, in front, and the one before it is gone`, there, { list: list(), fps: last("fps") });
+    check(`${name}: this page says so`, await until("the note", 3000, async () => /is in its own window/.test(await b.text())).catch(() => false), await b.text());
+    await photo(`window-${name}`);
+    shell(`${all}.forEach((w) => w.maximize())`);
+    await Bun.sleep(1500);
+    said.fps = [];
+    await Bun.sleep(3200);
+    const [fps, width, height, scale] = last("fps").split("|").map(Number);
+    console.log(`     ${name}: ${said.fps.map((x) => x.split("|")[0]).join(", ")} pictures a second at ${width}x${height}, scale ${scale}`);
+    const wanted = name === "safari" ? 1 : Number(process.env.HIDDEN_SCALE); // Safari's engine has no scale of 133%
+    check(`${name}: no more pixels than the screen has, and as smooth as it`, Math.abs(scale - wanted) < 0.01 && fps > (process.env.HIDDEN_VBLANK || name !== "safari" ? Number(process.env.HIDDEN_HZ) * 0.9 : 50), last("fps"));
+    if (name === "safari") check("nothing stays behind what moves", (await purple()) < 1.05, await purple());
+    shell(`${all}.forEach((w) => w.unmaximize())`);
+    await Bun.sleep(700);
+    shell(`${all}.forEach((w) => w.move_resize_frame(true, 40, 60, 640, 600))`);
+    check(`${name}: the window can be made small`, await until("a small page", 5000, () => Number(last("fps").split("|")[1]) <= 640).catch(() => false), last("fps"));
+  }
+  await b.eval(`document.querySelector('[data-shape="phone"]').click(); document.querySelector('[data-browser="safari"]').click()`);
+  check("Safari as an iPhone, in its own window", await until("the phone", 15_000, () => /iPhone/.test(last("fps")) && list().length === 1).catch(() => false), { list: list(), fps: last("fps") });
+  await photo("window-phone");
+  const phone = await purple(120 * 402 / 980); // a page without a viewport tag is 980 wide on an iPhone
+  check("nothing stays behind what moves on a phone", phone < 1.15, phone);
+  await b.eval(`document.getElementById("url").value = "${base}/app"; document.getElementById("address").requestSubmit()`);
+  check("the address bar steers the window", await until("the other page", 8000, () => /iPhone/.test(last("ua"))).catch(() => false), said);
+  await b.picture("windows-remote");
+  shell(`${all}.forEach((w) => w.delete(global.get_current_time()))`);
+  check("closing the window ends the engine, and this page says so", await until("the end", 8000, async () => !engineCount().webkit && /You closed Safari's window/.test(await b.text())).catch(() => false), { ...engineCount(), text: await b.text() });
+  await b.picture("windows-left");
+  delete said.ua;
+  await b.eval(`[...document.querySelectorAll("#note button")].find((x) => x.textContent === "Show it in this tab").click()`);
+  check("back in this tab, still signed in", await until("a picture", 15_000, async () => (await b.eval(`!document.getElementById("screen").classList.contains("hidden") && document.getElementById("note").textContent === ""`)) && !list().length).catch(() => false), { list: list(), text: await b.text() });
+  await b.eval(`document.getElementById("own").click()`);
+  await until("the window again", 15_000, () => list().length === 1);
+  await b.close();
+  check("closing this page closes the window", await until("the end", 8000, () => !list().length && !engineCount().host).catch(() => false), { list: list(), ...engineCount() });
 }
 
 async function setup() {
@@ -467,6 +535,7 @@ try {
   if (want("media")) await media();
   if (want("browsers")) await browsers();
   if (want("speed")) await speed();
+  if (only.includes("windows")) await windows();
   if (want("idle")) await idle();
 } catch (e) {
   check("no crash", false, (e as Error).stack);
