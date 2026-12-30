@@ -16,7 +16,7 @@ export interface Legal {
 }
 
 /** The day the present text took effect. */
-export const LEGAL_DATE: Record<Lang, string> = { id: "19 Desember 2026", en: "19 December 2026" };
+export const LEGAL_DATE: Record<Lang, string> = { id: "29 Desember 2026", en: "29 December 2026" };
 
 export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
     id: {
@@ -42,6 +42,16 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                         "Halaman di luar group itu nggak dibaca. Situs yang lu blokir nggak pernah dibaca.",
                         'Sebelum agent make situs yang baru di profil browser itu, Harbor nanya lu dulu di harness. Kalau harness lu nggak bisa nampilin pertanyaan Harbor, agent-nya sendiri yang nanya lu di sana. Nggak ada jendela yang kebuka di browser. Pilihannya "Allow until the browser closes", "Always allow", atau "Reject".',
                         "Nama dan folder tiap profil browser yang dipasangi Harbor, di Chrome atau Firefox, supaya agent bisa milih profil. Isi lain dari profil lu nggak dibaca.",
+                        "File di komputer lu yang disebut agent waktu dia ngunggah sesuatu ke situs yang udah lu izinin. Kunci, file kata sandi, dan isi profil browser ditolak.",
+                    ],
+                },
+                {
+                    h2: "Alat di sidebar",
+                    p: [
+                        "Open Graph, Tech, Media, dan Browsers baru jalan setelah lu klik, dan yang mereka baca tetap di komputer lu.",
+                        "Open Graph dan Tech baca halaman di tab yang lagi lu buka, dan baca lagi kalau lu pindah halaman waktu alatnya masih kebuka. Tech ngambil daftar teknologi dari GitHub waktu pertama dipakai dan sebulan sekali sesudahnya. Permintaan itu nggak nyebut halaman yang lagi lu lihat, tapi GitHub bisa lihat alamat IP lu.",
+                        "Media cari video dan audio di tab itu. Kalau lu minta tabnya dipantau atau direkam, dia ngikutin permintaan tab itu sampai lu berhentiin, tabnya ditutup, atau sidebar-nya nggak dibuka selama lima menit.",
+                        'Browsers ngebuka alamat tab lu, atau alamat yang lu ketik, di mesin browser di komputer lu sendiri. Kalau "Follow this tab" nyala, dia juga ngebuka halaman berikutnya di tab itu. Cookie, login, dan cache di sana terpisah dari browser lu dan disimpan di komputer lu sampai lu pilih "Clear logins and cache". Mesinnya diunduh dari npm dan server Playwright waktu pertama dipakai. Kalau lu pasang device-lab dan milih perangkat Apple asli, halamannya kebuka di mesin GitHub lewat akun GitHub lu.',
                     ],
                 },
                 {
@@ -49,7 +59,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "Hasil tiap perintah cuma pergi ke agent lu, lewat native host di komputer lu sendiri. Harbor nggak punya server.",
                         "Harness lu bisa nerusin isi halaman itu ke penyedia model AI yang lu atur di sana. Sejak titik itu yang berlaku kebijakan harness dan penyedianya.",
-                        'Harbor nggak pakai analytics, pelacak, iklan, atau kode dari server mana pun, dan nggak ngejual data lu. Perintah biasanya nggak ngejalanin kode tulisan agent. Satu-satunya yang bisa, `evaluate`, ngejalanin JavaScript kiriman agent lu di halaman. Dia mati sampai lu nyalain "Let agents run scripts" di menu toolbar, dan cuma jalan di situs yang udah lu izinin.',
+                        'Harbor nggak pakai analytics, pelacak, atau iklan, ekstensinya nggak ngambil kode dari server mana pun, dan data lu nggak dijual. Perintah biasanya nggak ngejalanin kode tulisan agent. Satu-satunya yang bisa, `evaluate`, ngejalanin JavaScript kiriman agent lu di halaman. Dia mati sampai lu nyalain "Let agents run scripts" di sidebar, dan cuma jalan di situs yang udah lu izinin.',
                     ],
                 },
                 {
@@ -63,7 +73,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                 {
                     h2: "Penggunaan terbatas sesuai aturan Chrome Web Store",
                     p: [
-                        "Penggunaan informasi yang diterima dari Google API akan mematuhi Chrome Web Store User Data Policy, termasuk persyaratan Limited Use. Data lu cuma dipakai buat ngasih agent lu sendiri akses ke tab dan situs yang udah lu izinin.",
+                        "Penggunaan informasi yang diterima dari Google API akan mematuhi Chrome Web Store User Data Policy, termasuk persyaratan Limited Use. Data lu cuma dipakai buat ngasih agent lu sendiri akses ke tab dan situs yang udah lu izinin, dan buat nampilin hasil alat di menu ke lu.",
                     ],
                 },
                 {
@@ -142,7 +152,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             [
                                 "Daftar aksi agent",
                                 "Browser lu",
-                                "Aksi terakhir di menu toolbar",
+                                "Aksi terakhir di sidebar",
                                 "Sampai browser ditutup",
                             ],
                             [
@@ -307,6 +317,16 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                         "Pages outside that group are not read. Sites you block are never read.",
                         'Before an agent uses a site that is new in that browser profile, Harbor asks you in your harness. When your harness cannot show the question from Harbor, the agent asks you there itself. Nothing opens in the browser to ask. The choices are "Allow until the browser closes", "Always allow" and "Reject".',
                         "The name and folder of each browser profile that runs Harbor, in Chrome or Firefox, so agents can pick one. Nothing else in your profiles is read.",
+                        "Files on your computer that an agent names when it uploads something to a site you allowed. Keys, password files and browser profiles are refused.",
+                    ],
+                },
+                {
+                    h2: "The tools in the sidebar",
+                    p: [
+                        "Open Graph, Tech, Media and Browsers only run after you click them, and what they read stays on your computer.",
+                        "Open Graph and Tech read the page in your current tab, and again when you open another page while the tool is open. Tech fetches a list of technologies from GitHub on its first use and once a month after that. The request does not say which page you are looking at, but GitHub sees your IP address.",
+                        "Media looks for video and audio in that tab. If you ask it to watch or record the tab, it follows the requests of that tab until you stop it, close the tab, or leave the sidebar closed for five minutes.",
+                        'Browsers opens the address of your tab, or one you type, in a browser engine on your own computer. With "Follow this tab" on it also opens what that tab opens next. Cookies, logins and cache there are separate from your browser and stay on your computer until you choose "Clear logins and cache". The engines are downloaded from npm and the Playwright servers on the first use. If you have device-lab installed and pick a real Apple device, the page opens on a GitHub machine through your own GitHub account.',
                     ],
                 },
                 {
@@ -314,7 +334,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "The result of each command goes only to your agent, through the native host on your own computer. Harbor has no servers.",
                         "Your harness may pass that page content to the AI model provider you set up in it. From there on, the policies of the harness and that provider apply.",
-                        'Harbor has no analytics, tracking or ads, loads no code from any server, and does not sell your data. The regular commands never run code an agent wrote. The one that does, `evaluate`, runs JavaScript your own agent sends in the page. It is off until you turn on "Let agents run scripts" in the toolbar menu, and it works only on sites you allowed.',
+                        'Harbor has no analytics, tracking or ads, the extension loads no code from any server, and your data is not sold. The regular commands never run code an agent wrote. The one that does, `evaluate`, runs JavaScript your own agent sends in the page. It is off until you turn on "Let agents run scripts" in the sidebar, and it works only on sites you allowed.',
                     ],
                 },
                 {
@@ -328,7 +348,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                 {
                     h2: "Limited Use",
                     p: [
-                        "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements. Your data is used only to let your own agent use the tabs and sites you allowed.",
+                        "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements. Your data is used only to let your own agent use the tabs and sites you allowed, and to show you what the tools in the menu found.",
                     ],
                 },
                 {
@@ -407,7 +427,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             [
                                 "List of agent actions",
                                 "Your browser",
-                                "Last actions in the toolbar menu",
+                                "Last actions in the sidebar",
                                 "Until the browser closes",
                             ],
                             [

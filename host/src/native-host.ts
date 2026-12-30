@@ -5,16 +5,20 @@
  * extension disconnects, so it only lives while the browser does: there is no
  * background service.
  *
- * It only relays browser tool calls from local MCP servers (mcp-server.ts, one
- * per agent, from any harness) arriving on a unix socket to the extension over
- * stdio, and the extension's replies back.
+ * The first message says what this process is for:
+ * - "hello" (background.js): relay browser tool calls from local MCP servers (mcp-server.ts, one per agent, from any
+ *   harness), arriving on a unix socket, to the extension over stdio, and the extension's replies back.
+ * - "browsers" (the Browsers page): run Safari's, Chrome's or Firefox's engine for that page (browsers.ts). It ends
+ *   with the page.
  */
 import { rmSync, statSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { openBehind, repairBehind } from "./behind";
+import { dropFiles, pickFiles, readPiece } from "./files";
 import { type Browser, DATA, registerProfile, socketPath } from "./profiles";
 
-const pending = new Map<string, { client: Socket; id: unknown }>();
+type Files = ReturnType<typeof pickFiles>;
+const pending = new Map<string, { client: Socket; id: unknown; files?: Files }>();
 let nextCall = 1;
 
 // ---------- Browser side: 4-byte little-endian length + UTF-8 JSON ----------
@@ -41,14 +45,23 @@ process.stdin.on("data", (chunk: Buffer) => {
 });
 process.stdin.on("end", shutdown); // the extension disconnected or the browser quit
 
+let browsers: Promise<{ message(msg: any): void; end(): Promise<void> }> | undefined;
+
 function fromBrowser(msg: any) {
+  if (msg.type === "browsers") browsers ??= import("./browsers").then((m) => m.serveBrowsers(toBrowser));
+  if (browsers) return void browsers.then((b) => b.message(msg));
   if (msg.type === "hello") return listen(String(msg.marker ?? ""), String(msg.browser ?? ""));
   // The extension is about to open a window that must not take the focus.
   if (msg.type === "open-behind") return void openBehind(2000, DATA).then(() => toBrowser({ type: "open-behind" }));
+  if (msg.type === "file") {
+    const answer = (more: object) => toBrowser({ type: "file", id: msg.id, offset: msg.offset, ...more });
+    return void readPiece(String(msg.id), Number(msg.offset) || 0).then((data) => answer({ data }), (e) => answer({ error: e.message }));
+  }
   if (msg.type !== "result") return;
   const p = pending.get(msg.id);
   if (!p) return;
   pending.delete(msg.id);
+  dropFiles(p.files);
   p.client.write(JSON.stringify({ id: p.id, ok: msg.ok, result: msg.result, error: msg.error, needs: msg.needs }) + "\n");
 }
 
@@ -61,9 +74,16 @@ function fromClient(client: Socket, line: string) {
   } catch {
     return;
   }
+  let files: Files | undefined;
+  if (msg.name === "upload_file")
+    try {
+      files = pickFiles(msg.args?.files);
+    } catch (e: any) {
+      return void client.write(JSON.stringify({ id: msg.id, ok: false, error: e.message }) + "\n");
+    }
   const callId = String(nextCall++);
-  pending.set(callId, { client, id: msg.id });
-  toBrowser({ type: "tool", id: callId, name: msg.name, args: msg.args ?? {} });
+  pending.set(callId, { client, id: msg.id, files });
+  toBrowser({ type: "tool", id: callId, name: msg.name, args: msg.args ?? {}, files });
 }
 
 let server: Server | undefined;
@@ -102,7 +122,7 @@ function listen(marker: string, hello: string) {
     });
     client.on("error", () => {});
     client.on("close", () => {
-      for (const [k, p] of pending) if (p.client === client) pending.delete(k);
+      for (const [k, p] of pending) if (p.client === client) pending.delete(k), dropFiles(p.files);
     });
   });
   server.listen(path, () => {
@@ -112,7 +132,8 @@ function listen(marker: string, hello: string) {
   });
 }
 
-function shutdown() {
+async function shutdown() {
+  await (await browsers)?.end();
   // Leave the socket file alone if a newer session of this profile took it over.
   try {
     if (statSync(path).ino === inode) rmSync(path);

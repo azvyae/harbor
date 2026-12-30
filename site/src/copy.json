@@ -356,16 +356,16 @@
         "en": "The agent works in the \"Agent\" group"
     },
     "how.3.text": {
-        "id": "Tab yang dia buka masuk group \"Agent\", dan cuma di situ dia bisa baca, ngeklik, dan ngetik. Lu juga bisa nyerahin tab dari menu toolbar Harbor.",
-        "en": "The tabs it opens join the \"Agent\" group, and that is the only place it reads, clicks and types. You can also hand over a tab from Harbor's toolbar menu."
+        "id": "Tab yang dia buka masuk group \"Agent\", dan cuma di situ dia bisa baca, ngeklik, dan ngetik. Lu juga bisa nyerahin tab dari sidebar Harbor.",
+        "en": "The tabs it opens join the \"Agent\" group, and that is the only place it reads, clicks and types. You can also hand over a tab from Harbor's sidebar."
     },
     "how.4.title": {
         "id": "Semua aksi tercatat",
         "en": "Every action is listed"
     },
     "how.4.text": {
-        "id": "Menu toolbar Harbor nampilin aksi terakhir agent dan daftar situs beserta jawaban lu. Satu saklar, \"Let agents use this browser\", buat matiin semuanya.",
-        "en": "Harbor's toolbar menu shows the agent's recent actions and the sites with your answers. One switch, \"Let agents use this browser\", turns it all off."
+        "id": "Sidebar Harbor nampilin aksi terakhir agent dan daftar situs beserta jawaban lu. Satu saklar, \"Let agents use this browser\", buat matiin semuanya.",
+        "en": "Harbor's sidebar shows the agent's recent actions and the sites with your answers. One switch, \"Let agents use this browser\", turns it all off."
     },
     "how.note": {
         "id": "Di Chrome, bar \"started debugging this browser\" muncul selama agent ngeklik atau ngetik.",
@@ -392,8 +392,8 @@
         "en": "Always allow"
     },
     "allow.2.text": {
-        "id": "Situsnya tetap boleh dipakai di profil ini, dan kelihatan di daftar situs pada menu toolbar.",
-        "en": "The site stays allowed in this profile, and it shows in the list of sites in the toolbar menu."
+        "id": "Situsnya tetap boleh dipakai di profil ini, dan kelihatan di daftar situs pada sidebar.",
+        "en": "The site stays allowed in this profile, and it shows in the list of sites in the sidebar."
     },
     "allow.3.title": {
         "id": "Tolak",
@@ -412,12 +412,12 @@
         "en": "If your harness can't show the question, the agent asks you itself with the same three choices. Several sites come as one checklist."
     },
     "commands.title": {
-        "id": "Dua puluh perintah tetap, plus satu yang lu nyalain sendiri",
-        "en": "Twenty fixed commands, and one you turn on yourself"
+        "id": "Dua puluh satu perintah tetap, plus satu yang lu nyalain sendiri",
+        "en": "Twenty-one fixed commands, and one you turn on yourself"
     },
     "commands.text": {
-        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Dua puluh perintah biasanya nggak pernah ngejalanin kode tulisan agent. Pengecualiannya cuma satu, `evaluate`, yang ngejalanin JavaScript di halaman kayak console DevTools. Dia mati dari awal, dan baru jalan kalau lu nyalain \"Let agents run scripts\" di menu toolbar Harbor, itu pun cuma di situs yang udah lu izinin.",
-        "en": "Harbor is a protocol with a fixed list of commands. The twenty regular ones never run code an agent wrote. The one exception is `evaluate`, which runs JavaScript in the page like the DevTools console. It is off until you turn on \"Let agents run scripts\" in Harbor's toolbar menu, and even then it works only on sites you allowed."
+        "id": "Harbor itu protokol dengan daftar perintah yang tetap. Dua puluh satu perintah biasanya nggak pernah ngejalanin kode tulisan agent. Pengecualiannya cuma satu, `evaluate`, yang ngejalanin JavaScript di halaman kayak console DevTools. Dia mati dari awal, dan baru jalan kalau lu nyalain \"Let agents run scripts\" di sidebar Harbor, itu pun cuma di situs yang udah lu izinin.",
+        "en": "Harbor is a protocol with a fixed list of commands. The twenty-one regular ones never run code an agent wrote. The one exception is `evaluate`, which runs JavaScript in the page like the DevTools console. It is off until you turn on \"Let agents run scripts\" in Harbor's sidebar, and even then it works only on sites you allowed."
     },
     "commands.1.title": {
         "id": "Dicek dua kali",
@@ -480,8 +480,8 @@
         "en": "What the agent can reach"
     },
     "reach.text": {
-        "id": "Batasnya satu tab group bernama \"Agent\". Isinya tab yang dibuka agent sendiri dan tab yang lu serahin dari menu toolbar Harbor.",
-        "en": "The boundary is one tab group named \"Agent\". It holds the tabs the agent opened and the tabs you handed over from Harbor's toolbar menu."
+        "id": "Batasnya satu tab group bernama \"Agent\". Isinya tab yang dibuka agent sendiri dan tab yang lu serahin dari sidebar Harbor.",
+        "en": "The boundary is one tab group named \"Agent\". It holds the tabs the agent opened and the tabs you handed over from Harbor's sidebar."
     },
     "can.title": {
         "id": "Yang bisa dilakuin agent di dalam group",
@@ -528,8 +528,8 @@
         "en": "Passwords, one-time codes and card numbers are hidden when it reads a page. A screenshot still shows what is on screen."
     },
     "reach.watch": {
-        "id": "Mau berhenti? Geser tabnya keluar dari group, atau matiin \"Let agents use this browser\" di menu toolbar. Halaman web bisa nyoba ngasih perintah ke agent lu, jadi biarin approval di harness tetap nyala.",
-        "en": "To stop it, drag the tab out of the group or turn off \"Let agents use this browser\" in the toolbar menu. A web page can try to give your agent orders, so keep approvals on in your harness."
+        "id": "Mau berhenti? Geser tabnya keluar dari group, atau matiin \"Let agents use this browser\" di sidebar. Halaman web bisa nyoba ngasih perintah ke agent lu, jadi biarin approval di harness tetap nyala.",
+        "en": "To stop it, drag the tab out of the group or turn off \"Let agents use this browser\" in the sidebar. A web page can try to give your agent orders, so keep approvals on in your harness."
     },
     "profiles.title": {
         "id": "Satu Harbor buat beberapa profil browser",
@@ -620,8 +620,8 @@
         "en": "Turn on the switch"
     },
     "install.4.text": {
-        "id": "Buka menu toolbar Harbor dan nyalain \"Let agents use this browser\". Browser minta izin akses situs satu kali.",
-        "en": "Open Harbor's toolbar menu and turn on \"Let agents use this browser\". The browser asks for site access one time."
+        "id": "Buka sidebar Harbor dan nyalain \"Let agents use this browser\". Browser minta izin akses situs satu kali.",
+        "en": "Open Harbor's sidebar and turn on \"Let agents use this browser\". The browser asks for site access one time."
     },
     "install.needs": {
         "id": "Butuh Chrome 121 ke atas, browser Chromium lain, atau Firefox 140 ke atas, plus Bun, di macOS atau Linux. Windows belum didukung.",
@@ -744,12 +744,12 @@
         "en": "In Chrome, Harbor clicks and types through the debugger, because many sites, canvas editors among them, accept real input only. The bar shows while an agent works in a tab."
     },
     "faq.7.q": {
-        "id": "Side panel-nya ke mana?",
-        "en": "Where did the side panel go?"
+        "id": "Panel chat-nya ke mana?",
+        "en": "Where did the chat panel go?"
     },
     "faq.7.a": {
-        "id": "Udah dihapus di versi 0.8. Ngobrol sama agent sekarang di harness lu, dan di browser tinggal menu kecil di toolbar buat saklar, daftar situs, dan aksi terakhir.",
-        "en": "It was removed in 0.8. You talk to the agent in your harness, and the browser keeps a small toolbar menu with the switch, your sites and the recent actions."
+        "id": "Udah dihapus di versi 0.8. Ngobrol sama agent sekarang di harness lu, dan sidebar Harbor di browser isinya saklar, daftar situs, aksi terakhir, dan alat buat lu sendiri.",
+        "en": "It was removed in 0.8. You talk to the agent in your harness, and Harbor's sidebar in the browser has the switch, your sites, the recent actions and a few tools for yourself."
     },
     "faq.8.q": {
         "id": "Bisa dipakai di Firefox?",

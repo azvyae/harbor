@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { INSTRUCTIONS, parseKey, PROTOCOL, RUN_STEPS, replyTimeout, TOOLS, validate } from "../extension/protocol.js";
 
-test("the command set is fixed: 24 tools, evaluate but no javascript, internal names hidden", () => {
+test("the command set is fixed: 25 tools, evaluate but no javascript, internal names hidden", () => {
   expect(PROTOCOL).toBe(1);
   const names = TOOLS.map((t) => t.name);
-  expect(names.length).toBe(24);
+  expect(names.length).toBe(25);
+  expect(names).toContain("upload_file");
   expect(names).toContain("request_sites");
   expect(names).toContain("allow_site");
   expect(names).toContain("reload_extension");
@@ -45,6 +46,7 @@ test("good calls pass", () => {
     ["wait_for", { gone: "Loading", timeoutMs: 15000 }],
     ["dialog", { accept: true, text: "yes" }],
     ["run", { tabId: 1, steps: [{ do: "click", ref: "r3" }, { do: "type", text: "x" }, { do: "press_key", key: "Enter" }, { do: "wait", ms: 100 }] }],
+    ["upload_file", { ref: "r4", files: ["/home/ana/a.png", "/home/ana/b.mp4"] }],
     ["_grant", { site: "example.com", decision: "always" }],
     ["_request", { sites: ["https://example.com/a"] }],
     ["request_sites", { sites: ["a.com", "https://b.com/x"], reason: "compare prices" }],
@@ -71,6 +73,9 @@ test("bad calls get one sentence", () => {
   expect(validate("tab_close", { tabId: 1.5 })).toContain("whole number");
   expect(validate("drag", { fromRef: "r1" })).toBe("drag needs toRef, or both toX and toY.");
   expect(validate("select", { ref: "r1" })).toBe("select needs value or label.");
+  expect(validate("upload_file", { ref: "r1", files: [] })).toContain("1 to 20 items");
+  expect(validate("upload_file", { ref: "r1", files: ["/a", 5] })).toContain('item 2 of "files"');
+  expect(validate("run", { steps: [{ do: "upload_file", ref: "r1", files: ["/a"] }] })).not.toBeNull();
   expect(validate("wait_for", {})).toBe("wait_for needs at least one of text, gone, url.");
   expect(validate("wait", { ms: 10001 })).toContain("from 0 to 10000");
   expect(validate("wait_for", { text: "a", timeoutMs: 15001 })).toContain("from 0 to 15000");

@@ -92,12 +92,18 @@ function startServers() {
 <div id="box"><span>drag start</span><span>drag end</span></div>
 <p id="drag"></p><p id="hover"></p><p id="keys"></p>
 <p><button id="ask">Confirm button</button> <span id="answer"></span></p>
+<p><input type="file" id="file" aria-label="Photo" multiple> <button id="attach">Attach a file</button> <span id="drop" role="button">Drop zone</span></p><p id="got"></p>
 <p><a href="http://localhost:${portB}/">Go to site two</a></p>
 <div style="height:150px"></div>
 <iframe src="http://localhost:${portB}/frame" width="400" height="200"></iframe>
 <p id="late"></p>
 <script>
 const $ = (id) => document.getElementById(id);
+const got = async (how, files) => ($("got").textContent = how + ":" + (await Promise.all([...files].map(async (f) => { const b = new Uint8Array(await f.arrayBuffer()); return f.name + "," + f.type + "," + b.length + "," + b.reduce((a, x) => (a + x) % 65521, 0); }))).join(";"));
+$("file").addEventListener("change", (e) => got("field", e.target.files));
+$("attach").onclick = () => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = () => got("picker", i.files); i.click(); };
+$("drop").addEventListener("dragover", (e) => e.preventDefault());
+$("drop").addEventListener("drop", (e) => { e.preventDefault(); got("drop", e.dataTransfer.files); });
 $("main").onclick = () => ($("out").textContent = "clicked");
 $("fruit").onchange = () => ($("picked").textContent = "picked=" + $("fruit").value);
 let moves = 0, hovers = 0, down = "";
@@ -254,7 +260,7 @@ async function main() {
 
   const list = await mcp.request("tools/list");
   const names: string[] = (list?.tools ?? []).map((t: any) => t.name);
-  check("tools/list has 24 tools with request_sites, evaluate and no javascript", names.length === 24 && names.includes("request_sites") && names.includes("evaluate") && !names.includes("javascript"), names.join(", "));
+  check("tools/list has 25 tools with upload_file, evaluate and no javascript", names.length === 25 && names.includes("upload_file") && names.includes("request_sites") && names.includes("evaluate") && !names.includes("javascript"), names.join(", "));
 
   const bogus = await mcp.call("tab_open", { url: siteOne, bogus: 1 });
   check("an unknown argument is refused", bogus.isError, bogus.text);
@@ -331,6 +337,34 @@ async function main() {
   const opensDialog = await mcp.call("click", { ref: confirmButton });
   const answered = await mcp.call("dialog", { accept: true });
   check("dialog accepts a confirm", !opensDialog.isError && /dialog/.test(opensDialog.text) && !answered.isError && (await getText()).includes("answer=true"), opensDialog.text + "\n" + answered.text);
+
+  // Uploads: a small and a larger file (more than one message to the browser), three kinds of targets.
+  const small = join(work, "foto kecil.png");
+  const large = join(work, "film.mp4");
+  writeFileSync(small, Buffer.from([1, 2, 3, 4, 5]));
+  const bytes = Buffer.alloc(3_000_000, 0).map((_, i) => (i * 7) % 251);
+  writeFileSync(large, bytes);
+  const sum = bytes.reduce((a, x) => (a + x) % 65521, 0);
+  const up = await mcp.call("read_page");
+  const fileField = refOf(up.text, /\[(r\d+)\] input:file "Photo"/);
+  const attach = refOf(up.text, /\[(r\d+)\] button "Attach a file"/);
+  const zone = refOf(up.text, /\[(r\d+)\] button "Drop zone"/);
+  const both = await mcp.call("upload_file", { ref: fileField, files: [small, large] });
+  await Bun.sleep(300);
+  check("upload_file fills a file field, whole", !both.isError && (await getText()).includes(`field:foto kecil.png,image/png,5,15;film.mp4,video/mp4,3000000,${sum}`), both.text + "\n" + (await getText()));
+  const asks = await mcp.call("click", { ref: attach });
+  check("a click that opens a file picker says to use upload_file", !asks.isError && /upload_file/.test(asks.text), asks.text);
+  const viaPicker = await mcp.call("upload_file", { ref: attach, files: [small] });
+  await Bun.sleep(300);
+  check("upload_file through a button with a hidden field", !viaPicker.isError && (await getText()).includes("picker:foto kecil.png,image/png,5,15"), viaPicker.text + "\n" + (await getText()));
+  const dropped = await mcp.call("upload_file", { ref: zone, files: [small] });
+  await Bun.sleep(300);
+  check("upload_file drops on an area", !dropped.isError && /Dropped/.test(dropped.text) && (await getText()).includes("drop:foto kecil.png,image/png,5,15"), dropped.text + "\n" + (await getText()));
+  writeFileSync(join(work, ".env"), "SECRET=1");
+  const secret = await mcp.call("upload_file", { ref: fileField, files: [join(work, ".env")] });
+  check("upload_file refuses a password file", secret.isError && /never uploads/.test(secret.text), secret.text);
+  const missing = await mcp.call("upload_file", { ref: fileField, files: [join(work, "none.png")] });
+  check("upload_file names a missing file", missing.isError && /no readable file/.test(missing.text), missing.text);
 
   const run = await mcp.call("run", { steps: [{ do: "click", ref: main }, { do: "wait", ms: 100 }, { do: "get_text" }] });
   check("run does three steps", !run.isError && /^1\. click/m.test(run.text) && /^2\. wait/m.test(run.text) && /^3\. get_text/m.test(run.text), run.text);

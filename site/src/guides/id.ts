@@ -30,7 +30,7 @@ export const ID: readonly Guide[] = [
                     "Clone Harbor dan jalanin `./host/install.sh`.",
                     "Buka `chrome://extensions`, nyalain Developer mode, klik Load unpacked, pilih folder `extension/`.",
                     "Daftarin server MCP Harbor ke Claude Code lewat perintah di bawah.",
-                    'Buka menu Harbor di toolbar, nyalain "Let agents use this browser", lalu izinin akses situs yang diminta Chrome sekali itu.',
+                    'Buka sidebar Harbor di toolbar, nyalain "Let agents use this browser", lalu izinin akses situs yang diminta Chrome sekali itu.',
                 ],
                 code: `claude mcp add browser -- bun ${SERVER}`,
             },
@@ -70,7 +70,7 @@ export const ID: readonly Guide[] = [
         faq: [
             {
                 q: "Side panel Harbor ke mana?",
-                a: "Dihapus di versi 0.8. Harbor sekarang nggak punya chat di browser. Yang tersisa cuma menu di toolbar buat status, saklar, serah terima tab, jawaban per situs, daftar blokir, dan aksi terakhir.",
+                a: "Dihapus di versi 0.8. Harbor sekarang nggak punya chat di browser. Sidebar-nya sekarang isinya status, saklar, serah terima tab, jawaban per situs, daftar blokir, dan aksi terakhir.",
             },
             {
                 q: "Apa Harbor bisa lihat akun Claude gw?",
@@ -147,7 +147,7 @@ export const ID: readonly Guide[] = [
                 h2: "Yang perlu dicek sebelum masang",
                 p: [
                     "Server MCP lokal jalan dengan hak akses akun lu, jadi perlakuin kayak program lain. Pasang dari sumber yang bisa lu percaya, baca tool apa aja yang dia kasih, dan biarin aplikasi AI lu nanya dulu sebelum ngejalanin hal yang penting.",
-                    'Daftar tool yang tetap bikin pengecekan ini gampang. Di Harbor, 20 perintah biasanya nggak pernah ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent ya yang tertulis di daftarnya. Pengecualiannya cuma `evaluate`, yang ngejalanin JavaScript di halaman. Dia mati dari awal dan baru jalan kalau lu nyalain "Let agents run scripts" di menu toolbar Harbor.',
+                    'Daftar tool yang tetap bikin pengecekan ini gampang. Di Harbor, 20 perintah biasanya nggak pernah ngejalanin kode tulisan agent, jadi yang bisa dilakuin agent ya yang tertulis di daftarnya. Pengecualiannya cuma `evaluate`, yang ngejalanin JavaScript di halaman. Dia mati dari awal dan baru jalan kalau lu nyalain "Let agents run scripts" di sidebar Harbor.',
                 ],
             },
         ],
@@ -230,7 +230,7 @@ export const ID: readonly Guide[] = [
             },
             {
                 q: "Apa ekstensi AI bisa baca password gw?",
-                a: "Ekstensi yang punya akses ke semua situs secara teknis bisa baca halaman yang dibuka. Harbor nyembunyiin isian password, kode OTP, dan nomor kartu dari agent waktu baca halaman, tapi screenshot tetap nampilin layar. Situs bank tetap sebaiknya dimasukin ke daftar blokir di menu Harbor.",
+                a: "Ekstensi yang punya akses ke semua situs secara teknis bisa baca halaman yang dibuka. Harbor nyembunyiin isian password, kode OTP, dan nomor kartu dari agent waktu baca halaman, tapi screenshot tetap nampilin layar. Situs bank tetap sebaiknya dimasukin ke daftar blokir di sidebar Harbor.",
             },
             {
                 q: "Apa bisa dipakai di Edge, Brave, atau Firefox?",
@@ -266,9 +266,9 @@ export const ID: readonly Guide[] = [
                     'Agent cuma bisa lihat tab di group "Agent". Geser tabnya keluar dan akses ke sana langsung putus.',
                     "Sebelum agent pakai situs yang belum pernah dikasih di profil browser itu, Harbor nanya lu di harness. Pilihannya izinin sampai browser ditutup, selalu izinin, atau tolak, dan penolakan berlaku sampai browser ditutup. Misalnya agent mau ngisi pendaftaran di `oss.go.id`, dia nggak bisa buka situs itu sampai lu bilang iya.",
                     "Situs di daftar blokir nggak pernah ditanyain dan nggak bisa dilihat atau dibuka agent.",
-                    'Agent cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak pernah ngejalanin kode yang ditulis agent, dan `evaluate`, yang ngejalanin JavaScript di halaman, mati kecuali lu nyalain "Let agents run scripts" di menu toolbar Harbor. Biarin mati waktu agent ngurus akun, duit, atau pendaftaran. Tiap perintah dicek dua kali, di server MCP dan di ekstensi.',
+                    'Agent cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak pernah ngejalanin kode yang ditulis agent, dan `evaluate`, yang ngejalanin JavaScript di halaman, mati kecuali lu nyalain "Let agents run scripts" di sidebar Harbor. Biarin mati waktu agent ngurus akun, duit, atau pendaftaran. Tiap perintah dicek dua kali, di server MCP dan di ekstensi.',
                     "Isi kolom password, kode OTP, dan nomor kartu disembunyiin waktu agent baca halaman.",
-                    "Aksi terakhir kelihatan di menu Harbor di toolbar, dan satu saklar matiin semuanya.",
+                    "Aksi terakhir kelihatan di sidebar Harbor di toolbar, dan satu saklar matiin semuanya.",
                 ],
             },
             {
@@ -281,7 +281,7 @@ export const ID: readonly Guide[] = [
                 h2: "Yang perlu dilakuin sebelum mulai",
                 p: ["Lakuin lima hal ini sebelum tugas pertama."],
                 steps: [
-                    "Masukin bank, email, dan panel admin ke daftar blokir di menu Harbor.",
+                    "Masukin bank, email, dan panel admin ke daftar blokir di sidebar Harbor.",
                     "Bikin profil browser khusus buat kerjaan agent, dengan akun seperlunya.",
                     "Pilih Always allow cuma buat situs yang memang sering dipakai agent, dan tolak situs yang nggak ada hubungannya sama tugas.",
                     "Jangan minta agent ngetik password atau data pembayaran.",
@@ -300,11 +300,11 @@ export const ID: readonly Guide[] = [
             },
             {
                 q: "Gimana cara ngehentiin agent di tengah jalan?",
-                a: 'Geser tabnya keluar dari group "Agent", atau matiin "Let agents use this browser" di menu Harbor di toolbar. Harbor langsung ngelepas tab itu.',
+                a: 'Geser tabnya keluar dari group "Agent", atau matiin "Let agents use this browser" di sidebar Harbor di toolbar. Harbor langsung ngelepas tab itu.',
             },
             {
                 q: "Kalau gw salah jawab Always allow?",
-                a: "Buka menu Harbor di toolbar. Situs dan jawabannya ada di sana dan bisa diubah.",
+                a: "Buka sidebar Harbor di toolbar. Situs dan jawabannya ada di sana dan bisa diubah.",
             },
         ],
         sources: [SOURCES.owasp, SOURCES.readme],

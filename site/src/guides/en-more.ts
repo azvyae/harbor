@@ -59,7 +59,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "A first task to try",
                 p: [
-                    'Ask Codex to open your local site and read one page back to you. The tab appears in a group named "Agent", and every step is listed under recent actions in Harbor\'s toolbar menu.',
+                    'Ask Codex to open your local site and read one page back to you. The tab appears in a group named "Agent", and every step is listed under recent actions in Harbor\'s sidebar.',
                     "The first time Codex wants a site, Harbor asks whether to allow it, until the browser closes or for good. It asks in the Codex CLI, as a question from Harbor when the CLI can show one, and otherwise Codex asks you itself.",
                 ],
             },
@@ -180,7 +180,7 @@ args = ["${SERVER}"]`,
                 h2: "Why Chrome shows the bar",
                 p: [
                     "The debugger lets an extension read a page, press keys and run code in it. That is a lot of power, so Chrome shows a warning in every window of the profile for as long as an extension is attached. Claude, ChatGPT, Harbor and several test recorders all ask for this permission.",
-                    "Harbor uses it for real mouse and keyboard input, which canvas editors such as Word on the web, Canva and CapCut's web editor need. It also uses it for `evaluate`, the one command that runs JavaScript an agent sent, but only after you turn on \"Let agents run scripts\" in Harbor's toolbar menu. With that switch off, the debugger only clicks, types and answers dialogs.",
+                    "Harbor uses it for real mouse and keyboard input, which canvas editors such as Word on the web, Canva and CapCut's web editor need. It also uses it for `evaluate`, the one command that runs JavaScript an agent sent, but only after you turn on \"Let agents run scripts\" in Harbor's sidebar. With that switch off, the debugger only clicks, types and answers dialogs.",
                 ],
             },
             {
@@ -196,7 +196,7 @@ args = ["${SERVER}"]`,
             {
                 h2: "What Cancel does",
                 p: [
-                    'Cancel ends the debugging session at once, so the agent loses its grip on the tab in the middle of a step. The bar comes back when the extension attaches again. To stop Harbor for good, drag the tab out of the "Agent" group or turn off "Let agents use this browser" in Harbor\'s toolbar menu.',
+                    'Cancel ends the debugging session at once, so the agent loses its grip on the tab in the middle of a step. The bar comes back when the extension attaches again. To stop Harbor for good, drag the tab out of the "Agent" group or turn off "Let agents use this browser" in Harbor\'s sidebar.',
                 ],
             },
             {
@@ -434,7 +434,7 @@ open -b com.google.Chrome --args --silent-debugger-extension-api`,
                 steps: [
                     "Install Harbor and load the extension.",
                     "Run `claude mcp add browser -- bun /path/to/harbor/host/src/mcp-server.ts`.",
-                    'Turn on "Let agents use this browser" in Harbor\'s toolbar menu and allow site access when Chrome asks.',
+                    'Turn on "Let agents use this browser" in Harbor\'s sidebar and allow site access when Chrome asks.',
                     "Start your dev server and note its address.",
                     "Start `claude` in the project and send the prompt below. The first time it opens `localhost`, Harbor asks you in the terminal whether to allow it.",
                 ],
@@ -469,7 +469,7 @@ Tell me what you saw at each step before you change any code.`,
             },
             {
                 q: "Why does Claude say it can't see the tab?",
-                a: 'The tab isn\'t in the "Agent" group. Ask Claude to open the address itself, or choose "Hand this tab to agents" in Harbor\'s toolbar menu while you are on that page.',
+                a: 'The tab isn\'t in the "Agent" group. Ask Claude to open the address itself, or choose "Hand this tab to agents" in Harbor\'s sidebar while you are on that page.',
             },
         ],
         sources: [SOURCES.claude, SOURCES.playwrightIntro, SOURCES.readme],
@@ -614,7 +614,7 @@ Tell me what you saw at each step before you change any code.`,
             {
                 h2: "What about a coding agent in the panel?",
                 p: [
-                    "Harbor had a side panel for chatting with the coding agent on your computer until version 0.8, which removed it on 18 December 2026. It now works without a panel. You give orders in your harness, such as Claude Code in a terminal or T3 Code, the agent works in your real browser, and Harbor's toolbar menu shows its status, the sites you allowed and the recent actions.",
+                    "Harbor had a side panel for chatting with the coding agent on your computer until version 0.8, which removed it on 18 December 2026. It now works without a chat in the browser. You give orders in your harness, such as Claude Code in a terminal or T3 Code, the agent works in your real browser, and Harbor's sidebar shows its status, the sites you allowed and the recent actions.",
                     "For a chat beside the page, the ChatGPT browser extension opens one, according to OpenAI's documentation.",
                 ],
             },

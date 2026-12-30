@@ -1,0 +1,104 @@
+/* Harbor's sidebar: a row of tabs, and under it the one that is open. It has the width you give it, from 320px on. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+#tabs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; background: var(--deep); color: var(--foam-soft); }
+#tabs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+#tabs button:hover { background: rgb(255 255 255 / 0.1); color: var(--foam); }
+#tabs button[aria-selected="true"] { background: var(--foam); color: var(--deep); }
+#tabs button:focus-visible { outline-color: var(--buoy); outline-offset: -2px; }
+#tabs svg { width: 21px; height: 21px; }
+#tabs .dot { position: absolute; top: 7px; right: calc(50% - 17px); width: 7px; height: 7px; border: 0; background: none; box-shadow: none; }
+#tabs .dot.on { background: var(--buoy); }
+#tabs [aria-selected="true"] .dot.on { background: #1c9d57; }
+#tabs .dot.off { background: #ff8a91; }
+
+#busy { flex: none; height: 3px; margin-bottom: -3px; overflow: hidden; z-index: 3; }
+#busy::after { content: ""; display: block; width: 30%; height: 100%; border-radius: 9px; background: var(--buoy); animation: slide 0.9s infinite ease-in-out; }
+@keyframes slide { from { translate: -100% 0; } to { translate: 340% 0; } }
+
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; scrollbar-width: thin; }
+main > * { flex: none; }
+.status { padding: 0 4px; }
+.link { color: var(--ink-soft); font-size: 11px; text-decoration: underline; text-decoration-color: var(--shoal); text-underline-offset: 2px; }
+.link:hover { color: var(--brand); }
+
+/* ---------- Browsers ---------- */
+#launch { gap: 10px; }
+#lead { color: var(--ink-soft); }
+#lead b { color: var(--ink); font-weight: 700; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.trio button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 11px 4px 9px; border-radius: 13px; background: var(--quay); border: 1.5px solid var(--coping); overflow: hidden; transition: background 0.15s, border-color 0.15s, scale 0.12s; }
+.trio button:hover:not(:disabled) { background: var(--shallow); border-color: var(--brand); }
+.trio button:active:not(:disabled) { scale: 0.97; }
+.trio button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--foam); }
+.trio svg { width: 26px; height: 26px; color: var(--brand); margin-bottom: 2px; }
+.trio [aria-pressed="true"] svg { color: var(--foam); }
+.trio b { font-size: 13px; }
+.trio small { font: 500 10.5px var(--mono); opacity: 0.7; }
+.trio small:empty::after { content: "\a0"; }
+.trio [data-starting]::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: var(--buoy); animation: slide 0.9s infinite ease-in-out; }
+
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--shallow); }
+.seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; height: 28px; border-radius: 8px; color: var(--ink-soft); font-size: 12px; font-weight: 600; transition: background 0.15s; }
+.seg button:hover { color: var(--deep); }
+.seg button[aria-pressed="true"] { background: var(--foam); color: var(--deep); box-shadow: 0 1px 2px rgb(60 20 130 / 0.16); }
+.seg svg { width: 17px; height: 17px; }
+
+/* With a browser open, everything to choose fits in one row, and the page gets the room. */
+#launch.small { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 5px; }
+.small #lead { grid-column: 1 / -1; padding: 3px 4px 0 6px; font-size: 12px; }
+.small .trio { gap: 3px; }
+.small .trio button { flex-direction: row; justify-content: center; gap: 5px; height: 34px; padding: 0 4px; border-radius: 10px; border-color: transparent; background: none; }
+.small .trio button[aria-pressed="true"] { background: var(--brand); }
+.small .trio svg { width: 18px; height: 18px; margin: 0; flex: none; }
+@media (max-width: 400px) { .small .trio svg { display: none; } }
+.small .trio b { font-size: 12.5px; }
+.small .trio small { display: none; }
+.small .seg button { width: 32px; }
+.small .seg span { display: none; }
+
+.bar { gap: 2px; }
+.bar .iconbtn { width: 28px; height: 28px; border-radius: 8px; }
+.bar .iconbtn svg { width: 18px; height: 18px; }
+.bar .iconbtn[aria-pressed="true"] { background: var(--shallow); color: var(--deep); }
+.bar .input { padding: 5px 9px; }
+#address { margin: 0 4px; }
+#stage { display: grid; justify-items: center; align-items: center; }
+#stage > * { grid-area: 1 / 1; }
+#stage:has(> #screen.hidden):has(> #frame.hidden):has(> #note:empty) { display: none; }
+#screen { position: relative; line-height: 0; transition: opacity 0.15s; }
+#screen canvas { display: block; outline: none; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--coping), 0 10px 26px -12px rgb(60 20 130 / 0.4); }
+#screen.phone canvas { border-radius: 26px; }
+#screen.tablet canvas { border-radius: 14px; }
+#screen.waiting { opacity: 0.45; }
+#screen canvas:focus-visible { box-shadow: 0 0 0 1px var(--brand), 0 10px 26px -12px rgb(60 20 130 / 0.4); }
+#frame:not(.hidden) + #note { align-self: start; margin-top: calc(70vh + 8px); }
+#frame { align-self: start; width: 100%; height: 70vh; border: 0; border-radius: 12px; background: var(--foam); }
+#note { width: 100%; z-index: 2; }
+#note:empty { display: none; }
+#screen:not(.hidden) ~ #note { width: calc(100% - 40px); max-width: 330px; box-shadow: 0 18px 44px -10px rgb(30 10 80 / 0.55); }
+#note h2 { font-size: 14px; }
+#note p { font-size: 12.5px; }
+
+.switch.small { gap: 7px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.switch.small input { width: 30px; height: 18px; }
+.switch.small input::after { width: 14px; height: 14px; }
+.switch.small input:checked::after { translate: 12px 0; }
+#errors { margin-left: 3px; padding: 0 6px; }
+.foot { padding: 2px 4px; }
+.foot .input { width: auto; padding: 4px 8px; font-family: inherit; }
+
+#select { position: absolute; z-index: 1; max-height: 320px; overflow: auto; padding: 4px; border-radius: 10px; background: var(--foam); border: 1px solid var(--coping); box-shadow: 0 12px 30px -8px rgb(60 20 130 / 0.35); line-height: 1.3; }
+#select button { display: block; width: 100%; padding: 6px 10px; border-radius: 7px; text-align: left; white-space: nowrap; }
+#select button:hover:not(:disabled), #select button:focus-visible { background: var(--shallow); outline: none; }
+#select button[aria-selected="true"] { font-weight: 700; color: var(--deep); }
+#select small { display: block; padding: 6px 10px 2px; color: var(--ink-soft); }
+
+#console ul { max-height: 240px; overflow: auto; }
+#console li { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--quay); font: 500 11px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#console li small { color: var(--ink-soft); flex: none; }
+#console li.error { color: var(--bad); }
+#console li.warning { color: #7a5a00; }
+
+@media (prefers-reduced-motion: reduce) { #busy::after, .trio [data-starting]::after { width: 100%; animation: none; } }
