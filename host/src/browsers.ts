@@ -10,7 +10,7 @@
  * The engines come from Playwright, which is downloaded into Harbor's data folder the first time, on a click.
  */
 import { spawn } from "node:child_process";
-import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DATA } from "./profiles";
@@ -41,7 +41,7 @@ const CHROME = [
 
 /** The room the page has for the picture, in its own pixels, and how many real pixels each of those is. */
 type View = { width: number; height: number; scale: number; sharp?: boolean };
-type Saved = { url: string; scroll: number; storage?: any };
+type Saved = { url: string; scroll: number; cookies: any[] };
 
 /** Playwright, or undefined while it isn't there or is another version. */
 function playwright(): any {
@@ -80,6 +80,24 @@ let graphics = (() => {
   }
 })();
 
+/**
+ * Each browser keeps a profile, so a page opens from its cache and you stay signed in. Only one engine can use it: a
+ * second one, from another browser profile with Harbor, gets an empty one that is gone afterwards.
+ */
+const PROFILES = join(HOME, "profiles");
+const lockOf = (name: Name) => join(PROFILES, `${name}.lock`);
+function claimProfile(name: Name): string {
+  mkdirSync(PROFILES, { recursive: true, mode: 0o700 });
+  try {
+    const pid = Number(readFileSync(lockOf(name), "utf8"));
+    if (pid && pid !== process.pid) process.kill(pid, 0); // throws when that process is gone
+    if (pid) return "";
+  } catch {}
+  writeFileSync(lockOf(name), String(process.pid));
+  return join(PROFILES, name);
+}
+const freeProfile = (name: Name) => rmSync(lockOf(name), { force: true });
+
 /** Whether an engine can open a window of its own here. */
 const canOpenWindows = process.platform !== "linux" || !!(process.env.WAYLAND_DISPLAY || process.env.DISPLAY);
 
@@ -108,6 +126,9 @@ class Session {
   private told = 0;
   private url = "";
   private leaving = false;
+  private since = Date.now();
+  private profile = "";
+  private launching: Promise<any> | undefined;
   private scale = 1;
   onFirst = () => {};
   onRetry = () => {};
@@ -133,18 +154,13 @@ class Session {
   async start(ua: string, saved?: Saved) {
     const pw = playwright();
     const scale = (this.scale = Math.min(Math.max(this.view.scale || 1, 1), 3));
+    let launch: any;
+    if (this.own) launch = this.windowOptions();
     // Chrome only draws its pictures sharp when the whole browser is scaled, not just the page, and sends none at all
     // when that scale isn't a whole number.
-    this.browser = this.own
-      ? await this.openWindow(pw)
-      : this.name === "chrome"
-        ? await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: [`--force-device-scale-factor=${Math.ceil(scale)}`, ...(graphics ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [])] })
-        : this.name === "safari"
-          ? await pw.webkit.launch({ env: this.safariEnv(scale) })
-          : await pw.firefox.launch();
-    if (this.closed) return this.browser.close(); // the user went on while it started
-    this.browser.on("disconnected", () => this.died());
-    const options: any = { acceptDownloads: false, storageState: saved?.storage };
+    else if (this.name === "chrome") launch = { ...(CHROME ? { executablePath: CHROME } : {}), args: [`--force-device-scale-factor=${Math.ceil(scale)}`, ...(graphics ? ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [])] };
+    else launch = this.name === "safari" ? { env: this.safariEnv(scale) } : {};
+    const options: any = { acceptDownloads: false };
     if (this.own && this.shape === "desktop") options.viewport = null; // the page follows the window
     else if (this.shape === "desktop") {
       Object.assign(options, { viewport: { width: this.view.width, height: this.view.height }, deviceScaleFactor: scale });
@@ -157,37 +173,47 @@ class Session {
       if (this.name === "firefox") {
         // Firefox has no phone mode, so it gets the size, the touch screen and the name of Firefox for Android.
         delete options.isMobile;
-        const v = this.browser.version().split(".")[0];
+        const v = engines().firefox.version.split(".")[0];
         options.userAgent = `Mozilla/5.0 (Android 16; ${this.shape === "phone" ? "Mobile" : "Tablet"}; rv:${v}.0) Gecko/${v}.0 Firefox/${v}.0`;
       }
     }
-    this.context = await this.browser.newContext(options);
+    this.profile = claimProfile(this.name);
+    try {
+      this.launching = pw[{ safari: "webkit", chrome: "chromium", firefox: "firefox" }[this.name]].launchPersistentContext(this.profile, { headless: !this.own, ...launch, ...options });
+      this.context = await this.launching;
+    } catch (e) {
+      this.release();
+      throw e;
+    }
+    this.browser = this.context.browser();
+    if (this.closed) return this.shut(); // the user went on while it started
+    this.context.on("close", () => this.died());
+    if (saved?.cookies.length) await this.context.addCookies(saved.cookies).catch(() => {}); // those that end with the browser aren't in the profile
     // Safari's engine on Linux and Mac has touch events but says it has no touch screen.
     if (this.touch && this.name === "safari") await this.context.addInitScript(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5, configurable: true }));
-    // The first page comes both ways, and must not be taken in twice.
+    // A page can come both ways, and must not be taken in twice.
     let adding = Promise.resolve();
     const add = (p: any) => (adding = adding.then(() => (this.pages.includes(p) ? undefined : this.add(p))).catch(() => {}));
     this.context.on("page", add);
-    await add(await this.context.newPage());
+    await add(this.context.pages()[0] ?? (await this.context.newPage()));
     const size = this.page.viewportSize() ?? this.view;
-    this.send({ type: "opened", browser: this.name, own: this.own, version: this.browser.version(), width: size.width, height: size.height, touch: this.touch, device: this.shape === "desktop" ? "" : DEVICES[this.name][this.shape] });
+    this.send({ type: "opened", browser: this.name, shape: this.shape, own: this.own, version: this.browser.version(), width: size.width, height: size.height, touch: this.touch, device: this.shape === "desktop" ? "" : DEVICES[this.name][this.shape] });
   }
 
   /** Starts the engine with a window on the user's screen, as large as the room in Harbor's page. Firefox picks its own size. */
-  private openWindow(pw: any) {
+  private windowOptions() {
     const wayland = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY;
     const { width, height } = this.view;
     if (this.name === "chrome")
-      return pw.chromium.launch({
-        headless: false,
+      return {
         ...(CHROME ? { executablePath: CHROME, chromiumSandbox: true } : {}),
         args: [`--window-size=${width},${height + WINDOW_BARS}`, ...(wayland ? ["--ozone-platform=wayland"] : [])],
         ignoreDefaultArgs: ["--enable-automation"], // the bar about being controlled
-      });
-    if (this.name === "firefox") return pw.firefox.launch({ headless: false, env: { ...process.env, ...(wayland ? { MOZ_ENABLE_WAYLAND: "1" } : {}) } });
+      };
+    if (this.name === "firefox") return { env: { ...process.env, ...(wayland ? { MOZ_ENABLE_WAYLAND: "1" } : {}) } };
     // GTK's OpenGL renderer: with its usual one, Vulkan, a full window gets 80 pictures a second on a screen of 100 Hz.
     // It draws all of the window every time, or thin lines stay behind on a phone's page.
-    return pw.webkit.launch({ headless: false, env: { ...process.env, ...(wayland ? { GDK_BACKEND: "wayland" } : {}), GSK_RENDERER: process.env.GSK_RENDERER || "ngl", GSK_DEBUG: "full-redraw", ...(graphics || process.platform !== "linux" ? {} : { LIBGL_ALWAYS_SOFTWARE: "1" }) } });
+    return { env: { ...process.env, ...(wayland ? { GDK_BACKEND: "wayland" } : {}), GSK_RENDERER: process.env.GSK_RENDERER || "ngl", GSK_DEBUG: "full-redraw", ...(graphics || process.platform !== "linux" ? {} : { LIBGL_ALWAYS_SOFTWARE: "1" }) } };
   }
 
   /**
@@ -245,7 +271,8 @@ class Session {
       this.send({ type: "console", level: m.type(), text: m.text().slice(0, 2000), where: url ? `${url.split("/").pop()?.split("?")[0] || url}:${lineNumber + 1}` : "" });
     });
     page.on("pageerror", (e: any) => this.send({ type: "console", level: "error", text: String(e?.stack || e?.message || e).slice(0, 2000), where: "" }));
-    page.on("requestfailed", (r: any) => this.send({ type: "console", level: "error", text: `Couldn't load ${r.url().slice(0, 300)}: ${r.failure()?.errorText ?? "failed"}`, where: "" }));
+    // A request the page itself gave up isn't an error.
+    page.on("requestfailed", (r: any) => /cancel|abort/i.test(r.failure()?.errorText ?? "") || this.send({ type: "console", level: "error", text: `Couldn't load ${r.url().slice(0, 300)}: ${r.failure()?.errorText ?? "failed"}`, where: "" }));
     page.on("dialog", (d: any) => {
       if (this.own) return; // the window asks by itself; without this listener Playwright would answer
       if (d.type() === "beforeunload") return void d.accept().catch(() => {});
@@ -315,19 +342,21 @@ class Session {
   }
 
   /**
-   * Safari's and Firefox's engines make their next picture only once this has returned, so they never make more than the
-   * page can show: two may be on their way. Chrome's keeps old pictures when it has to wait, and then a click shows late.
-   * So it never waits: only its newest picture is kept until the one before it is on the screen.
+   * Safari's engine makes its next picture only once this has returned, so it never makes more than the sidebar can
+   * show: two may be on their way. The others must not wait: Chrome's keeps old pictures then, so a click shows late, and
+   * Firefox's misses its turn, and it only makes 25 a second. Of theirs only the newest is kept until there is room.
    */
   private async frame(data: Buffer, rest: number) {
     if (!this.casting) return;
     if (!data.equals(this.last)) {
       this.last = data;
-      if (this.name === "chrome") return this.inFlight ? void (this.newest = data) : this.post(data);
+      if (this.name !== "safari") {
+        clearTimeout(this.stillTimer);
+        // Firefox's moving picture isn't sharp on fine screens, so once the page stands still it gets a sharp one.
+        if (this.name === "firefox" && this.view.scale > 1) this.stillTimer = setTimeout(() => this.still(data), 350);
+        return this.inFlight ? void (this.newest = data) : this.post(data);
+      }
       this.post(data);
-      clearTimeout(this.stillTimer);
-      // Firefox's moving picture isn't sharp on fine screens, so once the page stands still it gets a sharp one.
-      if (this.name === "firefox" && this.view.scale > 1) this.stillTimer = setTimeout(() => this.still(data), 350);
       if (this.inFlight > 1) await Promise.race([new Promise<void>((resolve) => (this.makeRoom = resolve)), Bun.sleep(1000)]);
     }
     if (rest) await Bun.sleep(rest);
@@ -385,21 +414,31 @@ class Session {
   /** What to come back to. */
   async save(): Promise<Saved> {
     const page = this.page;
-    const soon = <T>(p: Promise<T>) => Promise.race([p.catch(() => undefined), Bun.sleep(1500).then(() => undefined)]);
-    const [storage, scroll] = await Promise.all([soon(this.context.storageState({ indexedDB: true })), soon(page.evaluate(() => scrollY))]);
-    return { url: page.url(), scroll: Number(scroll) || 0, storage };
+    const soon = <T>(p: Promise<T>) => Promise.race([p.catch(() => undefined), Bun.sleep(1000).then(() => undefined)]);
+    const [cookies, scroll] = await Promise.all([soon(this.context.cookies()), soon(page.evaluate(() => scrollY))]);
+    return { url: page.url(), scroll: Number(scroll) || 0, cookies: (cookies as any[]) ?? [] };
   }
 
-  /** The user closed the window: the engine has nothing to show any more. What it stored went with the page, but not its cookies. */
+  /** The user closed the window: the engine has nothing to show any more. */
   private async leave() {
     if (this.closed || this.leaving) return;
     this.leaving = true;
     const cookies = await Promise.race([this.context.cookies().catch(() => []), Bun.sleep(1500).then(() => [])]);
     if (this.closed) return;
-    // Nobody closes the engine itself, only its window. So then it crashed, and the graphics card may be why.
-    if (this.name === "safari" && graphics && !this.browser.isConnected()) return (graphics = false), this.onRetry();
-    this.onLeave({ url: this.url, scroll: 0, storage: { cookies, origins: [] } });
+    // Safari's engine ends with its last window. When it is gone right away it crashed, and the graphics card may be why.
+    if (this.name === "safari" && graphics && Date.now() - this.since < 3000 && !this.browser?.isConnected()) return (graphics = false), this.onRetry();
+    this.onLeave({ url: this.url, scroll: 0, cookies: cookies as any[] });
     this.close();
+  }
+
+  private async shut() {
+    const context = this.context ?? (await this.launching?.catch(() => undefined)); // it may still be starting
+    if (context) await Promise.race([context.close().catch(() => {}), Bun.sleep(3000)]);
+    this.release();
+  }
+  private release() {
+    if (this.profile) freeProfile(this.name);
+    this.profile = "";
   }
 
   async close() {
@@ -408,7 +447,7 @@ class Session {
     this.casting = false;
     clearTimeout(this.stillTimer);
     this.makeRoom();
-    await Promise.race([this.browser?.close().catch(() => {}), Bun.sleep(3000)]);
+    await this.shut();
   }
 
   // ---------- mouse, touch and keys ----------
@@ -563,10 +602,16 @@ export function serveBrowsers(send: (msg: unknown) => void) {
     clearTimeout(sleep);
     const name: Name = NAMES.includes(m.browser) ? m.browser : "safari";
     const shape: Shape = m.shape in DEVICES.safari ? m.shape : "desktop";
-    const before = starting ?? session;
     const turn = ++turns;
-    const kept = before?.name === name && before.page && !before.closed ? await before.save() : saved.get(name);
+    const again = [starting, session].find((s) => s?.name === name && !s.closed);
+    const kept = again?.page ? await again.save() : saved.get(name);
     if (turn !== turns) return; // the user chose something else meanwhile
+    // The same browser in another shape: its profile has to be free first. The last picture stays in view.
+    if (again) {
+      if (again === session) session = undefined;
+      await again.close();
+      if (turn !== turns) return;
+    }
     const next: Session = new Session(name, shape, m.view, !!m.own && canOpenWindows, relay(() => next));
     starting?.close();
     starting = next;
@@ -606,7 +651,10 @@ export function serveBrowsers(send: (msg: unknown) => void) {
 
   async function goToSleep() {
     const s = session;
+    turns++;
     session = undefined;
+    starting?.close();
+    starting = undefined;
     await retire(s);
     send({ type: "asleep" });
   }
@@ -721,6 +769,10 @@ export function serveBrowsers(send: (msg: unknown) => void) {
           return void s?.answer(!!m.accept, m.text);
         case "files":
           return void s?.giveFiles(m.files ?? []);
+        case "close":
+          return void goToSleep().then(() => send({ type: "closed" }));
+        case "forget":
+          return void goToSleep().then(() => (rmSync(PROFILES, { recursive: true, force: true }), saved.clear(), send({ type: "forgotten" })));
         case "hide":
           if (s?.own && m.after === undefined) return; // out of sight here, but in view in its window
           s?.stopCast();

@@ -403,7 +403,7 @@ brew install anomalyco/tap/opencode-v2`,
                 h2: "Yang dilakuin Harbor",
                 p: [
                     'Harbor nandain teks halaman sebagai data, ngebatasin agent ke tab di group "Agent", dan nolak situs yang lu blokir. Sebelum agent pakai situs yang belum pernah lu izinin, Harbor nanya lu dulu di harness. Jadi kalau komentar di contoh ketiga nyuruh agent buka email, agent nggak bisa masuk ke situs email itu sampai lu bilang iya.',
-                    'Agent juga cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak ada yang ngejalanin kode tulisan agent, jadi selama "Let agents run scripts" di menu Harbor mati, tulisan di halaman nggak bisa bikin agent nyelipin script ke browser lu lewat Harbor. Kalau lu nyalain, `evaluate` bisa ngejalanin JavaScript kiriman agent di situs yang udah lu izinin, jadi matiin lagi waktu agent ngurus akun, duit, atau pendaftaran. Semua itu ngecilin akibatnya dan nggak bikin lu kebal.',
+                    'Agent juga cuma bisa ngirim perintah dari daftar yang tetap. 20 perintah biasanya nggak ada yang ngejalanin kode tulisan agent, jadi selama "Let agents run scripts" di sidebar Harbor mati, tulisan di halaman nggak bisa bikin agent nyelipin script ke browser lu lewat Harbor. Kalau lu nyalain, `evaluate` bisa ngejalanin JavaScript kiriman agent di situs yang udah lu izinin, jadi matiin lagi waktu agent ngurus akun, duit, atau pendaftaran. Semua itu ngecilin akibatnya dan nggak bikin lu kebal.',
                 ],
             },
         ],
@@ -799,7 +799,7 @@ opencode`,
             {
                 h2: "Grup tab buat ngebatasin AI",
                 p: [
-                    'Harbor makai grup tab sebagai batas akses. Agent cuma bisa lihat dan ngeklik tab di group bernama "Agent". Tab yang dia buka masuk ke situ, begitu juga tab yang lu serahin lewat tombol "Hand this tab to agents" di menu Harbor di toolbar.',
+                    'Harbor makai grup tab sebagai batas akses. Agent cuma bisa lihat dan ngeklik tab di group bernama "Agent". Tab yang dia buka masuk ke situ, begitu juga tab yang lu serahin lewat tombol "Hand this tab to agents" di sidebar Harbor di toolbar.',
                     "Tarik tabnya keluar dari group dan aksesnya langsung putus. Lu nggak perlu buka setelan apa pun, dan sekali lihat udah ketahuan tab mana yang lagi dipegang agent. Di dalam group pun, agent tetap harus nunggu lu bilang iya sebelum pakai situs yang belum pernah lu izinin.",
                 ],
                 code: INSTALL,

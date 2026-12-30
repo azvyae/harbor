@@ -78,7 +78,7 @@ export const TOOLS = [
   {
     name: "tabs_list",
     description:
-      "List the browser tabs you may control: the tabs in the user's \"Agent\" tab group, which are the ones you opened or the user handed over from Harbor's toolbar menu. A tab on a site you have not been allowed yet shows only its id and site. Call this first.",
+      "List the browser tabs you may control: the tabs in the user's \"Agent\" tab group, which are the ones you opened or the user handed over from Harbor's sidebar. A tab on a site you have not been allowed yet shows only its id and site. Call this first.",
     inputSchema: obj({}),
   },
   {
@@ -230,7 +230,7 @@ export const TOOLS = [
   {
     name: "evaluate",
     description:
-      "Run JavaScript in the page's main frame, like the DevTools console, and return the result as JSON. Top-level await works; the value of the last expression is returned, and a promise is awaited. Use it to read state as data in one call (for example a game board) or to loop through many actions inside the page. Off by default: if it answers that scripts are off, ask the user to turn on \"Let agents run scripts\" in Harbor's toolbar menu. It runs only on sites the user allowed, with the page's own access, so never use it to send data elsewhere, read cookies or storage you weren't asked for, or get around a rejection.",
+      "Run JavaScript in the page's main frame, like the DevTools console, and return the result as JSON. Top-level await works; the value of the last expression is returned, and a promise is awaited. Use it to read state as data in one call (for example a game board) or to loop through many actions inside the page. Off by default: if it answers that scripts are off, ask the user to turn on \"Let agents run scripts\" in Harbor's sidebar. It runs only on sites the user allowed, with the page's own access, so never use it to send data elsewhere, read cookies or storage you weren't asked for, or get around a rejection.",
     inputSchema: obj(
       {
         expression: { type: "string", minLength: 1, maxLength: 100000, description: "JavaScript to run, such as document.title or a whole async loop." },

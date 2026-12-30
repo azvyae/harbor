@@ -1,4 +1,4 @@
-// Media: saves the video or audio this tab plays. The menu's side; the work is in media/media.js.
+// Media: saves the video or audio this tab plays. The sidebar's side; the work is in media/media.js.
 import { api } from "../shared.js";
 import { button, make } from "./ui.js";
 
@@ -15,10 +15,10 @@ const host = (url) => (/^https?:/.test(url) ? new URL(url).hostname.replace(/^ww
 const join = (...parts) => parts.flat().filter(Boolean).join(" · ");
 const ended = (job) => ["done", "failed"].includes(job.status);
 
-export async function open(root, tab) {
+export async function open(root, tab, signal) {
   if (!(await api.permissions.contains(NEEDS))) {
     const allow = button("Allow and look for media", "btn", async () => {
-      if (await api.permissions.request(NEEDS)) open(root, tab);
+      if (await api.permissions.request(NEEDS)) open(root, tab, signal);
     });
     return root.replaceChildren(make("section", "card", [make("h2", "", "Two permissions, once"), make("p", "muted", "Video often comes from another site than the page, and the file has to go to your Downloads folder. Harbor only looks at a page when you open this tool."), allow]));
   }
@@ -129,7 +129,7 @@ export async function open(root, tab) {
             : "This player hides where its video comes from. Harbor can reload the page and record everything the player loads. It skips ahead by itself, muted, so it's quicker than watching."
           : empty
             ? state.watched
-              ? "Watching this tab. Press play on the page, then open this menu again."
+              ? "Watching this tab. Press play on the page, and it shows up here."
               : "Nothing found. Press play on the page and look again, or have Harbor reload the page and watch what it loads."
             : "";
     const next = JSON.stringify([canRecord, empty, state.watched, recording]);
@@ -150,6 +150,8 @@ export async function open(root, tab) {
 
   let pending = 0;
   const soon = () => (pending ||= setTimeout(() => ((pending = 0), render()), 60));
-  api.runtime.onMessage.addListener((message) => void (message.to === "media-ui" && soon()));
+  const heard = (message) => void (message.to === "media-ui" && soon());
+  api.runtime.onMessage.addListener(heard);
+  signal?.addEventListener("abort", () => (api.runtime.onMessage.removeListener(heard), clearTimeout(pending)));
   await render();
 }

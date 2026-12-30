@@ -1,6 +1,6 @@
 # The Harbor protocol
 
-Harbor 0.8 is a protocol that lets a coding agent in any MCP harness (T3 Code, Claude Code, Codex, OpenCode and others) work in the user's real browser. There is no chat UI in the browser any more: the side panel is gone. The user gives orders in the harness, and the browser only shows a small toolbar menu.
+Harbor 0.8 is a protocol that lets a coding agent in any MCP harness (T3 Code, Claude Code, Codex, OpenCode and others) work in the user's real browser. There is no chat UI in the browser any more: the side panel is gone. The user gives orders in the harness, and the browser only shows a small sidebar.
 
 ```mermaid
 flowchart LR
@@ -11,7 +11,7 @@ flowchart LR
   BG -- "fixed commands, isolated world" --> TAB[Tabs in the Agent group]
 ```
 
-This document is about agents. The tools in the toolbar menu (Open Graph, Tech, Media, Browsers) are for the user and can't be reached through the protocol; see [The menu's own tools](#the-menus-own-tools).
+This document is about agents. The tools in the sidebar (Open Graph, Tech, Media, Browsers) are for the user and can't be reached through the protocol; see [The sidebar's own tools](#the-sidebars-own-tools).
 
 ## Principles
 
@@ -29,15 +29,15 @@ This document is about agents. The tools in the toolbar menu (Open Graph, Tech, 
 | `extension/policy.js` | Pure ES module: `siteOf`, `isBlocked`, `access` |
 | `extension/shared.js` | `api`, `isFirefox`, `BROWSER`, settings helpers; re-exports `isBlocked` |
 | `extension/background.js` | Native port, the gate, the tools |
-| `extension/popup.html`, `popup.js` | Toolbar menu |
+| `extension/panel.html`, `panel.js` | The sidebar |
 | `host/src/tools.ts` | Re-exports `TOOLS`, `INSTRUCTIONS` from `protocol.js`; `SERVER_INFO`, `TOOL_NAMES` |
 | `host/src/mcp.ts` | JSON-RPC: requests from the client, and requests to the client (elicitation) |
 | `host/src/mcp-server.ts` | Profile choice, validation, the permission question (elicitation or hand-off to the agent), relays calls |
 | `host/src/native-host.ts` | Relay between the socket and the browser. No harness code |
 | `host/src/profiles.ts` | Chrome-family and Firefox profiles |
 | `host/src/files.ts` | Checks and reads the files of `upload_file` |
-| `host/src/browsers.ts`, `extension/browsers.*` | The Browsers page and the engines behind it |
-| `extension/tools/`, `extension/media/` | The menu's own tools |
+| `host/src/browsers.ts`, `extension/tools/browsers.js`, `extension/window.js` | Browsers: the engines, the sidebar's side, and the keeper of their windows |
+| `extension/tools/`, `extension/media/` | The sidebar's own tools |
 
 ## `extension/protocol.js`
 
@@ -153,7 +153,7 @@ Sites already allowed, blocked or rejected are reported and never asked about. T
 
 Trust: `allow_site` and the hand-off rely on the agent passing the user's own answer, as in 0.8.3. A harness that asks before each MCP tool call can make `allow_site` need the user's approval too.
 
-A tab the user hands over from the toolbar menu gets its site allowed for the session.
+A tab the user hands over from the sidebar gets its site allowed for the session.
 
 ## Frames
 
@@ -161,7 +161,7 @@ A tab the user hands over from the toolbar menu gets its site allowed for the se
 
 ## Scripts
 
-`evaluate` is the one command that runs code an agent wrote. The extension refuses it unless `storage.local.allowScripts` is true, which the user sets with the switch "Let agents run scripts" in the toolbar menu, per browser profile. The menu tells the user to keep it off while agents handle accounts, money or registrations. With the switch on, the same rules as for every other command apply: only tabs in the Agent group, only sites the user allowed (the per-site question still comes first), and the after-check on the site the tab ends up on. It can also be a step in `run`. Each call is listed in the menu's Recent actions with the start of its code.
+`evaluate` is the one command that runs code an agent wrote. The extension refuses it unless `storage.local.allowScripts` is true, which the user sets with the switch "Let agents run scripts" in the sidebar, per browser profile. The menu tells the user to keep it off while agents handle accounts, money or registrations. With the switch on, the same rules as for every other command apply: only tabs in the Agent group, only sites the user allowed (the per-site question still comes first), and the after-check on the site the tab ends up on. It can also be a step in `run`. Each call is listed in the sidebar's Recent actions with the start of its code.
 
 - **Chrome family:** `Runtime.evaluate` through `chrome.debugger`, in the main frame, with `awaitPromise` and the value returned by value. The page's Content-Security-Policy does not apply.
 - **Firefox:** `scripting.executeScript` in the page's `MAIN` world. The page's Content-Security-Policy may block it, and code that uses `await` needs an explicit `return`.
@@ -178,11 +178,11 @@ The native host checks every path of an `upload_file` call before the extension 
 
 `click` runs with the picker intercepted too, so no picker opens on the user's screen; its answer then tells the agent to use `upload_file`. In Firefox only 1 and 3 work.
 
-## The menu's own tools
+## The sidebar's own tools
 
-- **Open Graph** and **Tech** run one function in the tab on a click, with `activeTab`. The menu does the rest and is gone when it closes; Tech matches in a worker that ends right after.
+- **Open Graph** and **Tech** run one function in the tab with `activeTab`, or with site access when the user gave it. The sidebar does the rest and is gone when it closes; Tech matches in a worker that ends right after.
 - **Media** needs `downloads` and `<all_urls>`, asked for on the first use. `extension/media/media.js` registers no listener or page script until the user has a tab watched or recorded, only for that tab's requests, and removes them afterwards. The hidden page that downloads and joins (`offscreen.html`) is open only while there is work.
-- **Browsers** opens a native host of its own: the first message is `{ type: "browsers" }` instead of `hello`. It then runs one engine through Playwright and sends its picture as JPEG frames (`frame`, answered with `ack`, two on their way at most) and gets `input` back. The process ends with the page.
+- **Browsers** opens a native host of its own: the first message is `{ type: "browsers" }` instead of `hello`. It runs one engine through Playwright, with a profile in Harbor's data folder. For the sidebar it sends the engine's picture as JPEG frames (`frame`, answered with `ack`, two on their way at most) and gets `input` back, and ends with the sidebar. An engine in a window needs neither; its host belongs to the background script (`window.js`) and ends with the window.
 
 ## Input
 

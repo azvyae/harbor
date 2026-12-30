@@ -1,4 +1,4 @@
-// Open Graph: how a page looks when it is shared, and what is missing. Reads the page once, in the menu, on a click.
+// Open Graph: how a page looks when it is shared, and what is missing. Reads the page once each time it is shown.
 import { button, checkRow, copyButton, inPage, make } from "./ui.js";
 
 /** Runs in the page: what is in its head now, and what a crawler that runs no scripts gets from the server. */

@@ -4,8 +4,9 @@
 // runs their tool calls. The browser starts the native host when we connect and
 // stops it when we disconnect: no background service. We only connect while the
 // user lets agents use this browser; otherwise this script and the host are both
-// out of memory. The other tools (tools/, media/, browsers.html) start on a click.
+// out of memory. The other tools (tools/, media/, window.js) start on a click.
 // Agents can only touch tabs in the "Agent" tab group, and only on sites the user allowed (docs/PROTOCOL.md).
+import "./window.js";
 import "./media/media.js";
 import { access, siteOf } from "./policy.js";
 import { EVALUATE_MAX_MS, EVALUATE_MS, PROTOCOL, RUN_STEPS, parseKey, validate } from "./protocol.js";
@@ -416,7 +417,7 @@ async function resolveTab(tabId) {
     const usable = tabs.filter((t) => !isBlocked(t.url, blocked));
     const { currentTabId } = await api.storage.session.get("currentTabId");
     tabId = usable.some((t) => t.id === currentTabId) ? currentTabId : usable[0]?.id;
-    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's toolbar menu.");
+    if (tabId === undefined) throw new Error("You have no tabs yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's sidebar.");
   }
   const tab = tabs.find((t) => t.id === Number(tabId));
   if (!tab) throw new Error(`Tab ${tabId} is not in the Agent tab group. Call tabs_list to see the tabs you may use.`);
@@ -852,7 +853,7 @@ const sizeText = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1
 
 // ---------- evaluate ----------
 
-const SCRIPTS_OFF = 'Scripts are off in this browser. Ask the user to turn on "Let agents run scripts" in Harbor\'s toolbar menu, or use the other tools.';
+const SCRIPTS_OFF = 'Scripts are off in this browser. Ask the user to turn on "Let agents run scripts" in Harbor\'s sidebar, or use the other tools.';
 
 /** A CDP RemoteObject (returnByValue) as text: strings as they are, everything else as JSON. */
 function describeRemote(o) {
@@ -1286,8 +1287,8 @@ const text = (t) => ({ content: [{ type: "text", text: String(t) }] });
 
 async function checkControl() {
   const { controlEnabled } = await getSettings();
-  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use this browser\" in Harbor's toolbar menu.");
-  if (!(await hasSiteAccess())) throw new Error("Harbor doesn't have site access. Ask the user to turn \"Let agents use this browser\" off and on again in Harbor's toolbar menu to grant it.");
+  if (!controlEnabled) throw new Error("Browser control is off. Ask the user to turn on \"Let agents use this browser\" in Harbor's sidebar.");
+  if (!(await hasSiteAccess())) throw new Error("Harbor doesn't have site access. Ask the user to turn \"Let agents use this browser\" off and on again in Harbor's sidebar to grant it.");
 }
 
 /**
@@ -1320,7 +1321,7 @@ async function runTool(name, a, ctx) {
     case "tabs_list": {
       const L = await lists();
       const tabs = (await groupTabs()).filter((t) => !isBlocked(t.url, L.blocked));
-      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's toolbar menu.");
+      if (!tabs.length) return text("No tabs in the Agent group yet. Use tab_open, or ask the user to hand you the page they mean from Harbor's sidebar.");
       const { currentTabId } = await api.storage.session.get("currentTabId");
       return text(
         tabs
@@ -1594,7 +1595,7 @@ async function runTool(name, a, ctx) {
   }
 }
 
-// ---------- toolbar menu and question window ----------
+// ---------- the sidebar and the question window ----------
 
 api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.to || !sender.url?.startsWith(api.runtime.getURL(""))) return; // the media tool's, or not from Harbor's own pages
@@ -1630,7 +1631,7 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
-// Firefox closes the menu while it asks for site access, so the answer is handled here too.
+// Firefox may close the sidebar while it asks for site access, so the answer is handled here too.
 api.permissions.onAdded.addListener(async () => {
   if ((await api.storage.local.get("wantControl")).wantControl && (await hasSiteAccess())) api.storage.local.set({ controlEnabled: true, wantControl: false });
 });
@@ -1642,3 +1643,11 @@ api.runtime.onStartup.addListener(syncHost);
 api.runtime.onInstalled.addListener(syncHost);
 
 syncHost();
+
+// Harbor's button opens and closes the sidebar. Chrome could do that by itself, but then the click wouldn't let Harbor
+// look at the page. One that is open already hears the click and closes itself; a new one opens too late to hear it.
+api.action.onClicked.addListener(({ windowId }) => {
+  if (api.sidebarAction) return void api.sidebarAction.toggle();
+  api.runtime.sendMessage({ to: "panel", pressed: windowId }).catch(() => {});
+  api.sidePanel.open({ windowId }).catch(() => {});
+});

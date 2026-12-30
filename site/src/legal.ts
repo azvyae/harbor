@@ -46,12 +46,12 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     ],
                 },
                 {
-                    h2: "Alat di menu toolbar",
+                    h2: "Alat di sidebar",
                     p: [
                         "Open Graph, Tech, Media, dan Browsers baru jalan setelah lu klik, dan yang mereka baca tetap di komputer lu.",
-                        "Open Graph dan Tech baca halaman di tab yang lagi lu buka satu kali. Tech ngambil daftar teknologi dari GitHub waktu pertama dipakai dan sebulan sekali sesudahnya. Permintaan itu nggak nyebut halaman yang lagi lu lihat, tapi GitHub bisa lihat alamat IP lu.",
-                        "Media cari video dan audio di tab itu. Kalau lu minta tabnya dipantau atau direkam, dia ngikutin permintaan tab itu sampai lu berhentiin, tabnya ditutup, atau menunya nggak dibuka selama lima menit.",
-                        "Browsers ngebuka alamat dari lu di mesin browser di komputer lu sendiri. Cookie dan login di sana terpisah dari browser lu dan hilang waktu tabnya ditutup. Mesinnya diunduh dari npm dan server Playwright waktu pertama dipakai. Kalau lu pasang device-lab dan milih perangkat Apple asli, halamannya kebuka di mesin GitHub lewat akun GitHub lu.",
+                        "Open Graph dan Tech baca halaman di tab yang lagi lu buka, dan baca lagi kalau lu pindah halaman waktu alatnya masih kebuka. Tech ngambil daftar teknologi dari GitHub waktu pertama dipakai dan sebulan sekali sesudahnya. Permintaan itu nggak nyebut halaman yang lagi lu lihat, tapi GitHub bisa lihat alamat IP lu.",
+                        "Media cari video dan audio di tab itu. Kalau lu minta tabnya dipantau atau direkam, dia ngikutin permintaan tab itu sampai lu berhentiin, tabnya ditutup, atau sidebar-nya nggak dibuka selama lima menit.",
+                        'Browsers ngebuka alamat tab lu, atau alamat yang lu ketik, di mesin browser di komputer lu sendiri. Kalau "Follow this tab" nyala, dia juga ngebuka halaman berikutnya di tab itu. Cookie, login, dan cache di sana terpisah dari browser lu dan disimpan di komputer lu sampai lu pilih "Clear logins and cache". Mesinnya diunduh dari npm dan server Playwright waktu pertama dipakai. Kalau lu pasang device-lab dan milih perangkat Apple asli, halamannya kebuka di mesin GitHub lewat akun GitHub lu.',
                     ],
                 },
                 {
@@ -59,7 +59,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "Hasil tiap perintah cuma pergi ke agent lu, lewat native host di komputer lu sendiri. Harbor nggak punya server.",
                         "Harness lu bisa nerusin isi halaman itu ke penyedia model AI yang lu atur di sana. Sejak titik itu yang berlaku kebijakan harness dan penyedianya.",
-                        'Harbor nggak pakai analytics, pelacak, atau iklan, ekstensinya nggak ngambil kode dari server mana pun, dan data lu nggak dijual. Perintah biasanya nggak ngejalanin kode tulisan agent. Satu-satunya yang bisa, `evaluate`, ngejalanin JavaScript kiriman agent lu di halaman. Dia mati sampai lu nyalain "Let agents run scripts" di menu toolbar, dan cuma jalan di situs yang udah lu izinin.',
+                        'Harbor nggak pakai analytics, pelacak, atau iklan, ekstensinya nggak ngambil kode dari server mana pun, dan data lu nggak dijual. Perintah biasanya nggak ngejalanin kode tulisan agent. Satu-satunya yang bisa, `evaluate`, ngejalanin JavaScript kiriman agent lu di halaman. Dia mati sampai lu nyalain "Let agents run scripts" di sidebar, dan cuma jalan di situs yang udah lu izinin.',
                     ],
                 },
                 {
@@ -152,7 +152,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             [
                                 "Daftar aksi agent",
                                 "Browser lu",
-                                "Aksi terakhir di menu toolbar",
+                                "Aksi terakhir di sidebar",
                                 "Sampai browser ditutup",
                             ],
                             [
@@ -321,12 +321,12 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     ],
                 },
                 {
-                    h2: "The tools in the toolbar menu",
+                    h2: "The tools in the sidebar",
                     p: [
                         "Open Graph, Tech, Media and Browsers only run after you click them, and what they read stays on your computer.",
-                        "Open Graph and Tech read the page in your current tab once. Tech fetches a list of technologies from GitHub on its first use and once a month after that. The request does not say which page you are looking at, but GitHub sees your IP address.",
-                        "Media looks for video and audio in that tab. If you ask it to watch or record the tab, it follows the requests of that tab until you stop it, close the tab, or leave the menu closed for five minutes.",
-                        "Browsers opens the address you give it in a browser engine on your own computer. Cookies and logins there are separate from your browser and are gone when the tab closes. The engines are downloaded from npm and the Playwright servers on the first use. If you have device-lab installed and pick a real Apple device, the page opens on a GitHub machine through your own GitHub account.",
+                        "Open Graph and Tech read the page in your current tab, and again when you open another page while the tool is open. Tech fetches a list of technologies from GitHub on its first use and once a month after that. The request does not say which page you are looking at, but GitHub sees your IP address.",
+                        "Media looks for video and audio in that tab. If you ask it to watch or record the tab, it follows the requests of that tab until you stop it, close the tab, or leave the sidebar closed for five minutes.",
+                        'Browsers opens the address of your tab, or one you type, in a browser engine on your own computer. With "Follow this tab" on it also opens what that tab opens next. Cookies, logins and cache there are separate from your browser and stay on your computer until you choose "Clear logins and cache". The engines are downloaded from npm and the Playwright servers on the first use. If you have device-lab installed and pick a real Apple device, the page opens on a GitHub machine through your own GitHub account.',
                     ],
                 },
                 {
@@ -334,7 +334,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                     p: [
                         "The result of each command goes only to your agent, through the native host on your own computer. Harbor has no servers.",
                         "Your harness may pass that page content to the AI model provider you set up in it. From there on, the policies of the harness and that provider apply.",
-                        'Harbor has no analytics, tracking or ads, the extension loads no code from any server, and your data is not sold. The regular commands never run code an agent wrote. The one that does, `evaluate`, runs JavaScript your own agent sends in the page. It is off until you turn on "Let agents run scripts" in the toolbar menu, and it works only on sites you allowed.',
+                        'Harbor has no analytics, tracking or ads, the extension loads no code from any server, and your data is not sold. The regular commands never run code an agent wrote. The one that does, `evaluate`, runs JavaScript your own agent sends in the page. It is off until you turn on "Let agents run scripts" in the sidebar, and it works only on sites you allowed.',
                     ],
                 },
                 {
@@ -427,7 +427,7 @@ export const LEGAL: Record<Lang, Record<LegalKey, Legal>> = {
                             [
                                 "List of agent actions",
                                 "Your browser",
-                                "Last actions in the toolbar menu",
+                                "Last actions in the sidebar",
                                 "Until the browser closes",
                             ],
                             [

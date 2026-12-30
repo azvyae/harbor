@@ -1,4 +1,4 @@
-// Small helpers the menu and its tools share.
+// Small helpers the sidebar and its tools share.
 import { api } from "../shared.js";
 
 export function make(tag, className, content) {
@@ -16,7 +16,7 @@ export function button(label, className, onclick) {
   return node;
 }
 
-/** The tab the menu was opened on. Tests open the menu in a tab of its own and name the tab in the address. */
+/** The tab in view. Tests open the sidebar in a tab of its own and name the tab in the address. */
 export async function currentTab() {
   const id = Number(new URLSearchParams(location.search).get("tab"));
   if (id) return api.tabs.get(id).catch(() => null);

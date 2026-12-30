@@ -48,22 +48,10 @@ h1, h2 { margin: 0; }
 .input { width: 100%; padding: 7px 10px; border: 1.5px solid var(--coping); border-radius: 10px; background: var(--foam); resize: vertical; font-family: var(--mono); font-size: 12px; }
 .input:focus { border-color: var(--brand); outline: none; }
 
-/* ---------- toolbar menu ---------- */
-/* The menu scrolls inside itself, so its scrollbar takes no room from the rest. 600px is the tallest a menu can be. */
-.menu { display: flex; flex-direction: column; width: 400px; max-height: 600px; overflow: hidden; }
-.menu > header { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 13px; background: var(--deep); color: var(--foam); }
-.menu > header h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
-.menu > header .brand img { width: 20px; height: 20px; border-radius: 5px; }
-.menu > header .ver { padding: 1px 7px; border-radius: 999px; background: rgb(255 255 255 / 0.14); color: var(--foam-soft); font: 500 11px/1.5 var(--mono); }
-.menu > header .muted { color: var(--foam-soft); }
-.menu > header .bad { color: #ffb4b8; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--foam-soft); flex: none; }
 .dot.on { background: var(--buoy); box-shadow: 0 0 0 3px rgb(255 208 46 / 0.25); }
 .dot.off { background: #ff8a91; }
-.menu > header .btn.small { background: var(--buoy); border: 0; }
 
-.menu main { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; scrollbar-width: thin; }
-.menu main > * { flex: none; }
 .card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--foam); border: 1px solid var(--coping); }
 .card h2 { font-size: 12px; font-weight: 800; letter-spacing: 0.01em; color: var(--deep); }
 .card > .btn, .col > .btn { width: 100%; }
@@ -88,17 +76,9 @@ h1, h2 { margin: 0; }
 .pill.bad { background: #fbdcdf; color: #8f1520; font-size: 11px; }
 .pill.rejected { border: 1px solid var(--coping); color: var(--ink-soft); }
 .time { color: var(--ink-soft); font: 500 11px var(--mono); flex: none; }
-.iconbtn svg, .tools svg, .seg svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn svg, #tabs svg, .trio svg, .seg svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- tools in the menu ---------- */
-.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 6px; }
-.tools button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 4px 9px; border-radius: 14px; background: var(--foam); border: 1px solid var(--coping); font-size: 12px; font-weight: 700; white-space: nowrap; transition: background 0.2s, border-color 0.2s; }
-.tools button:hover { background: var(--shallow); border-color: var(--brand); }
-.tools svg { width: 24px; height: 24px; color: var(--brand); }
-#back { color: var(--foam); width: 26px; height: 26px; margin-left: -4px; }
-#back:hover { background: rgb(255 255 255 / 0.16); }
-#back svg { width: 18px; height: 18px; }
-#tool { min-height: 160px; }
+/* ---------- the tools ---------- */
 .busy { padding: 24px 12px; text-align: center; }
 .foot { padding: 2px 4px; font-size: 11px; }
 a { color: inherit; font-weight: 600; text-decoration-color: var(--shoal); text-underline-offset: 2px; }

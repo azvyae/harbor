@@ -1,5 +1,5 @@
 // Saves the video or audio a page plays (Chrome family only). background.js imports this, and it does nothing until the
-// user opens Media in Harbor's menu: no listeners on requests, no scripts in pages. A click looks at the page once.
+// user opens Media in Harbor's sidebar: no listeners on requests, no scripts in pages. A click looks at the page once.
 // Only when that isn't enough does the user have one tab watched or recorded, and everything goes again afterwards.
 //
 // The hidden page (offscreen.html) is open exactly as long as there is something to do: a tab being watched, a stream
@@ -9,7 +9,7 @@ import { classify, dispositionName, extOf, safeName, totalSize, urlName, visible
 const MAX_ITEMS = 60;
 const MAX_JOBS = 3;
 const SMALL = 3e6; // files below this gain nothing from more connections
-const WATCH_MS = 5 * 60_000; // a watched tab is let go this long after the menu was last open
+const WATCH_MS = 5 * 60_000; // a watched tab is let go this long after the sidebar last had it open
 
 // ---------- state, kept while the browser is open ----------
 
@@ -33,7 +33,7 @@ function save() {
 
 function changed(tabId) {
   save();
-  chrome.runtime.sendMessage({ to: "media-ui" }).catch(() => {}); // the menu is closed
+  chrome.runtime.sendMessage({ to: "media-ui" }).catch(() => {}); // the sidebar is closed
   if (tabId !== undefined) badge(tabId);
 }
 
@@ -577,7 +577,7 @@ const handlers = {
   },
   hold: () => tidy(),
 
-  // from the menu
+  // from the sidebar
   async list({ tab }) {
     if (!tabs[tab]?.watched) await scan(tab);
     const state = tabs[tab];
